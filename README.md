@@ -1,23 +1,58 @@
 # Mesa de Ayuda
 
-Una API para gestionar tickets de soporte con SLA y escalamiento. Este repo arranca vacío: lo
-construimos entre todos, de a una fase por vez, trabajando con un agente de código.
+API interna para gestionar tickets de soporte. Su alcance previsto incluye
+creación y consulta de tickets, asignación, respuestas, cierre, escalamiento
+entre tres niveles de soporte y seguimiento de SLA por prioridad.
 
-## Input de los stakeholders
+El proyecto cuenta con una aplicación FastAPI mínima y un entorno de pruebas
+configurado. Las funcionalidades de tickets están pendientes de implementación.
 
-- Lucía, de ingeniería, quiere un servicio confiable sobre un stack popular y fácil de mantener:
-  Python con FastAPI, PostgreSQL como base de datos, pruebas con pytest y todo corriendo con Docker
-  Compose.
-- Martín, de producto, tiene un conjunto de funcionalidades sobre tickets: crearlos (cliente,
-  categoría, prioridad, descripción), asignarlos, responderlos, escalarlos de nivel (1, 2 y 3) y
-  cerrarlos. Cada prioridad tiene un SLA de primera respuesta y de resolución; cuando un SLA se
-  vence, el ticket se marca y se escala.
-- Sofía, de operaciones, quiere ver cómo viene el trabajo: tickets abiertos por nivel y
-  cumplimiento de SLA.
+## Stack previsto
 
-## Historias cargadas en Jira
+- Python 3.12 y FastAPI.
+- PostgreSQL para persistencia y SQLite para pruebas.
+- SQLAlchemy y migraciones con Alembic.
+- pytest para las pruebas automatizadas.
+- Docker Compose para ejecutar los servicios.
 
-Martín ya cargó estas historias. Las claves son las de Jira; el número no es el orden de trabajo.
+## Roles y alcance
+
+La aplicación contempla tres roles: **soporte y producto** (un único rol),
+**operaciones** e **ingeniería**. Sus necesidades orientan el alcance del proyecto:
+
+- **Ingeniería:** contar con un servicio confiable y fácil de mantener, basado en
+  un stack popular: Python con FastAPI, PostgreSQL, pruebas con pytest y ejecución
+  reproducible mediante Docker Compose.
+- **Soporte y producto:** gestionar tickets con cliente, categoría, prioridad,
+  título y descripción; crearlos, consultarlos, asignarlos, responderlos,
+  escalarlos entre los niveles de soporte 1, 2 y 3 y cerrarlos. El alcance incluye
+  SLA de primera respuesta y resolución por prioridad, con marcado del ticket
+  y escalamiento automático cuando se produzca un vencimiento.
+- **Operaciones:** consultar tickets abiertos por nivel de soporte y reportes
+  de cumplimiento de SLA para seguir el estado de la atención.
+
+### Permisos acordados para MDA-1
+
+Toda operación sobre tickets requiere autenticación. La primera fase define
+los siguientes permisos, según la [especificación de tickets](specs/001-tickets/spec.md):
+
+| Rol | Crear tickets | Consultar por identificador, listar y buscar todos los tickets |
+| --- | --- | --- |
+| Soporte y producto | Sí | Sí |
+| Operaciones | No | Sí |
+| Ingeniería | Sí | Sí |
+
+Los permisos de asignación, respuesta, cierre, escalamiento y reportes se
+definirán en las especificaciones de sus respectivas fases. Las necesidades
+descritas arriba expresan el alcance previsto del proyecto; las funcionalidades
+se incorporarán según el backlog.
+
+## Funcionalidades previstas
+
+<a id="historias-cargadas-en-jira"></a>
+
+Las historias identifican el alcance funcional. El orden de implementación y
+su estado se consultan en el [backlog](specs/backlog.md).
 
 - **MDA-1** Crear y consultar tickets.
 - **MDA-2** Asignar y responder tickets.
@@ -27,12 +62,83 @@ Martín ya cargó estas historias. Las claves son las de Jira; el número no es 
 - **MDA-6** SLA vencido: marcar el ticket y escalarlo.
 - **MDA-7** Reportes para operaciones: abiertos por nivel y cumplimiento de SLA.
 
-## Cómo trabajamos
+## Documentación
 
-- `constitution.md`: los acuerdos del proyecto. Cambian poco y con acuerdo del equipo.
-- `specs/backlog.md`: el orden de los temas. Fases chicas, en orden de implementación, cada una con
-  su historia `MDA-n`. El orden y el tamaño de las fases los decide el equipo. Se revisa entre fase
-  y fase.
-- `specs/NNN-<tema>/spec.md`: el spec de cada fase, antes de escribir código.
+- [Constitución](constitution.md): stack, calidad, seguridad y acuerdos de trabajo.
+- [Backlog](specs/backlog.md): secuencia y estado de las historias.
+- [Especificación de tickets](specs/001-tickets/spec.md): comportamiento y criterios de aceptación.
+- [Plan técnico de tickets](specs/001-tickets/plan.md): diseño y estrategia de validación.
+- [Tareas de tickets](specs/001-tickets/tasks.md): desglose y seguimiento de implementación.
 
-Todos los datos del proyecto son sintéticos: no uses datos reales de personas ni de sistemas.
+El proyecto utiliza exclusivamente datos sintéticos. Las credenciales se
+proporcionan mediante configuración externa y no se incluyen en el repositorio.
+
+## Dependencias y versiones
+
+[requirements-test.txt](requirements-test.txt) fija las versiones directas y
+transitivas del entorno de desarrollo y pruebas. Incluye bibliotecas de la API
+y herramientas de pruebas; estas últimas se utilizan durante el desarrollo.
+Las versiones constituyen una base compartida para el proyecto y sus siguientes
+etapas. Se incorporarán otras dependencias, como Alembic y el controlador de
+PostgreSQL, cuando se implementen los componentes que las necesitan.
+
+[pyproject.toml](pyproject.toml) declara las dependencias directas y el extra
+de pruebas `.[test]`. También fija `setuptools==80.9.0` como backend de
+empaquetado, instalado en el entorno aislado de construcción.
+
+El conjunto actual se verificó con CPython **3.12.3** en Linux x86_64. El proyecto
+requiere Python **3.12**; la compatibilidad con otros sistemas operativos aún
+no se ha validado.
+
+| Paquete | Versión | Uso |
+| --- | --- | --- |
+| FastAPI | 0.165.0 | Framework de la API. |
+| Starlette | 1.10.0 | Dependencia de FastAPI y proveedor de `TestClient`. |
+| Pydantic | 2.14.4 | Validación de datos e integración con FastAPI. |
+| SQLAlchemy | 2.1.9 | Capa de persistencia; actualmente utilizado por las fixtures SQLite. |
+| pytest | 9.2.0 | Ejecución de pruebas. |
+| packaging | 26.4 | Lectura de restricciones de Python y dependencias en el test de configuración. |
+| HTTPX | 0.28.1 | Cliente HTTP incluido en las dependencias de prueba. |
+| HTTPX2 | 2.17.0 | Cliente HTTP que selecciona el `TestClient` de Starlette. |
+
+Starlette es una dependencia de FastAPI. Su versión y las demás transitivas se
+fijan para reproducir el entorno.
+Starlette 1.10.0 intenta usar `httpx2` y, si no está instalado, recurre a `httpx`
+con una advertencia de deprecación. Se incluye HTTPX2 para utilizar la integración
+vigente de `TestClient`. HTTPX 0.28.1 también cumple el rango
+`>=0.27.0,<0.29.0` declarado por el extra `full` de esta versión de Starlette;
+no se instala ese extra completo.
+
+Referencias: [cliente de pruebas de Starlette](https://starlette.dev/testclient/)
+y [versionado de FastAPI](https://fastapi.tiangolo.com/deployment/versions/).
+
+## Preparar el entorno y ejecutar pruebas
+
+Desde la raíz del repositorio, crear un entorno virtual nuevo. Este ejemplo
+lo ubica en `/tmp`, fuera del checkout; su contenido es temporal:
+
+```bash
+python3.12 -m venv /tmp/mesa-de-ayuda-venv
+source /tmp/mesa-de-ayuda-venv/bin/activate
+python -m pip install -r requirements-test.txt
+python -m pip install -c requirements-test.txt -e '.[test]'
+python -m pip check
+PYTHONDONTWRITEBYTECODE=1 python -m pytest -v -p no:cacheprovider -W error
+```
+
+La instalación de las versiones fijadas y `pip check` se verificaron en un
+entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y
+HTTPX2 mediante una solicitud local, sin advertencias.
+
+La suite actual comprueba la configuración del proyecto, el arranque de
+`app.main:app` y el aislamiento de las fixtures SQLite. Sus cuatro casos pasan
+con advertencias tratadas como errores. La ejecución con Docker Compose se
+incorporará al preparar la infraestructura de servicios.
+
+## Actualizar dependencias
+
+Para actualizar versiones, resolver el conjunto en un entorno limpio con
+Python 3.12, actualizar también las transitivas fijadas, ejecutar `pip check`
+y las pruebas con advertencias tratadas como errores, y registrar los resultados
+y motivos del cambio. Las actualizaciones deben conservar la compatibilidad de
+las bibliotecas y las pruebas de los componentes implementados.

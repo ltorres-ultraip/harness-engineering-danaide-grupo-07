@@ -1,10 +1,10 @@
 # Tareas · MDA-1
 
-Estado: **alineado con el spec actualizado; implementación no iniciada**. Alcance y
+Estado: **T01 completada y aprobada; T02–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Las tareas de este documento son trabajo
-futuro: esta entrega actualiza la documentación y no crea código ni marca el
-backlog como terminado.
+[constitución](../../constitution.md). El cierre de T01 comprende únicamente la
+infraestructura inicial; MDA-1 y su casilla del backlog siguen pendientes de
+implementación completa y revisión humana de la fase.
 
 ## Puerta funcional y estimaciones
 
@@ -18,7 +18,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T01–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T02–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -54,7 +54,7 @@ hasta el final.
 ## Checklist TDD por tarea
 
 - [x] **P0:** acuerdos funcionales resueltos e incorporados al spec; coherencia documental y plan/tareas ajustados. No acredita implementación ni revisión humana de cierre.
-- [ ] **T01:** test de arranque/aislamiento rojo → entorno mínimo verde.
+- [x] **T01:** test de arranque/aislamiento rojo → entorno mínimo verde; implementación aprobada por el usuario el 03/12/2026.
 - [ ] **T02:** validaciones parametrizadas rojas → esquemas verdes.
 - [ ] **T03:** persistencia/invariantes rojas → modelo y migración verdes.
 - [ ] **T04:** autenticación, vencimiento a las 24 horas y revocación rojos → resolución segura verde.
@@ -111,3 +111,39 @@ pequeña y se completa la cobertura HTTP/integrada en la tarea indicada.
 T15 verifica las diferencias de motor relevantes y T16 exige evidencia de todos
 los criterios; ninguna casilla de planificación sustituye tests ejecutados o la
 revisión humana.
+
+## Cierre de T01 · 03/12/2026
+
+- **Alcance:** configuración Python 3.12 en `pyproject.toml`, extra `.[test]`,
+  aplicación mínima `app.main:app`, fixtures SQLite temporales por caso y
+  exclusión de artefactos locales mediante `.gitignore`. Sin rutas ni modelos
+  de tickets; no acredita por sí sola ningún criterio R1–R29.
+- **Versionado:** `requirements-test.txt` fija la base compartida de desarrollo
+  y pruebas, incluidas sus transitivas. Las dependencias directas de
+  `pyproject.toml` coinciden con ese archivo. El backend de construcción se fija
+  aparte como `setuptools==80.9.0`. Se incluye HTTPX2 para evitar la deprecación
+  del cliente de pruebas de Starlette, conservando los tests aprobados.
+- **RED:** dos fallos por ausencia de `pyproject.toml` y del módulo `app`; los
+  dos casos de aislamiento SQLite ya pasaban. Los fallos de infraestructura
+  no se presentan como fallos de criterios funcionales.
+- **GREEN:** con CPython 3.12.3 en Linux x86_64, las pruebas de T01 y la suite
+  completa dieron cada una **4 passed**, sin advertencias ni casos omitidos.
+  Instalación editable con `.[test]` y restricciones de versiones correcta;
+  `pip check` sin incompatibilidades. Tests y fixtures sin cambios respecto
+  de RED.
+- **Entorno de validación:** `TestClient` quedó bloqueado dentro del sandbox;
+  las ejecuciones HTTP se realizaron fuera de él con autorización, usando
+  SQLite temporal y datos sintéticos. No se validaron Docker ni PostgreSQL,
+  previstos para T15.
+- **Revisión:** el usuario aprobó la implementación antes de marcar T01. Sin
+  desviaciones funcionales ni cambios a la constitución, el spec o el plan.
+  Staging y commit quedan a cargo del usuario.
+
+Comandos ejecutados en el entorno virtual preparado:
+
+```bash
+python -m pip install -c requirements-test.txt -e '.[test]'
+PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/test_t01_infrastructure.py -v -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -m pytest -v -p no:cacheprovider -W error
+python -m pip check
+```
