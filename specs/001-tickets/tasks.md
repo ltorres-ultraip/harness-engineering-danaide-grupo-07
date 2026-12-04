@@ -1,11 +1,11 @@
 # Tareas · MDA-1
 
-Estado: **T01–T03 completadas y aprobadas; T04–T16 pendientes**. Alcance y
+Estado: **T01–T04 completadas y aprobadas; T05–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T03 comprenden la
-infraestructura inicial, los esquemas, el modelo y la migración inicial;
-MDA-1 y su casilla del backlog siguen pendientes de implementación completa y
-revisión humana de la fase.
+[constitución](../../constitution.md). Los cierres de T01–T04 comprenden la
+infraestructura inicial, los esquemas, el modelo, la migración inicial y el
+resolvedor de autenticación. MDA-1 y su casilla del backlog siguen pendientes de
+implementación completa y revisión humana de la fase.
 
 ## Puerta funcional y estimaciones
 
@@ -19,7 +19,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T04–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T05–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -58,7 +58,7 @@ hasta el final.
 - [x] **T01:** test de arranque/aislamiento rojo → entorno mínimo verde; implementación aprobada por el usuario el 03/12/2026.
 - [x] **T02:** validaciones parametrizadas rojas → esquemas verdes; implementación aprobada por el usuario el 04/12/2026.
 - [x] **T03:** persistencia/invariantes y migración verificadas; implementación aprobada por el usuario el 04/12/2026. Evidencia y límites de RED registrados en el cierre.
-- [ ] **T04:** autenticación, vencimiento a las 24 horas y revocación rojos → resolución segura verde.
+- [x] **T04:** autenticación, vencimiento a las 24 horas y revocación verificados; implementación aprobada por el usuario el 04/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [ ] **T05:** matriz de roles roja → política común verde.
 - [ ] **T06:** creación HTTP roja → integración transaccional verde.
 - [ ] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde.
@@ -253,4 +253,60 @@ PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest -v --tb=short 
 /tmp/mda1-t03-venv/bin/python -m alembic upgrade head
 /tmp/mda1-t03-venv/bin/python -m alembic check
 /tmp/mda1-t03-venv/bin/python -m pip check
+```
+
+## Cierre de T04 · 04/12/2026
+
+- **Alcance:** resolvedor `Authenticator` en `app/auth.py`, identidad inmutable
+  sin credencial en los datos devueltos y reloj inyectable. Resuelve la identidad
+  y el rol configurados, rechaza credenciales ausentes, inválidas o vencidas con
+  401 y un detalle compatible con `ErrorResponse`. No accede a persistencia ni
+  agrega rutas, política de permisos, login o renovación automática.
+- **Contrato técnico aprobado:** `AUTH_IDENTITIES_JSON` contiene registros con
+  `identity`, `role`, `token`, `issued_at` y `expires_at`; las fechas incluyen
+  zona horaria. `AUTH_TOKEN_TTL_HOURS` debe estar configurado con un entero
+  positivo; en esta fase se usa 24. La emisión es externa y fija `expires_at`
+  según el TTL de ese momento. El resolvedor conserva ese vencimiento aunque
+  cambie el TTL al reiniciar; no emite tokens ni recalcula su vigencia.
+- **Configuración segura:** una configuración ausente, incompleta o inválida
+  produce `AuthConfigurationError`, sin valores recibidos ni credenciales en
+  el mensaje o en la traza visible. La carga valida los tres roles, los campos
+  requeridos, fechas con zona y vencimiento posterior a emisión; rechaza tokens
+  compartidos entre registros o con espacios. No hay credenciales por defecto
+  ni alternativa de acceso anónimo. Cada instancia carga su propia instantánea;
+  retirar o reemplazar un token se hace efectivo al reconstruir las instancias.
+- **RED y su límite:** las 49 pruebas se recolectaron y fallaron por ausencia
+  de `app.auth`; esos fallos de importación no acreditan criterios funcionales.
+  Después de aprobar los tests y autorizar GREEN, el componente mínimo permitió
+  ejecutar las aserciones: **37 failed, 12 passed**. Los fallos correspondieron
+  a vencimiento y conservación de vigencia en sus distintos escenarios (11)
+  y rechazo seguro de configuración inválida (26). Los 12 casos que ya pasaban
+  con ese componente mínimo no se presentan como nuevos ciclos rojo/verde.
+- **GREEN:** las pruebas de T04 dieron **49 passed en 0,24 s**; la suite completa
+  de T01–T04, **192 passed en 0,98 s**, con advertencias tratadas como errores y
+  sin omisiones. SHA-256 confirmó que los 18 archivos de tests y ayudas aprobados
+  permanecieron intactos. Se verificaron fronteras de microsegundo antes,
+  exactamente al vencer y después, relojes con distinta zona horaria, uso
+  repetido, cambio de TTL, recarga, revocación en dos instancias y reemplazo para
+  los tres roles. La suite inicial de T01–T03 había dado 143 passed.
+- **Entorno y límites:** CPython 3.12.3, pytest 9.2.0 y dependencias ya fijadas,
+  sin nuevas dependencias. Solo datos y credenciales sintéticos generados por
+  los tests. La suite completa se ejecutó fuera del sandbox con autorización
+  por el bloqueo de `TestClient` previamente documentado. La cobertura de R1 y
+  R26–R29 corresponde al resolvedor; la política de roles queda para T05, la
+  integración HTTP y la verificación de rechazo sin efectos sobre tickets para
+  T06–T09, y Docker/PostgreSQL y el ciclo de credenciales en servicio para T15.
+- **Revisión:** el usuario aprobó el contrato antes de escribir RED, las pruebas
+  antes de GREEN y la implementación antes de marcar T04. Se concretó D6 con el
+  contrato aprobado, sin desviaciones funcionales ni cambios a la constitución,
+  el spec, el plan, las pruebas aprobadas o la implementación de T01–T03.
+  T05–T16 y el cierre de MDA-1 siguen pendientes. Todos los cambios quedan sin
+  staging ni commit, a cargo del usuario.
+
+Comandos de validación ejecutados con el entorno temporal ya disponible
+`/tmp/mda1-t03-venv`:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest tests/test_r01_authentication.py tests/test_r26_token_expiration.py tests/test_r27_token_lifetime.py tests/test_r28_token_revocation.py tests/test_r29_token_replacement.py tests/test_t04_auth_configuration.py -v --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
 ```
