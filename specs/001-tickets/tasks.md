@@ -1,10 +1,10 @@
 # Tareas · MDA-1
 
-Estado: **T01 completada y aprobada; T02–T16 pendientes**. Alcance y
+Estado: **T01 y T02 completadas y aprobadas; T03–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). El cierre de T01 comprende únicamente la
-infraestructura inicial; MDA-1 y su casilla del backlog siguen pendientes de
-implementación completa y revisión humana de la fase.
+[constitución](../../constitution.md). Los cierres de T01 y T02 comprenden la
+infraestructura inicial y los esquemas; MDA-1 y su casilla del backlog siguen
+pendientes de implementación completa y revisión humana de la fase.
 
 ## Puerta funcional y estimaciones
 
@@ -18,7 +18,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T02–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T03–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -55,7 +55,7 @@ hasta el final.
 
 - [x] **P0:** acuerdos funcionales resueltos e incorporados al spec; coherencia documental y plan/tareas ajustados. No acredita implementación ni revisión humana de cierre.
 - [x] **T01:** test de arranque/aislamiento rojo → entorno mínimo verde; implementación aprobada por el usuario el 03/12/2026.
-- [ ] **T02:** validaciones parametrizadas rojas → esquemas verdes.
+- [x] **T02:** validaciones parametrizadas rojas → esquemas verdes; implementación aprobada por el usuario el 04/12/2026.
 - [ ] **T03:** persistencia/invariantes rojas → modelo y migración verdes.
 - [ ] **T04:** autenticación, vencimiento a las 24 horas y revocación rojos → resolución segura verde.
 - [ ] **T05:** matriz de roles roja → política común verde.
@@ -146,4 +146,49 @@ python -m pip install -c requirements-test.txt -e '.[test]'
 PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/test_t01_infrastructure.py -v -p no:cacheprovider -W error
 PYTHONDONTWRITEBYTECODE=1 python -m pytest -v -p no:cacheprovider -W error
 python -m pip check
+```
+
+## Cierre de T02 · 04/12/2026
+
+- **Alcance:** esquemas Pydantic separados `TicketCreate`, `TicketDetail`,
+  `TicketList` y `ErrorResponse` en `app/schemas.py`. Validación de campos
+  requeridos, tipos, vacíos y blancos Unicode, prioridades y máximos de
+  cliente/categoría (255), título (200) y descripción (32.767). Los textos
+  válidos se preservan y los límites se cuentan en caracteres, sin recortar
+  ni truncar. El error común contiene `code`, `message` y `field` opcional.
+- **Decisión aprobada:** la creación admite únicamente sus cinco campos de
+  entrada. Se rechazan los campos generados enviados por el cliente (ID, fecha,
+  estado, nivel y asignación), identificando cada campo prohibido; también se
+  rechazan si coinciden con los valores iniciales. El usuario aprobó esta
+  política antes de incorporar sus pruebas e implementar el contrato.
+- **RED:** inicialmente hubo cuatro errores de colección por ausencia de
+  `app.schemas`; no acreditan criterios. Tras aprobar los tests y autorizar
+  GREEN, los esquemas mínimos permitieron ejecutar las aserciones:
+  **44 failed, 79 passed**. Fallaron por aceptar vacíos/blancos (20), textos
+  demasiado largos (13), prioridades inválidas (5) y campos generados (6).
+  Los 79 casos que ya pasaban no se presentan como nuevos ciclos rojo/verde.
+- **GREEN:** las pruebas de T02 dieron **123 passed**; la suite completa,
+  incluidas las cuatro pruebas de T01, dio **127 passed en 0,38 s**, sin
+  advertencias ni casos omitidos. Se verificó por SHA-256 que los cuatro
+  archivos de tests aprobados permanecieran intactos durante la implementación.
+- **Entorno y límites:** CPython 3.12.3, pytest 9.2.0 y dependencias ya fijadas,
+  sin nuevas dependencias del proyecto. La suite completa se ejecutó fuera del sandbox con
+  autorización por el bloqueo de `TestClient` dentro de él. Solo datos
+  sintéticos. La cobertura de R8–R10 corresponde a esquemas; la comprobación
+  HTTP y de rechazo sin escrituras se completa en T06. No se implementaron
+  rutas, persistencia, generación de campos ni autenticación. El modelo y la
+  migración corresponden a T03; Docker/PostgreSQL, a T15.
+- **Revisión:** el usuario aprobó los tests antes de GREEN y la implementación
+  antes de marcar T02. Sin cambios a T01, la constitución, el spec ni el plan.
+  Se concretó el contrato previsto por D1, D2 y D5 y la política pendiente de
+  campos generados, sin otras desviaciones. T03–T16 y el cierre de MDA-1
+  permanecen pendientes. Staging y commit quedan a cargo del usuario.
+
+Comandos ejecutados con el Python del entorno temporal
+`/tmp/mda1-t02-venv/bin/python`:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest tests/test_r08_validation.py tests/test_r09_text_limits.py tests/test_r10_priority.py tests/test_t02_schema_contracts.py -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest tests/test_r08_validation.py tests/test_r09_text_limits.py tests/test_r10_priority.py tests/test_t02_schema_contracts.py -v -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest -v -p no:cacheprovider -W error
 ```
