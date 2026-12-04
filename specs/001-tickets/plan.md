@@ -1,11 +1,13 @@
 # Plan técnico · MDA-1
 
-Estado: **alineado con el spec actualizado; implementación pendiente**. Este documento planifica
-la primera historia pendiente del [backlog](../backlog.md), de acuerdo con la
-[constitución](../../constitution.md) y el [spec](spec.md). No modifica sus
-requisitos ni autoriza comenzar la implementación. El repositorio contiene solo
-documentación: los módulos, dependencias y comandos de aplicación mencionados
-aquí son una propuesta futura, todavía no existen ni se han ejecutado.
+Estado: **implementación parcial; T01–T03 completadas y aprobadas, T04–T16 pendientes**.
+Este documento guía la primera historia pendiente del [backlog](../backlog.md),
+de acuerdo con la [constitución](../../constitution.md) y el [spec](spec.md).
+El repositorio contiene la aplicación FastAPI mínima, el entorno de pruebas y
+los esquemas de tickets, el modelo y la migración inicial ya validados y
+aprobados. El estado y las evidencias
+por tarea se registran en [tasks.md](tasks.md). MDA-1 permanece pendiente de
+implementación completa y revisión humana de la fase.
 
 ## Enfoque técnico
 

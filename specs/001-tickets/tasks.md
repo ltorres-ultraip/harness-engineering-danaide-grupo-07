@@ -1,10 +1,11 @@
 # Tareas · MDA-1
 
-Estado: **T01 y T02 completadas y aprobadas; T03–T16 pendientes**. Alcance y
+Estado: **T01–T03 completadas y aprobadas; T04–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01 y T02 comprenden la
-infraestructura inicial y los esquemas; MDA-1 y su casilla del backlog siguen
-pendientes de implementación completa y revisión humana de la fase.
+[constitución](../../constitution.md). Los cierres de T01–T03 comprenden la
+infraestructura inicial, los esquemas, el modelo y la migración inicial;
+MDA-1 y su casilla del backlog siguen pendientes de implementación completa y
+revisión humana de la fase.
 
 ## Puerta funcional y estimaciones
 
@@ -18,7 +19,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T03–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T04–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -56,7 +57,7 @@ hasta el final.
 - [x] **P0:** acuerdos funcionales resueltos e incorporados al spec; coherencia documental y plan/tareas ajustados. No acredita implementación ni revisión humana de cierre.
 - [x] **T01:** test de arranque/aislamiento rojo → entorno mínimo verde; implementación aprobada por el usuario el 03/12/2026.
 - [x] **T02:** validaciones parametrizadas rojas → esquemas verdes; implementación aprobada por el usuario el 04/12/2026.
-- [ ] **T03:** persistencia/invariantes rojas → modelo y migración verdes.
+- [x] **T03:** persistencia/invariantes y migración verificadas; implementación aprobada por el usuario el 04/12/2026. Evidencia y límites de RED registrados en el cierre.
 - [ ] **T04:** autenticación, vencimiento a las 24 horas y revocación rojos → resolución segura verde.
 - [ ] **T05:** matriz de roles roja → política común verde.
 - [ ] **T06:** creación HTTP roja → integración transaccional verde.
@@ -191,4 +192,65 @@ Comandos ejecutados con el Python del entorno temporal
 PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest tests/test_r08_validation.py tests/test_r09_text_limits.py tests/test_r10_priority.py tests/test_t02_schema_contracts.py -q --tb=short -p no:cacheprovider -W error
 PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest tests/test_r08_validation.py tests/test_r09_text_limits.py tests/test_r10_priority.py tests/test_t02_schema_contracts.py -v -p no:cacheprovider -W error
 PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest -v -p no:cacheprovider -W error
+```
+
+## Cierre de T03 · 04/12/2026
+
+- **Alcance:** modelo SQLAlchemy `Ticket` en `app/models.py`, configuración
+  Alembic y migración inicial `0001_create_tickets`. Conservación de los cinco
+  campos de entrada entre sesiones, UUID generado por el sistema y clave
+  primaria única, estado abierto, nivel 1 y asignación nula para las cuatro
+  prioridades. Cobertura de R5–R7 en persistencia; la integración HTTP queda
+  para T06 y las consultas y el orden para sus tareas correspondientes.
+- **Decisiones concretadas:** `Ticket.from_create` recibe un `TicketCreate`
+  validado y un reloj opcional, construye la instancia y deja el commit al
+  llamador. La fecha se normaliza al inicio del minuto en
+  `America/Argentina/Buenos_Aires`; un tipo SQLAlchemy conserva el instante UTC
+  en almacenamiento y restituye la zona argentina al leer, incluida SQLite.
+  Se implementan D3 y D4 sin agregar rutas ni una capa de repositorios.
+- **Migración:** crea la tabla desde una base vacía, con clave primaria y
+  nulabilidad acordes al modelo. La conexión se proporciona por `DATABASE_URL`
+  o configuración externa, sin credenciales por defecto. Se verificaron el
+  esquema migrado, la persistencia mediante el modelo y la conservación de
+  datos al repetir `upgrade head`. `alembic check` no detectó diferencias.
+- **Versionado:** se incorporó `alembic==1.20.1` como dependencia directa y se
+  fijaron `Mako==1.4.3` y `MarkupSafe==3.0.4` como transitivas. Instalación
+  editable con restricciones correcta, las 27 versiones del archivo de
+  requisitos coinciden con el entorno y `pip check` no detectó incompatibilidades.
+- **RED y su límite:** las 16 pruebas iniciales fallaron por ausencia del
+  modelo (14) y de `alembic.ini` (2); estos fallos no acreditan criterios
+  funcionales. Tras la aprobación de los tests y de GREEN, el modelo mínimo
+  permitió ejecutar las aserciones: **5 failed, 9 passed**. Los cinco fallos
+  temporales mostraron fechas recuperadas desde SQLite sin zona horaria.
+  Los nueve casos que ya pasaban no se presentan como nuevos ciclos rojo/verde;
+  no se forzaron fallos de persistencia, unicidad ni valores iniciales.
+- **GREEN:** T03 dio **16 passed en 0,65 s** y la suite completa de T01–T03,
+  **143 passed en 0,91 s**, con advertencias tratadas como errores y sin
+  omisiones. SHA-256 confirmó que los 11 archivos de tests y ayudas aprobados
+  permanecieron intactos durante GREEN. Se prueban también textos Unicode en
+  los máximos admitidos, creaciones paralelas, rechazo de IDs duplicados,
+  cambios de día y relojes con distintas zonas.
+- **Entorno y límites:** CPython 3.12.3 y pytest 9.2.0; SQLite temporal y datos
+  exclusivamente sintéticos. La suite completa se ejecutó fuera del sandbox
+  con autorización por el bloqueo de `TestClient` documentado en T01/T02.
+  PostgreSQL y Docker siguen previstos para T15.
+- **Revisión y documentación:** el usuario aprobó los tests antes de GREEN y
+  la implementación antes de marcar T03. Autorizó actualizar el encabezado
+  desactualizado del plan y el conteo de tests del README; también se documentó
+  el uso de la migración. Sin desviaciones funcionales, cambios a la
+  constitución o al spec, ni modificaciones de los tests aprobados o de la
+  implementación de T01/T02. T04–T16 y el cierre de MDA-1 permanecen pendientes.
+  Staging y commit quedan a cargo del usuario.
+
+Comandos de validación ejecutados con el entorno temporal
+`/tmp/mda1-t03-venv`; los comandos Alembic usaron una `DATABASE_URL` SQLite
+temporal y sintética:
+
+```bash
+/tmp/mda1-t03-venv/bin/python -m pip install --no-cache-dir -c requirements-test.txt -e '.[test]'
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest tests/test_r05_persistence.py tests/test_r06_identity_and_time.py tests/test_r07_initial_values.py tests/test_t03_migration.py -v --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest -v --tb=short -p no:cacheprovider -W error
+/tmp/mda1-t03-venv/bin/python -m alembic upgrade head
+/tmp/mda1-t03-venv/bin/python -m alembic check
+/tmp/mda1-t03-venv/bin/python -m pip check
 ```

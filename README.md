@@ -79,8 +79,8 @@ proporcionan mediante configuración externa y no se incluyen en el repositorio.
 transitivas del entorno de desarrollo y pruebas. Incluye bibliotecas de la API
 y herramientas de pruebas; estas últimas se utilizan durante el desarrollo.
 Las versiones constituyen una base compartida para el proyecto y sus siguientes
-etapas. Se incorporarán otras dependencias, como Alembic y el controlador de
-PostgreSQL, cuando se implementen los componentes que las necesitan.
+etapas. T03 incorpora Alembic para la migración inicial. El controlador de
+PostgreSQL se incorporará al preparar los servicios en T15.
 
 [pyproject.toml](pyproject.toml) declara las dependencias directas y el extra
 de pruebas `.[test]`. También fija `setuptools==80.9.0` como backend de
@@ -95,7 +95,8 @@ no se ha validado.
 | FastAPI | 0.165.0 | Framework de la API. |
 | Starlette | 1.10.0 | Dependencia de FastAPI y proveedor de `TestClient`. |
 | Pydantic | 2.14.4 | Validación de datos e integración con FastAPI. |
-| SQLAlchemy | 2.1.9 | Capa de persistencia; actualmente utilizado por las fixtures SQLite. |
+| SQLAlchemy | 2.1.9 | Modelo de tickets y fixtures SQLite. |
+| Alembic | 1.20.1 | Migración inicial del esquema de tickets. |
 | pytest | 9.2.0 | Ejecución de pruebas. |
 | packaging | 26.4 | Lectura de restricciones de Python y dependencias en el test de configuración. |
 | HTTPX | 0.28.1 | Cliente HTTP incluido en las dependencias de prueba. |
@@ -130,10 +131,23 @@ La instalación de las versiones fijadas y `pip check` se verificaron en un
 entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y
 HTTPX2 mediante una solicitud local, sin advertencias.
 
-La suite actual comprueba la configuración del proyecto, el arranque de
-`app.main:app` y el aislamiento de las fixtures SQLite. Sus cuatro casos pasan
-con advertencias tratadas como errores. La ejecución con Docker Compose se
-incorporará al preparar la infraestructura de servicios.
+La suite aprobada de T01–T03 reúne 143 casos: los 127 de configuración del
+proyecto, arranque de `app.main:app`, aislamiento SQLite y esquemas, más los 16
+de persistencia, UUID, fechas, valores iniciales y migración. Todos pasan con
+advertencias tratadas como errores y sin omisiones. La ejecución con Docker
+Compose se incorporará al preparar la infraestructura de servicios.
+
+La migración inicial crea la tabla `tickets` en una base vacía. La conexión se
+provee mediante `DATABASE_URL`, sin credenciales por defecto. Por ejemplo, para
+una base SQLite local con datos exclusivamente sintéticos:
+
+```bash
+DATABASE_URL=sqlite+pysqlite:////tmp/mesa-de-ayuda-demo.sqlite3 python -m alembic upgrade head
+```
+
+La fecha de creación se normaliza al inicio del minuto, se almacena en UTC y
+se recupera en `America/Argentina/Buenos_Aires`. La creación HTTP protegida
+se integrará en T06; T03 solo incorpora el modelo y su migración.
 
 ## Actualizar dependencias
 
