@@ -1,0 +1,312 @@
+# Tareas · MDA-1
+
+Estado: **T01–T04 completadas y aprobadas; T05–T16 pendientes**. Alcance y
+decisiones: [spec](spec.md), [plan](plan.md) y
+[constitución](../../constitution.md). Los cierres de T01–T04 comprenden la
+infraestructura inicial, los esquemas, el modelo, la migración inicial y el
+resolvedor de autenticación. MDA-1 y su casilla del backlog siguen pendientes de
+implementación completa y revisión humana de la fase.
+
+## Puerta funcional y estimaciones
+
+**P0 — Preparación documental completada:** F1 fue elegido por delegación del
+usuario y F2–F6 fueron definidos en la conversación. Los acuerdos ya están
+incorporados al spec por autorización del usuario, incluidos los tokens de
+24 horas con reemplazo manual y revocación anticipada. El plan y estas tareas
+se alinean con R1–R29. P0 acredita solo la resolución de los acuerdos y la
+coherencia documental; la implementación y la revisión humana para el cierre
+de fase siguen pendientes.
+
+Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
+tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
+de acuerdos, revisión humana y cambios de alcance. T05–T16 permanecen
+pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
+la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
+paralelo. Se ejecuta una fase por vez.
+
+## Secuencia de trabajo
+
+| Tarea | Entrega pequeña y verificable | Criterios cubiertos | Horas | Dependencias | Crítica |
+| --- | --- | --- | ---: | --- | --- |
+| T01 | Crear configuración mínima Python 3.12/FastAPI/pytest y fixtures sintéticas SQLite; primer test de arranque y aislamiento de base, luego entorno mínimo que lo haga pasar. | Infraestructura para R1–R29; no acredita por sí sola ningún R. | 2 | P0 | Sí |
+| T02 | Definir esquemas de creación/salida y error común. Tests de campos omitidos, vacíos, espacios, nulos, tipos, prioridad y título en 200/201; cliente/categoría en 255/256 y descripción en 32.767/32.768 caracteres. | R8–R10; soporte de R5, R23 | 3 | T01 | Sí |
+| T03 | Crear modelo y migración inicial; tests de persistencia entre sesiones, ID único, reloj/fecha argentina con precisión de minuto y valores iniciales para las cuatro prioridades. | R5–R7; soporte de R11, R18 | 3 | T02 | Sí |
+| T04 | Implementar identidades sintéticas, tokens individuales y vigencia por entorno (`AUTH_TOKEN_TTL_HOURS=24`). Tests con reloj controlado de token válido/ausente/inválido, antes/exactamente/después de las 24 horas, sin prórroga por uso o reinicio, reemplazo manual y revocación tras retirar el token y reiniciar; sin acceso anónimo por configuración incompleta. | R1, R26–R29; soporte de R2–R4 | 3 | T01 | Sí |
+| T05 | Implementar la política común de roles y dependencia de autorización. Tests de la matriz para creación y lectura, sin acceso a persistencia al denegar. | R2–R4 | 1.5 | T04 | Sí |
+| T06 | Integrar creación protegida con validación y transacción. Tests HTTP por roles permitidos/denegados, token vencido o revocado sin efectos, respuesta completa, no inserción ante errores y rollback. | R1–R3, R5–R10, R26, R28; integración de R29 | 3 | T02, T03, T05 | Sí |
+| T07 | Integrar detalle protegido. Tests por los tres roles, tickets de otro creador, ID existente/inexistente y formato inválido. | R1, R4, R11, R12 | 1.5 | T06 | No |
+| T08 | Agregar listado protegido por fecha descendente e ID ascendente en empate, y total; sin paginar todavía. Tests de todos los roles y colección vacía. Será una entrega interna hasta T09. | R1, R4, R18, R22; cobertura parcial de R13, R21 | 2 | T07 | Sí |
+| T09 | Agregar páginas numeradas desde 1 según F5; tests de 125 tickets, primera página y tamaño 20 por defecto, tamaños 1/100, tamaños/páginas inválidos, total previo a paginar, empates y navegación; página fuera de rango con lista vacía y total conservado. | R13, R18–R23, R25 | 2.5 | T08 | Sí |
+| T10 | Agregar filtros individuales de cliente/categoría por subcadena sin distinguir mayúsculas, y prioridad por valor admitido; tests de subcadenas, mayúsculas, distractores y prioridad inválida. | R14, R23 | 1.5 | T09 | No |
+| T11 | Agregar filtro de fecha argentina a precisión de minuto con extremos inclusivos; tests de ambos extremos, solo desde, solo hasta, cambio de día y rangos inválidos. | R6, R15, R23 | 2 | T10 | No |
+| T12 | Agregar búsqueda parcial sin distinción de mayúsculas en título o descripción; tests Unicode, comodines literales y ausencia de duplicados. | R16, R22 | 2 | T11 | No |
+| T13 | Integrar todas las condiciones y el conteo común; tests que detecten errores Y/O, filtros más búsqueda, orden y total tras filtrar y paginar, incluida página posterior a la última. | R4, R13–R23, R25 | 2 | T12 | Sí |
+| T14 | Completar verificación de confidencialidad de logs en todos los caminos HTTP y de persistencia; tests con marcadores sintéticos en cuerpo, autenticación y búsqueda. | R24; regresión de R1, R2, R8–R10, R23 | 2 | T06–T13 | Sí |
+| T15 | Preparar Dockerfile/Compose para API y PostgreSQL, configuración por entorno y base de pruebas separada; probar migración y contratos sobre PostgreSQL, luego corregir diferencias con SQLite. Verificar reinicio sin prórroga, revocación y reemplazo mediante configuración externa. | Integración de R5–R7, R11, R13–R25, R27–R29; arranque seguro para R1 | 3 | T13, T14 | Sí |
+| T16 | Auditar trazabilidad R1–R29, ejecutar validaciones del plan y documentar uso sintético, configuración y evidencias TDD. Preparar merge request para revisión humana; cerrar fase/backlog solo después de su aprobación. | R1–R29 y cierre según constitución | 2 | T15 | Sí |
+| **Total estimado** | **Trabajo de implementación y validación, posterior a P0.** | | **36** | | |
+
+La protección de logs debe considerarse desde T01: T14 completa la prueba de
+extremo a extremo y no habilita registrar cuerpos o credenciales en tareas
+anteriores. La matriz HTTP completa de T06–T13 complementa los tests unitarios
+de permisos de T05. Las tareas compartidas no justifican postergar seguridad
+hasta el final.
+
+## Checklist TDD por tarea
+
+- [x] **P0:** acuerdos funcionales resueltos e incorporados al spec; coherencia documental y plan/tareas ajustados. No acredita implementación ni revisión humana de cierre.
+- [x] **T01:** test de arranque/aislamiento rojo → entorno mínimo verde; implementación aprobada por el usuario el 03/12/2026.
+- [x] **T02:** validaciones parametrizadas rojas → esquemas verdes; implementación aprobada por el usuario el 04/12/2026.
+- [x] **T03:** persistencia/invariantes y migración verificadas; implementación aprobada por el usuario el 04/12/2026. Evidencia y límites de RED registrados en el cierre.
+- [x] **T04:** autenticación, vencimiento a las 24 horas y revocación verificados; implementación aprobada por el usuario el 04/12/2026. Contrato y evidencias TDD registrados en el cierre.
+- [ ] **T05:** matriz de roles roja → política común verde.
+- [ ] **T06:** creación HTTP roja → integración transaccional verde.
+- [ ] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde.
+- [ ] **T08:** listado/orden/vacío rojos → consulta base verde.
+- [ ] **T09:** paginación y errores rojos → navegación/total verdes.
+- [ ] **T10:** filtros de campos rojos → selección de campos verde.
+- [ ] **T11:** rango y fronteras temporales rojos → filtro de fechas verde.
+- [ ] **T12:** búsqueda y caracteres especiales rojos → coincidencia textual verde.
+- [ ] **T13:** combinaciones y conteo rojos → consulta conjunta verde.
+- [ ] **T14:** captura de logs con marcadores y prueba de sanitización antes de corregir cualquier filtración; suite completa verde. No introducir una fuga artificial para producir rojo.
+- [ ] **T15:** contratos PostgreSQL escritos antes de ajustar compatibilidad; migración y ejecución reproducible verificadas. No forzar un fallo si un contrato ya pasa sin cambios.
+- [ ] **T16:** regresión final verde, evidencias disponibles y revisión humana completada.
+
+En T02–T13, cada comportamiento nuevo comienza con un fallo que demuestre su
+ausencia y termina con refactorización manteniendo verde la suite existente.
+Un test que ya pasa sobre una conducta existente es regresión; no se presenta
+como evidencia de un ciclo rojo/verde nuevo. Los checks documentales y de
+entorno de T16 no requieren introducir fallos artificiales.
+
+## Trazabilidad mínima de aceptación
+
+Cada criterio tendrá al menos un test con su identificador en el nombre del
+archivo (`tests/test_rNN_*.py`), además de las pruebas complementarias del plan.
+Para criterios que aparecen en varias tareas se empieza con la prueba más
+pequeña y se completa la cobertura HTTP/integrada en la tarea indicada.
+
+| Criterios | Tareas responsables de completar la evidencia |
+| --- | --- |
+| R1 | T04, T06, T07, T08/T09 |
+| R2, R3 | T05, T06 |
+| R4 | T05, T07, T08/T09, T13 |
+| R5–R7 | T03, T06 |
+| R8–R10 | T02, T06 |
+| R11, R12 | T07 |
+| R13 | T09, T13 |
+| R14 | T10, T13 |
+| R15 | T11, T13 |
+| R16 | T12, T13 |
+| R17 | T13 |
+| R18 | T08, T09, T13 |
+| R19, R20 | T09 |
+| R21 | T09, T13 |
+| R22 | T08, T12, T13 |
+| R23 | T09, T10, T11 |
+| R24 | T14, T15 |
+| R25 | T09, T13, T15 |
+| R26 | T04; integración HTTP con rechazo sin efectos en T06–T09 |
+| R27, R28 | T04, T15 |
+| R29 | T04, T05, T06, T15 |
+
+T15 verifica las diferencias de motor relevantes y T16 exige evidencia de todos
+los criterios; ninguna casilla de planificación sustituye tests ejecutados o la
+revisión humana.
+
+## Cierre de T01 · 03/12/2026
+
+- **Alcance:** configuración Python 3.12 en `pyproject.toml`, extra `.[test]`,
+  aplicación mínima `app.main:app`, fixtures SQLite temporales por caso y
+  exclusión de artefactos locales mediante `.gitignore`. Sin rutas ni modelos
+  de tickets; no acredita por sí sola ningún criterio R1–R29.
+- **Versionado:** `requirements-test.txt` fija la base compartida de desarrollo
+  y pruebas, incluidas sus transitivas. Las dependencias directas de
+  `pyproject.toml` coinciden con ese archivo. El backend de construcción se fija
+  aparte como `setuptools==80.9.0`. Se incluye HTTPX2 para evitar la deprecación
+  del cliente de pruebas de Starlette, conservando los tests aprobados.
+- **RED:** dos fallos por ausencia de `pyproject.toml` y del módulo `app`; los
+  dos casos de aislamiento SQLite ya pasaban. Los fallos de infraestructura
+  no se presentan como fallos de criterios funcionales.
+- **GREEN:** con CPython 3.12.3 en Linux x86_64, las pruebas de T01 y la suite
+  completa dieron cada una **4 passed**, sin advertencias ni casos omitidos.
+  Instalación editable con `.[test]` y restricciones de versiones correcta;
+  `pip check` sin incompatibilidades. Tests y fixtures sin cambios respecto
+  de RED.
+- **Entorno de validación:** `TestClient` quedó bloqueado dentro del sandbox;
+  las ejecuciones HTTP se realizaron fuera de él con autorización, usando
+  SQLite temporal y datos sintéticos. No se validaron Docker ni PostgreSQL,
+  previstos para T15.
+- **Revisión:** el usuario aprobó la implementación antes de marcar T01. Sin
+  desviaciones funcionales ni cambios a la constitución, el spec o el plan.
+  Staging y commit quedan a cargo del usuario.
+
+Comandos ejecutados en el entorno virtual preparado:
+
+```bash
+python -m pip install -c requirements-test.txt -e '.[test]'
+PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/test_t01_infrastructure.py -v -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -m pytest -v -p no:cacheprovider -W error
+python -m pip check
+```
+
+## Cierre de T02 · 04/12/2026
+
+- **Alcance:** esquemas Pydantic separados `TicketCreate`, `TicketDetail`,
+  `TicketList` y `ErrorResponse` en `app/schemas.py`. Validación de campos
+  requeridos, tipos, vacíos y blancos Unicode, prioridades y máximos de
+  cliente/categoría (255), título (200) y descripción (32.767). Los textos
+  válidos se preservan y los límites se cuentan en caracteres, sin recortar
+  ni truncar. El error común contiene `code`, `message` y `field` opcional.
+- **Decisión aprobada:** la creación admite únicamente sus cinco campos de
+  entrada. Se rechazan los campos generados enviados por el cliente (ID, fecha,
+  estado, nivel y asignación), identificando cada campo prohibido; también se
+  rechazan si coinciden con los valores iniciales. El usuario aprobó esta
+  política antes de incorporar sus pruebas e implementar el contrato.
+- **RED:** inicialmente hubo cuatro errores de colección por ausencia de
+  `app.schemas`; no acreditan criterios. Tras aprobar los tests y autorizar
+  GREEN, los esquemas mínimos permitieron ejecutar las aserciones:
+  **44 failed, 79 passed**. Fallaron por aceptar vacíos/blancos (20), textos
+  demasiado largos (13), prioridades inválidas (5) y campos generados (6).
+  Los 79 casos que ya pasaban no se presentan como nuevos ciclos rojo/verde.
+- **GREEN:** las pruebas de T02 dieron **123 passed**; la suite completa,
+  incluidas las cuatro pruebas de T01, dio **127 passed en 0,38 s**, sin
+  advertencias ni casos omitidos. Se verificó por SHA-256 que los cuatro
+  archivos de tests aprobados permanecieran intactos durante la implementación.
+- **Entorno y límites:** CPython 3.12.3, pytest 9.2.0 y dependencias ya fijadas,
+  sin nuevas dependencias del proyecto. La suite completa se ejecutó fuera del sandbox con
+  autorización por el bloqueo de `TestClient` dentro de él. Solo datos
+  sintéticos. La cobertura de R8–R10 corresponde a esquemas; la comprobación
+  HTTP y de rechazo sin escrituras se completa en T06. No se implementaron
+  rutas, persistencia, generación de campos ni autenticación. El modelo y la
+  migración corresponden a T03; Docker/PostgreSQL, a T15.
+- **Revisión:** el usuario aprobó los tests antes de GREEN y la implementación
+  antes de marcar T02. Sin cambios a T01, la constitución, el spec ni el plan.
+  Se concretó el contrato previsto por D1, D2 y D5 y la política pendiente de
+  campos generados, sin otras desviaciones. T03–T16 y el cierre de MDA-1
+  permanecen pendientes. Staging y commit quedan a cargo del usuario.
+
+Comandos ejecutados con el Python del entorno temporal
+`/tmp/mda1-t02-venv/bin/python`:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest tests/test_r08_validation.py tests/test_r09_text_limits.py tests/test_r10_priority.py tests/test_t02_schema_contracts.py -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest tests/test_r08_validation.py tests/test_r09_text_limits.py tests/test_r10_priority.py tests/test_t02_schema_contracts.py -v -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t02-venv/bin/python -m pytest -v -p no:cacheprovider -W error
+```
+
+## Cierre de T03 · 04/12/2026
+
+- **Alcance:** modelo SQLAlchemy `Ticket` en `app/models.py`, configuración
+  Alembic y migración inicial `0001_create_tickets`. Conservación de los cinco
+  campos de entrada entre sesiones, UUID generado por el sistema y clave
+  primaria única, estado abierto, nivel 1 y asignación nula para las cuatro
+  prioridades. Cobertura de R5–R7 en persistencia; la integración HTTP queda
+  para T06 y las consultas y el orden para sus tareas correspondientes.
+- **Decisiones concretadas:** `Ticket.from_create` recibe un `TicketCreate`
+  validado y un reloj opcional, construye la instancia y deja el commit al
+  llamador. La fecha se normaliza al inicio del minuto en
+  `America/Argentina/Buenos_Aires`; un tipo SQLAlchemy conserva el instante UTC
+  en almacenamiento y restituye la zona argentina al leer, incluida SQLite.
+  Se implementan D3 y D4 sin agregar rutas ni una capa de repositorios.
+- **Migración:** crea la tabla desde una base vacía, con clave primaria y
+  nulabilidad acordes al modelo. La conexión se proporciona por `DATABASE_URL`
+  o configuración externa, sin credenciales por defecto. Se verificaron el
+  esquema migrado, la persistencia mediante el modelo y la conservación de
+  datos al repetir `upgrade head`. `alembic check` no detectó diferencias.
+- **Versionado:** se incorporó `alembic==1.20.1` como dependencia directa y se
+  fijaron `Mako==1.4.3` y `MarkupSafe==3.0.4` como transitivas. Instalación
+  editable con restricciones correcta, las 27 versiones del archivo de
+  requisitos coinciden con el entorno y `pip check` no detectó incompatibilidades.
+- **RED y su límite:** las 16 pruebas iniciales fallaron por ausencia del
+  modelo (14) y de `alembic.ini` (2); estos fallos no acreditan criterios
+  funcionales. Tras la aprobación de los tests y de GREEN, el modelo mínimo
+  permitió ejecutar las aserciones: **5 failed, 9 passed**. Los cinco fallos
+  temporales mostraron fechas recuperadas desde SQLite sin zona horaria.
+  Los nueve casos que ya pasaban no se presentan como nuevos ciclos rojo/verde;
+  no se forzaron fallos de persistencia, unicidad ni valores iniciales.
+- **GREEN:** T03 dio **16 passed en 0,65 s** y la suite completa de T01–T03,
+  **143 passed en 0,91 s**, con advertencias tratadas como errores y sin
+  omisiones. SHA-256 confirmó que los 11 archivos de tests y ayudas aprobados
+  permanecieron intactos durante GREEN. Se prueban también textos Unicode en
+  los máximos admitidos, creaciones paralelas, rechazo de IDs duplicados,
+  cambios de día y relojes con distintas zonas.
+- **Entorno y límites:** CPython 3.12.3 y pytest 9.2.0; SQLite temporal y datos
+  exclusivamente sintéticos. La suite completa se ejecutó fuera del sandbox
+  con autorización por el bloqueo de `TestClient` documentado en T01/T02.
+  PostgreSQL y Docker siguen previstos para T15.
+- **Revisión y documentación:** el usuario aprobó los tests antes de GREEN y
+  la implementación antes de marcar T03. Autorizó actualizar el encabezado
+  desactualizado del plan y el conteo de tests del README; también se documentó
+  el uso de la migración. Sin desviaciones funcionales, cambios a la
+  constitución o al spec, ni modificaciones de los tests aprobados o de la
+  implementación de T01/T02. T04–T16 y el cierre de MDA-1 permanecen pendientes.
+  Staging y commit quedan a cargo del usuario.
+
+Comandos de validación ejecutados con el entorno temporal
+`/tmp/mda1-t03-venv`; los comandos Alembic usaron una `DATABASE_URL` SQLite
+temporal y sintética:
+
+```bash
+/tmp/mda1-t03-venv/bin/python -m pip install --no-cache-dir -c requirements-test.txt -e '.[test]'
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest tests/test_r05_persistence.py tests/test_r06_identity_and_time.py tests/test_r07_initial_values.py tests/test_t03_migration.py -v --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest -v --tb=short -p no:cacheprovider -W error
+/tmp/mda1-t03-venv/bin/python -m alembic upgrade head
+/tmp/mda1-t03-venv/bin/python -m alembic check
+/tmp/mda1-t03-venv/bin/python -m pip check
+```
+
+## Cierre de T04 · 04/12/2026
+
+- **Alcance:** resolvedor `Authenticator` en `app/auth.py`, identidad inmutable
+  sin credencial en los datos devueltos y reloj inyectable. Resuelve la identidad
+  y el rol configurados, rechaza credenciales ausentes, inválidas o vencidas con
+  401 y un detalle compatible con `ErrorResponse`. No accede a persistencia ni
+  agrega rutas, política de permisos, login o renovación automática.
+- **Contrato técnico aprobado:** `AUTH_IDENTITIES_JSON` contiene registros con
+  `identity`, `role`, `token`, `issued_at` y `expires_at`; las fechas incluyen
+  zona horaria. `AUTH_TOKEN_TTL_HOURS` debe estar configurado con un entero
+  positivo; en esta fase se usa 24. La emisión es externa y fija `expires_at`
+  según el TTL de ese momento. El resolvedor conserva ese vencimiento aunque
+  cambie el TTL al reiniciar; no emite tokens ni recalcula su vigencia.
+- **Configuración segura:** una configuración ausente, incompleta o inválida
+  produce `AuthConfigurationError`, sin valores recibidos ni credenciales en
+  el mensaje o en la traza visible. La carga valida los tres roles, los campos
+  requeridos, fechas con zona y vencimiento posterior a emisión; rechaza tokens
+  compartidos entre registros o con espacios. No hay credenciales por defecto
+  ni alternativa de acceso anónimo. Cada instancia carga su propia instantánea;
+  retirar o reemplazar un token se hace efectivo al reconstruir las instancias.
+- **RED y su límite:** las 49 pruebas se recolectaron y fallaron por ausencia
+  de `app.auth`; esos fallos de importación no acreditan criterios funcionales.
+  Después de aprobar los tests y autorizar GREEN, el componente mínimo permitió
+  ejecutar las aserciones: **37 failed, 12 passed**. Los fallos correspondieron
+  a vencimiento y conservación de vigencia en sus distintos escenarios (11)
+  y rechazo seguro de configuración inválida (26). Los 12 casos que ya pasaban
+  con ese componente mínimo no se presentan como nuevos ciclos rojo/verde.
+- **GREEN:** las pruebas de T04 dieron **49 passed en 0,24 s**; la suite completa
+  de T01–T04, **192 passed en 0,98 s**, con advertencias tratadas como errores y
+  sin omisiones. SHA-256 confirmó que los 18 archivos de tests y ayudas aprobados
+  permanecieron intactos. Se verificaron fronteras de microsegundo antes,
+  exactamente al vencer y después, relojes con distinta zona horaria, uso
+  repetido, cambio de TTL, recarga, revocación en dos instancias y reemplazo para
+  los tres roles. La suite inicial de T01–T03 había dado 143 passed.
+- **Entorno y límites:** CPython 3.12.3, pytest 9.2.0 y dependencias ya fijadas,
+  sin nuevas dependencias. Solo datos y credenciales sintéticos generados por
+  los tests. La suite completa se ejecutó fuera del sandbox con autorización
+  por el bloqueo de `TestClient` previamente documentado. La cobertura de R1 y
+  R26–R29 corresponde al resolvedor; la política de roles queda para T05, la
+  integración HTTP y la verificación de rechazo sin efectos sobre tickets para
+  T06–T09, y Docker/PostgreSQL y el ciclo de credenciales en servicio para T15.
+- **Revisión:** el usuario aprobó el contrato antes de escribir RED, las pruebas
+  antes de GREEN y la implementación antes de marcar T04. Se concretó D6 con el
+  contrato aprobado, sin desviaciones funcionales ni cambios a la constitución,
+  el spec, el plan, las pruebas aprobadas o la implementación de T01–T03.
+  T05–T16 y el cierre de MDA-1 siguen pendientes. Todos los cambios quedan sin
+  staging ni commit, a cargo del usuario.
+
+Comandos de validación ejecutados con el entorno temporal ya disponible
+`/tmp/mda1-t03-venv`:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest tests/test_r01_authentication.py tests/test_r26_token_expiration.py tests/test_r27_token_lifetime.py tests/test_r28_token_revocation.py tests/test_r29_token_replacement.py tests/test_t04_auth_configuration.py -v --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
+```
