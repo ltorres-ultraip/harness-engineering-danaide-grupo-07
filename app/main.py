@@ -10,13 +10,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import AuthConfigurationError, Authenticator
 from app.authorization import require_permission
-from app.tickets import router, validation_error_response
+from app.tickets import detail_router, router, validation_error_response
 
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     # Una instantánea por instancia; no recargar credenciales por solicitud.
     application.state.create_permission = None
+    application.state.read_permission = None
     application.state.engine = None
     try:
         authenticator = Authenticator.from_env()
@@ -25,6 +26,7 @@ async def lifespan(application: FastAPI):
         pass
     else:
         application.state.create_permission = require_permission(authenticator, "create")
+        application.state.read_permission = require_permission(authenticator, "read")
 
     database_url = os.environ.get("DATABASE_URL")
     if database_url:
@@ -47,3 +49,4 @@ async def lifespan(application: FastAPI):
 app = FastAPI(title="Mesa de Ayuda", lifespan=lifespan)
 app.add_exception_handler(RequestValidationError, validation_error_response)
 app.include_router(router)
+app.include_router(detail_router)

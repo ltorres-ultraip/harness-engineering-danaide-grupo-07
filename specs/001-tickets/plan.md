@@ -1,12 +1,12 @@
 # Plan técnico · MDA-1
 
-Estado: **implementación parcial; T01–T05 completadas y aprobadas, T06–T16 pendientes**.
+Estado: **implementación parcial; T01–T06 completadas y aprobadas, T07–T16 pendientes**.
 Este documento guía la primera historia pendiente del [backlog](../backlog.md),
 de acuerdo con la [constitución](../../constitution.md) y el [spec](spec.md).
 El repositorio contiene la aplicación FastAPI mínima, el entorno de pruebas y
 los esquemas de tickets, el modelo, la migración inicial y el resolvedor de
-autenticación, además de la dependencia común de autorización, ya validados y
-aprobados. El estado y las evidencias
+autenticación, la dependencia común de autorización y la creación HTTP protegida
+y transaccional (`POST /tickets`), ya validados y aprobados. El estado y las evidencias
 por tarea se registran en [tasks.md](tasks.md). MDA-1 permanece pendiente de
 implementación completa y revisión humana de la fase.
 

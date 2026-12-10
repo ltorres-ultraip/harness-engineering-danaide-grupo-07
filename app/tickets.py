@@ -1,6 +1,7 @@
-"""Creación protegida y transaccional de tickets de MDA-1 · T06."""
+"""Creación y detalle protegidos de tickets de MDA-1 · T06–T07."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -125,5 +126,71 @@ def create_ticket(payload: TicketCreate, request: Request) -> TicketDetail:
             detail=ErrorResponse(
                 code="persistence_error",
                 message="No se pudo registrar el ticket.",
+            ).model_dump(),
+        ) from None
+
+
+def authorize_read(
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+) -> Identity:
+    permission = request.app.state.read_permission
+    if permission is None:
+        raise HTTPException(
+            status_code=503,
+            detail=ErrorResponse(
+                code="configuration_error",
+                message="La configuración de autenticación no está disponible.",
+            ).model_dump(),
+        )
+    return permission(authorization=authorization)
+
+
+# El detalle aplica el permiso de lectura, separado del adaptador de creación
+# que autoriza antes de decodificar un cuerpo JSON.
+detail_router = APIRouter()
+
+
+@detail_router.get(
+    "/tickets/{id}",
+    response_model=TicketDetail,
+    dependencies=[Depends(authorize_read)],
+    responses={
+        401: {"model": OperationError},
+        404: {"model": OperationError},
+        422: {"model": ValidationErrors},
+        500: {"model": OperationError},
+        503: {"model": OperationError},
+    },
+)
+def get_ticket(id: UUID, request: Request) -> TicketDetail:
+    engine = request.app.state.engine
+    if engine is None:
+        raise HTTPException(
+            status_code=503,
+            detail=ErrorResponse(
+                code="configuration_error",
+                message="La configuración de persistencia no está disponible.",
+            ).model_dump(),
+        )
+    try:
+        with Session(engine) as session, session.begin():
+            ticket = session.get(Ticket, id)
+            if ticket is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail=ErrorResponse(
+                        code="ticket_not_found",
+                        message="El ticket no existe.",
+                        field="id",
+                    ).model_dump(),
+                )
+            return TicketDetail.model_validate(ticket, from_attributes=True)
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail=ErrorResponse(
+                code="persistence_error",
+                message="No se pudo consultar el ticket.",
             ).model_dump(),
         ) from None

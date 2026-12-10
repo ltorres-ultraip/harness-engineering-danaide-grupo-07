@@ -1,11 +1,12 @@
 # Tareas · MDA-1
 
-Estado: **T01–T06 completadas y aprobadas; T07–T16 pendientes**. Alcance y
+Estado: **T01–T07 completadas y aprobadas; T08–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T06 comprenden la
+[constitución](../../constitution.md). Los cierres de T01–T07 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
 resolvedor de autenticación, la dependencia común de autorización y la creación
-HTTP protegida y transaccional. MDA-1 y su
+HTTP protegida y transaccional, además del detalle protegido por identificador.
+MDA-1 y su
 casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
 
@@ -21,7 +22,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T07–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T08–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -63,7 +64,7 @@ hasta el final.
 - [x] **T04:** autenticación, vencimiento a las 24 horas y revocación verificados; implementación aprobada por el usuario el 04/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [x] **T05:** matriz de roles y dependencia común de autorización verificadas; implementación aprobada por el usuario el 10/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [x] **T06:** creación HTTP roja → integración transaccional verde; implementación aprobada por el usuario el 10/12/2026. Evidencias TDD y decisiones de integración registradas en el cierre.
-- [ ] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde.
+- [x] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde; implementación aprobada por el usuario el 10/12/2026. Evidencias TDD y decisiones de integración registradas en el cierre.
 - [ ] **T08:** listado/orden/vacío rojos → consulta base verde.
 - [ ] **T09:** paginación y errores rojos → navegación/total verdes.
 - [ ] **T10:** filtros de campos rojos → selección de campos verde.
@@ -430,3 +431,76 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. timeout 15s /tmp/mda1-t05-venv/bin/python
 
 El último comando refiere al script temporal usado en esta sesión; los dos
 comandos pytest ejecutan las pruebas conservadas en el repositorio.
+
+## Cierre de T07 · 10/12/2026
+
+- **Alcance:** `GET /tickets/{id}` en `app/tickets.py`, conectado desde
+  `app/main.py`. Los tres roles pueden consultar tickets, incluidos los de
+  otro creador. Reutiliza la autenticación, la política común de lectura,
+  el modelo y `TicketDetail`; devuelve todos los campos registrados desde
+  una sesión/transacción SQLAlchemy por solicitud, sin modificar tickets.
+  Integra R1, R4, R11 y R12, con comprobaciones HTTP de R26 y R28.
+- **Acceso y errores:** el lifespan configura el permiso de lectura con la
+  misma instantánea de identidades. Una dependencia lo aplica antes de validar
+  el UUID o consultar persistencia. Credenciales ausentes, inválidas, vencidas
+  o revocadas reciben 401 sin ejecutar SQL sobre tickets. Un UUID válido sin
+  coincidencia recibe 404 con `ticket_not_found`; un formato inválido recibe
+  422 identificando `id`. Se conservan los contratos comunes de errores y
+  se declaran en OpenAPI los errores 500 de persistencia y 503 de configuración.
+  El router de detalle aplica lectura sin alterar el adaptador de creación
+  aprobado en T06. Se concretan las decisiones del plan sin desviaciones
+  funcionales ni dependencias nuevas.
+- **Estado inicial y documentación:** rama `MDA-1-tickets`, sin cambios
+  preexistentes. La suite T01–T06 dio **318 passed en 2,66 s**. Se detectaron
+  referencias desactualizadas a T06 en el plan y el README; el usuario autorizó
+  actualizarlas para reflejar T06 y continuar tomando este archivo como estado
+  vigente. Esa corrección documental se realizó antes de RED de T07 y no
+  modificó las decisiones técnicas del plan.
+- **RED y su límite:** los **66 casos nuevos fallaron en 1,77 s** por ausencia
+  de la ruta: 24 lecturas completas, 3 errores comunes de ausencia, 12 formatos
+  inválidos y 27 casos de autenticación, frontera de vencimiento y revocación.
+  El 404 genérico no satisface el contrato de error común de R12. La suite
+  completa dio **66 failed, 318 passed en 4,25 s**, sin errores de colección,
+  sintaxis o entorno. Estos fallos demostraron la ausencia de la integración;
+  las aserciones posteriores de persistencia y rechazo sin SQL se alcanzaron
+  en GREEN.
+- **GREEN:** T07 dio **66 passed en 2,70 s** y la suite completa T01–T07 dio
+  **384 passed en 5,02 s**, con advertencias tratadas como errores y sin
+  omisiones. Cubre tres roles, dos roles creadores, cuatro prioridades,
+  lectura desde otra instancia y sesión, campos completos y fecha argentina,
+  ausencia, formato inválido, precedencia de autenticación, microsegundo
+  anterior/al/posterior al vencimiento y revocación en dos instancias
+  reiniciadas. SHA-256 confirmó que todas las pruebas aprobadas y los
+  componentes anteriores de autenticación, permisos, esquemas y modelo
+  permanecieron intactos durante GREEN. Se verificaron estáticamente en
+  OpenAPI el UUID, `TicketDetail` y los modelos comunes de errores; esa
+  comprobación no agrega casos al conteo de pytest ni acredita la ejecución
+  HTTP de las ramas 500 y 503 del detalle.
+- **Entorno y límites:** CPython 3.12.12 y el entorno temporal existente
+  `/tmp/mda1-t05-venv`. Solo SQLite temporal y datos y credenciales sintéticos.
+  Las pruebas HTTP se ejecutaron fuera del sandbox con autorización por el
+  bloqueo conocido de `TestClient`; el intento inicial dentro del sandbox
+  terminó por timeout y no se utilizó como evidencia de RED. PostgreSQL y
+  Docker siguen previstos para T15; la verificación integral de logs para T14.
+- **Revisión y cierre:** el usuario aprobó RED antes de GREEN y la
+  implementación antes de marcar T07. Durante GREEN solo se modificaron
+  `app/main.py` y `app/tickets.py`; en este cierre solo se actualiza este
+  archivo. No se modifican constitución, spec, decisiones del plan, pruebas
+  aprobadas ni componentes anteriores. T08–T16 y el cierre de MDA-1 siguen
+  pendientes. No se ejecutaron operaciones de staging ni commit. Durante la
+  verificación final aparecieron cambios staged en `README.md`,
+  `app/main.py` y `app/tickets.py`, aunque el índice estaba vacío al comenzar
+  este cierre. Se preserva el índice; solo se realizaron operaciones Git de
+  lectura.
+
+Comandos de validación ejecutados con el entorno temporal existente:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t05-venv/bin/python -m pytest tests/test_r11_t07_detail_http.py tests/test_r12_t07_detail_errors.py tests/test_r01_t07_detail_access.py -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t05-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
+sha256sum -c /tmp/mda1-t07-green-approved.sha256
+```
+
+La verificación de huellas se realizó antes del cierre documental. Las pruebas
+pytest se conservan en el repositorio; las huellas y el diff de revisión son
+artefactos temporales de esta sesión.
