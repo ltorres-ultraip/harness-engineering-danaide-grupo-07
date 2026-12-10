@@ -1,9 +1,9 @@
-"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T08."""
+"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T09."""
 
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
@@ -206,11 +206,16 @@ list_router = APIRouter()
     dependencies=[Depends(authorize_read)],
     responses={
         401: {"model": OperationError},
+        422: {"model": ValidationErrors},
         500: {"model": OperationError},
         503: {"model": OperationError},
     },
 )
-def list_tickets(request: Request) -> TicketList:
+def list_tickets(
+    request: Request,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> TicketList:
     engine = request.app.state.engine
     if engine is None:
         raise HTTPException(
@@ -223,8 +228,14 @@ def list_tickets(request: Request) -> TicketList:
     try:
         with Session(engine) as session, session.begin():
             total = session.execute(select(func.count()).select_from(Ticket)).scalar_one()
+            offset = (page - 1) * page_size
+            # Una página válida puede exceder el rango entero del motor SQL.
+            # El conteo permite devolverla vacía sin enviar ese offset al motor.
+            if offset >= total:
+                return TicketList(items=[], total=total)
             tickets = session.scalars(
                 select(Ticket).order_by(Ticket.fecha_creacion.desc(), Ticket.id.asc())
+                .offset(offset).limit(page_size)
             )
             return TicketList(
                 items=[TicketDetail.model_validate(ticket, from_attributes=True)

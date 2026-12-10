@@ -1,12 +1,12 @@
 # Tareas · MDA-1
 
-Estado: **T01–T08 completadas y aprobadas; T09–T16 pendientes**. Alcance y
+Estado: **T01–T09 completadas y aprobadas; T10–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T08 comprenden la
+[constitución](../../constitution.md). Los cierres de T01–T09 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
 resolvedor de autenticación, la dependencia común de autorización y la creación
 HTTP protegida y transaccional, además del detalle protegido por identificador
-y el listado protegido con orden y total, todavía sin paginación hasta T09.
+y el listado protegido con orden, paginación y total previo a paginar.
 MDA-1 y su
 casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
@@ -23,7 +23,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T09–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T10–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -67,7 +67,7 @@ hasta el final.
 - [x] **T06:** creación HTTP roja → integración transaccional verde; implementación aprobada por el usuario el 10/12/2026. Evidencias TDD y decisiones de integración registradas en el cierre.
 - [x] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde; implementación aprobada por el usuario el 10/12/2026. Evidencias TDD y decisiones de integración registradas en el cierre.
 - [x] **T08:** listado/orden/vacío rojos → consulta base verde; implementación aprobada y cierre autorizado por el usuario el 10/12/2026. Evidencias TDD y límites registrados en el cierre.
-- [ ] **T09:** paginación y errores rojos → navegación/total verdes.
+- [x] **T09:** paginación y errores rojos → navegación/total verdes; implementación y cierre aprobados por el usuario el 10/12/2026. Evidencias TDD y límites registrados en el cierre.
 - [ ] **T10:** filtros de campos rojos → selección de campos verde.
 - [ ] **T11:** rango y fronteras temporales rojos → filtro de fechas verde.
 - [ ] **T12:** búsqueda y caracteres especiales rojos → coincidencia textual verde.
@@ -582,3 +582,79 @@ sha256sum -c /tmp/mda1-t08-green.sha256
 
 Las pruebas pytest quedan en el repositorio. El script complementario, las
 huellas y los diffs de revisión son artefactos temporales de esta sesión.
+
+## Cierre de T09 · 10/12/2026
+
+- **Alcance:** paginación de `GET /tickets` mediante `page` entero desde 1 y
+  `page_size` entero de 1 a 100, con defaults independientes 1 y 20. Conserva
+  fecha descendente e ID ascendente en empate, el total previo a paginar y los
+  campos completos. Una página posterior a la última devuelve 200, lista vacía
+  y total conservado; una colección vacía conserva total cero. Integra la parte
+  sin filtros de R13 y R18–R23/R25; la integración con filtros y búsqueda sigue
+  prevista en T10–T13. Incluye regresión de R1 y R4 sobre solicitudes paginadas.
+- **Implementación:** solo `app/tickets.py` entre los archivos previos.
+  FastAPI valida los parámetros y usa el error común 422 identificando cada
+  parámetro inválido; la autenticación sigue precediendo a esa validación y a
+  cualquier SQL. SQLAlchemy cuenta antes de paginar y aplica `OFFSET`/`LIMIT`
+  después del orden estable. Si el desplazamiento alcanza o supera el total,
+  devuelve la página vacía sin enviarlo al motor; así admite páginas enteras
+  positivas muy grandes sin desbordar el rango entero de SQLite. Reutiliza
+  autenticación, permisos, modelo, esquemas y manejo de errores aprobados.
+  Concreta D1–D3, D6, la paginación de D7 y D10–D11, sin dependencias nuevas.
+- **Estado inicial:** rama `MDA-1-tickets`, HEAD `a851277`, árbol limpio e índice
+  sin cambios preparados. P0 y T01–T08 verificadas mediante cierres, código y
+  pruebas. Se verificó la disponibilidad del entorno `/tmp/mda1-t08-venv`,
+  CPython 3.12.3; `pip check` no detectó incompatibilidades. La suite inicial
+  dio **411 passed en 5,64 s**. Se registraron huellas de los 53 archivos
+  versionados y del índice para controlar el alcance y preservar cambios ajenos.
+- **RED:** 65 casos nuevos en cuatro archivos de pruebas y una ayuda sintética
+  de T09. Dataset aislado de 125 tickets, cinco minutos con 25 tickets cada uno,
+  IDs insertados en orden inverso y empates que cruzan páginas. Resultado:
+  **46 failed, 19 passed en 2,34 s**. Fallaron 26 casos de defaults, tamaños y
+  navegación porque el listado devolvía los 125 tickets; 16 casos de parámetros
+  inválidos porque recibían 200 en lugar de 422; y 4 páginas posteriores porque
+  recibían tickets. Los 16 casos de autenticación y los 3 de colección vacía ya
+  pasaban y se conservan como regresión. La suite completa dio
+  **46 failed, 430 passed en 7,13 s**, sin errores de colección ni omisiones;
+  los 411 casos anteriores permanecieron verdes.
+- **GREEN:** T09 dio **65 passed en 2,03 s** y la suite completa T01–T09,
+  **476 passed en 7,09 s**, con advertencias tratadas como errores y sin
+  omisiones. Se verificaron tamaños 1/100 e intermedio, defaults independientes,
+  navegación de las siete páginas del conjunto de 125, orden estable sin
+  repeticiones ni omisiones, última página parcial, página posterior y número
+  de página muy grande, total conservado, errores comunes sin SQL y precedencia
+  de autenticación con tokens ausentes, inválidos, vencidos y revocados.
+- **Validaciones complementarias:** OpenAPI verificado estáticamente con
+  parámetros de tipo entero, defaults 1/20, mínimo de página 1, tamaño de 1 a
+  100 y modelos `TicketList`/`ValidationErrors`. SHA-256 confirmó que los cinco
+  archivos de pruebas y ayudas aprobados se conservaron durante GREEN. Los
+  demás archivos previos permanecen intactos. `git diff --check` sin errores.
+- **Revisión y cierre:** el usuario aprobó RED antes de GREEN, luego la
+  implementación y la actualización documental. Se marca exclusivamente T09
+  y se sincroniza su avance en README, plan, estado del spec y backlog, sin
+  modificar requisitos funcionales ni decisiones técnicas. T10–T16 y el cierre
+  de MDA-1 siguen pendientes; la casilla de la fase permanece abierta. El índice
+  se conserva vacío y no se ejecutaron staging, commit ni push. No se repitieron
+  pruebas por cambios exclusivamente documentales.
+- **Entorno y límites:** HTTP real, SQLite temporal y datos/credenciales
+  sintéticos, con relojes controlados. Las pruebas HTTP se ejecutaron fuera del
+  sandbox con autorización por el bloqueo conocido de `TestClient`. No se
+  validaron PostgreSQL ni Docker, previstos en T15. R23 sigue pendiente de sus
+  integraciones de prioridad y fechas en T10/T11, y el total con filtros y
+  búsqueda se verifica en T13; la verificación integral de logs sigue en T14.
+
+Comandos ejecutados con el entorno temporal verificado:
+
+```bash
+/tmp/mda1-t08-venv/bin/python --version
+/tmp/mda1-t08-venv/bin/python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t08-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t08-venv/bin/python -m pytest tests/test_r01_t09_pagination_access.py tests/test_r13_t09_pagination.py tests/test_r23_t09_pagination_validation.py tests/test_r25_t09_empty_pages.py -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t08-venv/bin/python -m pytest -q --tb=no -p no:cacheprovider -W error --junitxml=/tmp/mda1-t09-red-suite.xml
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t08-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t09-green-suite.xml
+sha256sum -c /tmp/mda1-t09-red-tests.sha256
+sha256sum -c /tmp/mda1-t09-green.sha256
+```
+
+Las pruebas quedan en el repositorio. Los informes XML, las huellas y los diffs
+de revisión son artefactos temporales de esta sesión.

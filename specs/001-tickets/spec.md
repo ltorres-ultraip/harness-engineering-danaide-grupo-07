@@ -4,7 +4,7 @@ Historia de origen: [MDA-1 — Crear y consultar tickets](../../README.md#histor
 
 Acuerdos aplicables: [constitución](../../constitution.md).
 Orden de trabajo: [primera fase pendiente del backlog](../backlog.md).
-Estado: implementación parcial; T01–T08 completadas y aprobadas. T09–T16 y la
+Estado: implementación parcial; T01–T09 completadas y aprobadas. T10–T16 y la
 revisión humana de la fase siguen pendientes. Evidencias en [tareas](tasks.md).
 
 ## Contexto
