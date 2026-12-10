@@ -1,10 +1,11 @@
 # Tareas · MDA-1
 
-Estado: **T01–T05 completadas y aprobadas; T06–T16 pendientes**. Alcance y
+Estado: **T01–T06 completadas y aprobadas; T07–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T05 comprenden la
+[constitución](../../constitution.md). Los cierres de T01–T06 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
-resolvedor de autenticación y la dependencia común de autorización. MDA-1 y su
+resolvedor de autenticación, la dependencia común de autorización y la creación
+HTTP protegida y transaccional. MDA-1 y su
 casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
 
@@ -20,7 +21,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T06–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T07–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -61,7 +62,7 @@ hasta el final.
 - [x] **T03:** persistencia/invariantes y migración verificadas; implementación aprobada por el usuario el 04/12/2026. Evidencia y límites de RED registrados en el cierre.
 - [x] **T04:** autenticación, vencimiento a las 24 horas y revocación verificados; implementación aprobada por el usuario el 04/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [x] **T05:** matriz de roles y dependencia común de autorización verificadas; implementación aprobada por el usuario el 10/12/2026. Contrato y evidencias TDD registrados en el cierre.
-- [ ] **T06:** creación HTTP roja → integración transaccional verde.
+- [x] **T06:** creación HTTP roja → integración transaccional verde; implementación aprobada por el usuario el 10/12/2026. Evidencias TDD y decisiones de integración registradas en el cierre.
 - [ ] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde.
 - [ ] **T08:** listado/orden/vacío rojos → consulta base verde.
 - [ ] **T09:** paginación y errores rojos → navegación/total verdes.
@@ -357,3 +358,75 @@ Comandos ejecutados con el entorno temporal `/tmp/mda1-t05-venv`:
 PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t05-venv/bin/python -m pytest tests/test_r02_role_denial.py tests/test_r03_creation_permission.py tests/test_r04_read_permission.py tests/test_t05_authorization_dependency.py -v --tb=short -p no:cacheprovider -W error
 PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t05-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
 ```
+
+## Cierre de T06 · 10/12/2026
+
+- **Alcance:** `POST /tickets` en `app/tickets.py`, conectado desde
+  `app/main.py`. Reutiliza los esquemas, el modelo, el resolvedor de identidad
+  y la política de roles aprobados. Soporte y producto e ingeniería pueden
+  crear; operaciones recibe 403 y las credenciales ausentes, inválidas,
+  vencidas o revocadas reciben 401, sin ejecutar SQL sobre tickets.
+  Integra R1–R3, R5–R10, R26 y R28, además de R29.
+- **Transacción y contrato:** una sesión/transacción por creación; validación
+  antes de persistir, flush para obtener los campos generados y construcción
+  de la respuesta completa dentro de la transacción. El 201 se devuelve
+  después del commit. Un fallo SQLAlchemy produce rollback y un error 500
+  compatible con `ErrorResponse`, sin valores de entrada ni detalles internos.
+  Las pruebas observan un INSERT real antes del fallo, el rollback, la
+  conservación del ticket previo y una siguiente creación exitosa.
+- **Configuración e integración:** cada lifespan carga su instantánea de
+  identidades y permisos desde `AUTH_IDENTITIES_JSON` y
+  `AUTH_TOKEN_TTL_HOURS`, y configura el motor desde `DATABASE_URL`, sin
+  credenciales por defecto. No crea tablas; se conserva la migración de T03.
+  El motor se libera al terminar la instancia. Una configuración ausente o
+  inválida mantiene OpenAPI disponible, pero impide crear tickets con un
+  error común 503. Se desactiva echo y se ocultan parámetros SQL.
+- **Errores y precedencia de acceso:** la validación devuelve una colección
+  de errores comunes con código, mensaje y campo, sin copiar input, cuerpo
+  ni contexto de excepciones; OpenAPI describe los contratos de salida.
+  `ProtectedCreationRoute` aplica la autorización antes de decodificar el
+  cuerpo y la dependencia reutiliza la identidad de esa solicitud. Este
+  adaptador evita que el parser de FastAPI adelante un 422/400 a los 401/403;
+  los cuerpos no decodificables de usuarios autorizados devuelven 422.
+- **RED y su límite:** la suite inicial de T01–T05 dio **211 passed en
+  1,02 s**. Los **107 casos nuevos fallaron en 1,95 s**, todos por el 404 de
+  la ruta aún ausente, sin errores de colección, sintaxis o entorno. La suite
+  completa en RED dio **107 failed, 211 passed en 2,52 s**. Estos fallos
+  demuestran la ausencia de la integración; las aserciones posteriores de
+  persistencia, vencimiento y rollback solo se alcanzaron en GREEN.
+- **GREEN:** la verificación final de T06 dio **107 passed en 2,53 s** y
+  la suite completa T01–T06 dio **318 passed en 2,70 s**, con advertencias
+  tratadas como errores y sin omisiones. Cubre las cuatro prioridades, los
+  dos roles creadores, límites Unicode, creaciones consecutivas y paralelas,
+  errores sin inserción, frontera exacta de vencimiento, revocación y permisos
+  y vigencia propios del reemplazo. SHA-256 confirmó que todas las pruebas
+  aprobadas y los componentes de T02–T05 permanecieron intactos durante GREEN.
+- **Comprobaciones complementarias:** ocho solicitudes con credenciales
+  ausentes, inválidas, de ingeniería y de operaciones, cruzadas con JSON
+  malformado y UTF-8 inválido. Detectaron y permitieron corregir la precedencia
+  de validación del código nuevo. Las ocho quedaron verificadas mediante un
+  script temporal; no forman parte del conteo de 318 casos versionados.
+- **Entorno y límites:** CPython 3.12.12 y el entorno temporal ya disponible
+  `/tmp/mda1-t05-venv`, sin dependencias nuevas. Solo SQLite temporal y datos
+  y credenciales sintéticos. Las pruebas HTTP se ejecutaron fuera del sandbox
+  con autorización por el bloqueo de `TestClient` previamente documentado.
+  PostgreSQL y Docker siguen previstos para T15; la verificación integral
+  de confidencialidad de logs sigue pendiente de T14.
+- **Revisión y cierre:** el usuario aprobó RED antes de GREEN y la
+  implementación antes de marcar T06. Se concretan las decisiones del plan
+  para esta integración, sin desviaciones funcionales ni cambios a la
+  constitución, al spec, al plan, a los esquemas, al modelo, a la migración,
+  a la autenticación o a la política de roles aprobados. En el cierre solo
+  se actualiza este listado de tareas; T07–T16 y MDA-1 siguen pendientes.
+  Todo queda sin staging ni commit.
+
+Comandos de validación ejecutados con el entorno temporal existente:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t05-venv/bin/python -m pytest tests/test_r01_t06_creation_access.py tests/test_r05_t06_creation_http.py tests/test_r08_t06_creation_validation.py tests/test_t06_creation_transaction.py -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t05-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. timeout 15s /tmp/mda1-t05-venv/bin/python /tmp/mda1-t06-http-precedence.py --verify
+```
+
+El último comando refiere al script temporal usado en esta sesión; los dos
+comandos pytest ejecutan las pruebas conservadas en el repositorio.

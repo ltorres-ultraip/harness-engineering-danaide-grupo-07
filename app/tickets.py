@@ -1,0 +1,129 @@
+"""Creación protegida y transaccional de tickets de MDA-1 · T06."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
+from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.auth import Identity
+from app.models import Ticket
+from app.schemas import ErrorResponse, TicketCreate, TicketDetail
+
+
+class OperationError(BaseModel):
+    detail: ErrorResponse
+
+
+class ValidationErrors(BaseModel):
+    detail: list[ErrorResponse]
+
+
+async def validation_error_response(request: Request, exc: RequestValidationError):
+    # Solo código, mensaje y campo: excluir input, cuerpo y contexto de errores.
+    errors = []
+    for error in exc.errors():
+        location = error["loc"]
+        field = ".".join(str(part) for part in location[1:]) or None
+        message = (
+            "El cuerpo debe contener JSON válido."
+            if error["type"] == "json_invalid"
+            else error["msg"]
+        )
+        errors.append(ErrorResponse(code=error["type"], message=message, field=field))
+    return JSONResponse(status_code=422, content=ValidationErrors(detail=errors).model_dump())
+
+
+def authorize_creation(
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+) -> Identity:
+    identity = getattr(request.state, "creation_identity", None)
+    if identity is not None:
+        return identity
+    permission = request.app.state.create_permission
+    if permission is None:
+        raise HTTPException(
+            status_code=503,
+            detail=ErrorResponse(
+                code="configuration_error",
+                message="La configuración de autenticación no está disponible.",
+            ).model_dump(),
+        )
+    identity = permission(authorization=authorization)
+    request.state.creation_identity = identity
+    return identity
+
+
+class ProtectedCreationRoute(APIRoute):
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def protected(request: Request):
+            # FastAPI decodifica JSON antes de resolver las dependencias.
+            # Autorizar primero preserva 401/403 incluso con cuerpos malformados.
+            # La dependencia reutiliza la identidad de esta misma solicitud.
+            authorize_creation(request, authorization=request.headers.get("Authorization"))
+            try:
+                return await handler(request)
+            except StarletteHTTPException as exc:
+                if exc.status_code != 400:
+                    raise
+                # Un cuerpo no decodificable también usa el error común 422.
+                raise RequestValidationError([
+                    {"type": "json_invalid", "loc": ("body",),
+                     "msg": "El cuerpo debe contener JSON válido."},
+                ]) from None
+
+        return protected
+
+
+router = APIRouter(route_class=ProtectedCreationRoute)
+
+
+@router.post(
+    "/tickets",
+    status_code=201,
+    response_model=TicketDetail,
+    dependencies=[Depends(authorize_creation)],
+    responses={
+        401: {"model": OperationError},
+        403: {"model": OperationError},
+        422: {"model": ValidationErrors},
+        500: {"model": OperationError},
+        503: {"model": OperationError},
+    },
+)
+def create_ticket(payload: TicketCreate, request: Request) -> TicketDetail:
+    engine = request.app.state.engine
+    if engine is None:
+        raise HTTPException(
+            status_code=503,
+            detail=ErrorResponse(
+                code="configuration_error",
+                message="La configuración de persistencia no está disponible.",
+            ).model_dump(),
+        )
+    try:
+        with Session(engine) as session:
+            with session.begin():
+                ticket = Ticket.from_create(payload)
+                session.add(ticket)
+                session.flush()
+                result = TicketDetail.model_validate(ticket, from_attributes=True)
+        # La transacción ya hizo commit. La respuesta no necesita otra consulta.
+        return result
+    except SQLAlchemyError:
+        # El contexto transaccional hace rollback antes de devolver el error.
+        raise HTTPException(
+            status_code=500,
+            detail=ErrorResponse(
+                code="persistence_error",
+                message="No se pudo registrar el ticket.",
+            ).model_dump(),
+        ) from None
