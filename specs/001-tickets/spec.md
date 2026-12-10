@@ -81,6 +81,11 @@ Los filtros por cliente y categoría encuentran coincidencias parciales, sin
 distinguir mayúsculas y minúsculas. Por ejemplo, `DEMO` encuentra al cliente
 `cliente-demo-01`. La prioridad se filtra por uno de sus valores admitidos.
 
+Los filtros por cliente, categoría y prioridad son opcionales e independientes:
+omitir uno no impide consultar usando los otros. Si se envía alguno vacío o
+compuesto solo por espacios, la consulta se rechaza indicando el parámetro.
+Los filtros de texto no vacíos se usan tal como se reciben, sin recortarlos.
+
 Los filtros de fecha usan la misma zona horaria y precisión de minuto que la
 fecha de creación. Los extremos desde y hasta son inclusivos y pueden usarse
 por separado: solo desde incluye los tickets desde ese minuto en adelante;
@@ -210,7 +215,8 @@ implementación, según la constitución.
   informar el total de tickets que cumplen la consulta antes de paginar.
 - **R22 — H3:** Cuando una consulta válida no tenga coincidencias, el sistema
   deberá devolver una lista vacía y un total de cero resultados.
-- **R23 — H3:** Si una consulta incluye una prioridad no admitida, un rango de
+- **R23 — H3:** Si una consulta incluye un filtro de cliente, categoría o
+  prioridad vacío o compuesto solo por espacios, una prioridad no admitida, un rango de
   fechas inválido, un tamaño de página no entero o fuera de 1 a 100, o un número
   de página no entero o menor que 1, el sistema deberá rechazar la consulta con
   un error claro que identifique el parámetro inválido.

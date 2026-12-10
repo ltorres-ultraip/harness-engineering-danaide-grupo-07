@@ -1,4 +1,4 @@
-"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T09."""
+"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T10."""
 
 from typing import Annotated
 from uuid import UUID
@@ -7,15 +7,16 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import Identity
+from app.filters import field_conditions
 from app.models import Ticket
-from app.schemas import ErrorResponse, TicketCreate, TicketDetail, TicketList
+from app.schemas import ErrorResponse, Priority, TicketCreate, TicketDetail, TicketList
 
 
 class OperationError(BaseModel):
@@ -200,6 +201,15 @@ def get_ticket(id: UUID, request: Request) -> TicketDetail:
 list_router = APIRouter()
 
 
+def validate_filter_text(value: str) -> str:
+    if not value.strip():
+        raise ValueError("El filtro no puede estar vacío ni contener solo espacios.")
+    return value
+
+
+FilterText = Annotated[str, AfterValidator(validate_filter_text)]
+
+
 @list_router.get(
     "/tickets",
     response_model=TicketList,
@@ -215,6 +225,9 @@ def list_tickets(
     request: Request,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    cliente: Annotated[FilterText | None, Query()] = None,
+    categoria: Annotated[FilterText | None, Query()] = None,
+    prioridad: Annotated[Priority | None, Query()] = None,
 ) -> TicketList:
     engine = request.app.state.engine
     if engine is None:
@@ -226,15 +239,22 @@ def list_tickets(
             ).model_dump(),
         )
     try:
+        conditions = field_conditions(
+            cliente=cliente, categoria=categoria, prioridad=prioridad,
+            dialect_name=engine.dialect.name,
+        )
         with Session(engine) as session, session.begin():
-            total = session.execute(select(func.count()).select_from(Ticket)).scalar_one()
+            total = session.execute(
+                select(func.count()).select_from(Ticket).where(*conditions)
+            ).scalar_one()
             offset = (page - 1) * page_size
             # Una página válida puede exceder el rango entero del motor SQL.
             # El conteo permite devolverla vacía sin enviar ese offset al motor.
             if offset >= total:
                 return TicketList(items=[], total=total)
             tickets = session.scalars(
-                select(Ticket).order_by(Ticket.fecha_creacion.desc(), Ticket.id.asc())
+                select(Ticket).where(*conditions)
+                .order_by(Ticket.fecha_creacion.desc(), Ticket.id.asc())
                 .offset(offset).limit(page_size)
             )
             return TicketList(

@@ -1,12 +1,13 @@
 # Tareas · MDA-1
 
-Estado: **T01–T09 completadas y aprobadas; T10–T16 pendientes**. Alcance y
+Estado: **T01–T10 completadas y aprobadas; T11–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T09 comprenden la
+[constitución](../../constitution.md). Los cierres de T01–T10 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
 resolvedor de autenticación, la dependencia común de autorización y la creación
 HTTP protegida y transaccional, además del detalle protegido por identificador
-y el listado protegido con orden, paginación y total previo a paginar.
+y el listado protegido con orden, paginación, total previo a paginar y filtros
+individuales por cliente, categoría y prioridad.
 MDA-1 y su
 casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
@@ -23,7 +24,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T10–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T11–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -68,7 +69,7 @@ hasta el final.
 - [x] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde; implementación aprobada por el usuario el 10/12/2026. Evidencias TDD y decisiones de integración registradas en el cierre.
 - [x] **T08:** listado/orden/vacío rojos → consulta base verde; implementación aprobada y cierre autorizado por el usuario el 10/12/2026. Evidencias TDD y límites registrados en el cierre.
 - [x] **T09:** paginación y errores rojos → navegación/total verdes; implementación y cierre aprobados por el usuario el 10/12/2026. Evidencias TDD y límites registrados en el cierre.
-- [ ] **T10:** filtros de campos rojos → selección de campos verde.
+- [x] **T10:** filtros de campos rojos → selección de campos verde; implementación y cierre aprobados por el usuario el 10/12/2026. Contrato, ajuste autorizado de D8 y evidencias TDD registrados en el cierre.
 - [ ] **T11:** rango y fronteras temporales rojos → filtro de fechas verde.
 - [ ] **T12:** búsqueda y caracteres especiales rojos → coincidencia textual verde.
 - [ ] **T13:** combinaciones y conteo rojos → consulta conjunta verde.
@@ -658,3 +659,107 @@ sha256sum -c /tmp/mda1-t09-green.sha256
 
 Las pruebas quedan en el repositorio. Los informes XML, las huellas y los diffs
 de revisión son artefactos temporales de esta sesión.
+
+## Cierre de T10 · 10/12/2026
+
+- **Alcance:** filtros individuales opcionales de `GET /tickets`: `cliente` y
+  `categoria` por subcadena sin distinguir mayúsculas Unicode, y `prioridad`
+  por uno de los cuatro valores exactos admitidos. Integra R14 y la parte de
+  R23 correspondiente a filtros vacíos y prioridad inválida. Incluye regresión
+  de acceso para los tres roles, autenticación antes de validar o consultar,
+  orden, paginación y total previo a paginar sobre cada filtro individual.
+  Las fechas, la búsqueda en título/descripción y las combinaciones de filtros
+  siguen previstas en T11–T13.
+- **Contrato y ajuste aprobados:** omitir cualquiera de los tres filtros no
+  aplica esa condición; enviarlo vacío o compuesto solo por espacios produce
+  422 con el parámetro identificado. Los textos no vacíos se conservan sin
+  recortar. El usuario aprobó reemplazar las columnas auxiliares de D8 por
+  transformación durante la consulta mediante `casefold()`, sin quitar acentos
+  ni duplicar datos. Antes de RED se actualizaron D8 y el contrato del plan,
+  las reglas de filtros y R23 del spec con estos acuerdos. Esa aprobación no
+  se tomó como autorización de GREEN; el usuario aprobó RED por separado.
+- **Implementación:** nuevo `app/filters.py` para registrar `unicode_casefold`
+  en cada conexión SQLite y construir las condiciones parametrizadas de los
+  campos. `app/main.py` registra la función al crear el motor de la instancia.
+  `app/tickets.py` valida los filtros, aplica las mismas condiciones SQL al
+  conteo y a la selección, y conserva el orden y la paginación de T09. SQLite
+  usa `instr` sobre los dos operandos transformados; PostgreSQL compila
+  `strpos` con `casefold` y collation `pg_unicode_fast`, según D8 actualizado.
+  Por eso `%`, `_`, barras y texto similar a SQL se buscan literalmente.
+  Sin dependencias nuevas ni cambios al modelo, las migraciones, los esquemas,
+  la autenticación o la política de permisos.
+- **Estado inicial:** rama `MDA-1-tickets`, HEAD `2ffef2b`. Había nueve archivos
+  ajenos en staging del harness y documentación; se preservaron íntegros.
+  T09 verificada en el checklist, su cierre y el código. Se reutilizó el
+  entorno `/tmp/mda1-t03-venv`, CPython 3.12.3, con dependencias fijadas y
+  `pip check` sin incompatibilidades. La suite inicial dio **476 passed en
+  10,22 s**. El intento dentro del sandbox terminó por timeout en `TestClient`;
+  fue un bloqueo de entorno y no se usó como evidencia funcional.
+- **RED:** 111 casos nuevos en tres archivos de pruebas y una ayuda sintética.
+  Resultado de T10: **84 failed, 27 passed en 5,14 s**. Fallaron 30 casos de
+  selección por campos y roles, 20 de Unicode/caracteres literales, 3 de
+  consultas sin coincidencias y 9 de paginación filtrada por recibir el total
+  sin filtrar; 22 de validación recibían 200 en lugar de 422. Los 24 casos de
+  autenticación y los 3 de filtros omitidos ya pasaban y se conservan como
+  regresión. La suite completa dio **84 failed, 503 passed en 11,73 s**, con
+  las 476 pruebas anteriores verdes y sin errores de colección ni omisiones.
+  Las aserciones posteriores a cada fallo de total o estado HTTP se alcanzaron
+  en GREEN; no se presentaron como verificadas durante RED.
+- **GREEN:** T10 dio **111 passed en 5,08 s** y la suite completa T01–T10,
+  **587 passed en 11,68 s**, con advertencias tratadas como errores y sin
+  omisiones. Comprueba subcadenas, igualdad exacta de prioridad, distractores
+  en otros campos, Unicode (`Ñ`, acentos, `ß`, sigma), caracteres literales,
+  espacios significativos, originales intactos, reinicio de la aplicación,
+  resultados vacíos, orden, total filtrado y páginas posteriores. Los filtros
+  inválidos se rechazan sin SQL incluso sobre una colección vacía; tokens
+  ausentes, inválidos, vencidos o revocados reciben 401 antes de validar filtros.
+- **Comprobaciones complementarias:** OpenAPI declara los tres filtros como
+  opcionales y las cuatro prioridades admitidas. Se verificó la función SQLite
+  en dos conexiones distintas y al reconectar después de descartar el pool.
+  Conteo y selección se compilaron para PostgreSQL con la misma condición y
+  valores enlazados, sin conexión real al motor. Un primer check temporal de
+  compilación no contemplaba el cast `::VARCHAR` de SQLAlchemy; se corrigió
+  ese check tras inspeccionar el SQL, sin alterar aplicación ni tests aprobados.
+  Estas comprobaciones no agregan casos al conteo de pytest.
+- **Integridad y revisión:** SHA-256 confirmó que los cuatro archivos de
+  pruebas y ayudas permanecieron idénticos a RED. Durante GREEN solo cambiaron
+  `app/main.py` y `app/tickets.py` entre los archivos previos y se agregó
+  `app/filters.py`. El usuario aprobó la implementación antes de este cierre;
+  se verificó nuevamente que código, pruebas y contrato documental coincidieran
+  con lo aprobado. `git diff --check` sin errores. En el cierre solo cambia
+  este archivo: estado actual, casilla T10 y evidencia, conservando todos los
+  cierres anteriores. No se repitieron tests por estos cambios documentales.
+- **Entorno y límites:** HTTP local y SQLite temporal, datos y credenciales
+  exclusivamente sintéticos, relojes controlados. Las ejecuciones HTTP se
+  realizaron fuera del sandbox con autorización por el bloqueo de `TestClient`.
+  PostgreSQL y Docker no se ejecutaron: su validación real sigue en T15,
+  incluida la versión compatible (18 o posterior, UTF-8) y las diferencias de
+  versiones Unicode entre Python y PostgreSQL. No se midió rendimiento. R23
+  conserva pendiente su parte de fechas en T11; combinaciones y búsqueda en
+  T12/T13, y verificación integral de logs en T14. T11–T16 y el cierre de MDA-1
+  permanecen pendientes; no se marca la casilla de la fase ni se inicia T11.
+  Los cambios propios quedan sin staging ni commit, preservando el índice ajeno.
+
+Comandos ejecutados en la sesión; las pruebas HTTP completas se corrieron
+fuera del sandbox con autorización:
+
+```bash
+/tmp/mda1-t03-venv/bin/python --version
+/tmp/mda1-t03-venv/bin/python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t03-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest tests/test_r14_t10_field_filters.py tests/test_r23_t10_filter_validation.py tests/test_r01_t10_filter_access.py --collect-only -q -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t03-venv/bin/python -m pytest tests/test_r14_t10_field_filters.py tests/test_r23_t10_filter_validation.py tests/test_r01_t10_filter_access.py -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t10-red-targeted.xml
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t03-venv/bin/python -m pytest -q --tb=no -p no:cacheprovider -W error --junitxml=/tmp/mda1-t10-red-suite.xml
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t03-venv/bin/python -m pytest tests/test_r14_t10_field_filters.py tests/test_r23_t10_filter_validation.py tests/test_r01_t10_filter_access.py -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t10-green-targeted.xml
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t03-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t10-green-suite.xml
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. /tmp/mda1-t03-venv/bin/python /tmp/mda1-t10-extra-checks.py
+git diff --check
+```
+
+Los cuatro comandos pytest con informe XML guardaron también su salida en
+`/tmp/mda1-t10-{red,green}-{targeted,suite}.log`. Las pruebas quedan en el
+repositorio; el script complementario, los informes, las huellas SHA-256 y los
+diffs de revisión son artefactos temporales de esta sesión. Los manifiestos
+`/tmp/mda1-t10-initial-sha256.json`, `/tmp/mda1-t10-red-tests-sha256.json` y
+`/tmp/mda1-t10-green-sha256.json` se verificaron mediante scripts Python que
+compararon archivos y la huella del diff staged, usando Git solo de lectura.
