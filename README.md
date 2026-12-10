@@ -4,10 +4,13 @@ API interna para gestionar tickets de soporte. Su alcance previsto incluye
 creación y consulta de tickets, asignación, respuestas, cierre, escalamiento
 entre tres niveles de soporte y seguimiento de SLA por prioridad.
 
-El proyecto tiene implementadas y aprobadas T01–T06 de MDA-1: el entorno de
+El proyecto tiene implementadas y aprobadas T01–T08 de MDA-1: el entorno de
 pruebas, los esquemas, el modelo y la migración inicial, la autenticación y los
-permisos, y la creación protegida y transaccional mediante `POST /tickets`.
-La consulta de tickets y las tareas T07–T16 siguen pendientes; el estado y las
+permisos, la creación protegida y transaccional mediante `POST /tickets`,
+el detalle protegido mediante `GET /tickets/{id}` y el listado protegido mediante
+`GET /tickets`, con orden por fecha descendente e ID ascendente en empate y total.
+El listado todavía no pagina: es una entrega interna hasta T09.
+Las tareas T09–T16 siguen pendientes; el estado y las
 evidencias por tarea se registran en [tasks.md](specs/001-tickets/tasks.md).
 
 ## Stack previsto
@@ -134,12 +137,14 @@ La instalación de las versiones fijadas y `pip check` se verificaron en un
 entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y
 HTTPX2 mediante una solicitud local, sin advertencias.
 
-La suite aprobada de T01–T06 reúne 318 casos: los 127 de configuración del
+La suite aprobada de T01–T08 reúne 411 casos: los 127 de configuración del
 proyecto, arranque de `app.main:app`, aislamiento SQLite y esquemas, más los 16
 de persistencia, UUID, fechas, valores iniciales y migración, y los 49 de
 autenticación, vencimiento, conservación de vigencia, revocación, reemplazo y
 configuración segura, más los 19 de matriz de roles y dependencia común de
-autorización, y los 107 de creación HTTP, validación, acceso y rollback de T06.
+autorización, los 107 de creación HTTP, validación, acceso y rollback de T06,
+los 66 de detalle protegido, ausencia, formato de ID y acceso de T07,
+y los 27 de listado protegido, orden, total, colección vacía y acceso de T08.
 Todos pasan con
 advertencias tratadas como errores y sin omisiones. La ejecución con Docker
 Compose se incorporará al preparar la infraestructura de servicios.
@@ -158,7 +163,7 @@ está integrada desde T06 y requiere configuración externa mediante
 `AUTH_IDENTITIES_JSON`, `AUTH_TOKEN_TTL_HOURS` y `DATABASE_URL`, además de la
 migración previa. Una configuración ausente o inválida impide crear tickets
 con un error 503. T03 incorpora el modelo y su migración; la consulta HTTP
-por identificador corresponde a T07.
+por identificador está integrada desde T07 y el listado base desde T08.
 
 ## Actualizar dependencias
 

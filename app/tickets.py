@@ -1,4 +1,4 @@
-"""Creación y detalle protegidos de tickets de MDA-1 · T06–T07."""
+"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T08."""
 
 from typing import Annotated
 from uuid import UUID
@@ -8,13 +8,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import Identity
 from app.models import Ticket
-from app.schemas import ErrorResponse, TicketCreate, TicketDetail
+from app.schemas import ErrorResponse, TicketCreate, TicketDetail, TicketList
 
 
 class OperationError(BaseModel):
@@ -192,5 +193,49 @@ def get_ticket(id: UUID, request: Request) -> TicketDetail:
             detail=ErrorResponse(
                 code="persistence_error",
                 message="No se pudo consultar el ticket.",
+            ).model_dump(),
+        ) from None
+
+
+list_router = APIRouter()
+
+
+@list_router.get(
+    "/tickets",
+    response_model=TicketList,
+    dependencies=[Depends(authorize_read)],
+    responses={
+        401: {"model": OperationError},
+        500: {"model": OperationError},
+        503: {"model": OperationError},
+    },
+)
+def list_tickets(request: Request) -> TicketList:
+    engine = request.app.state.engine
+    if engine is None:
+        raise HTTPException(
+            status_code=503,
+            detail=ErrorResponse(
+                code="configuration_error",
+                message="La configuración de persistencia no está disponible.",
+            ).model_dump(),
+        )
+    try:
+        with Session(engine) as session, session.begin():
+            total = session.execute(select(func.count()).select_from(Ticket)).scalar_one()
+            tickets = session.scalars(
+                select(Ticket).order_by(Ticket.fecha_creacion.desc(), Ticket.id.asc())
+            )
+            return TicketList(
+                items=[TicketDetail.model_validate(ticket, from_attributes=True)
+                       for ticket in tickets],
+                total=total,
+            )
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail=ErrorResponse(
+                code="persistence_error",
+                message="No se pudo consultar el listado de tickets.",
             ).model_dump(),
         ) from None

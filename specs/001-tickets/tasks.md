@@ -1,11 +1,12 @@
 # Tareas · MDA-1
 
-Estado: **T01–T07 completadas y aprobadas; T08–T16 pendientes**. Alcance y
+Estado: **T01–T08 completadas y aprobadas; T09–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T07 comprenden la
+[constitución](../../constitution.md). Los cierres de T01–T08 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
 resolvedor de autenticación, la dependencia común de autorización y la creación
-HTTP protegida y transaccional, además del detalle protegido por identificador.
+HTTP protegida y transaccional, además del detalle protegido por identificador
+y el listado protegido con orden y total, todavía sin paginación hasta T09.
 MDA-1 y su
 casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
@@ -22,7 +23,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T08–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T09–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -65,7 +66,7 @@ hasta el final.
 - [x] **T05:** matriz de roles y dependencia común de autorización verificadas; implementación aprobada por el usuario el 10/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [x] **T06:** creación HTTP roja → integración transaccional verde; implementación aprobada por el usuario el 10/12/2026. Evidencias TDD y decisiones de integración registradas en el cierre.
 - [x] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde; implementación aprobada por el usuario el 10/12/2026. Evidencias TDD y decisiones de integración registradas en el cierre.
-- [ ] **T08:** listado/orden/vacío rojos → consulta base verde.
+- [x] **T08:** listado/orden/vacío rojos → consulta base verde; implementación aprobada y cierre autorizado por el usuario el 10/12/2026. Evidencias TDD y límites registrados en el cierre.
 - [ ] **T09:** paginación y errores rojos → navegación/total verdes.
 - [ ] **T10:** filtros de campos rojos → selección de campos verde.
 - [ ] **T11:** rango y fronteras temporales rojos → filtro de fechas verde.
@@ -504,3 +505,80 @@ sha256sum -c /tmp/mda1-t07-green-approved.sha256
 La verificación de huellas se realizó antes del cierre documental. Las pruebas
 pytest se conservan en el repositorio; las huellas y el diff de revisión son
 artefactos temporales de esta sesión.
+
+## Cierre de T08 · 10/12/2026
+
+- **Alcance:** `GET /tickets` en `app/tickets.py`, conectado desde `app/main.py`.
+  Reutiliza la autenticación y el permiso común de lectura: los tres roles
+  pueden listar todos los tickets, incluidos los de otro creador. Devuelve
+  `TicketList` con los campos persistidos completos, fecha descendente, UUID
+  ascendente en empate y total. Una colección vacía devuelve 200 con
+  `items: []` y `total: 0`. Es una entrega interna sin paginación hasta T09.
+  Integra R1, R4, R18 y R22, con cobertura parcial de R13/R21 y comprobaciones
+  HTTP complementarias de R26 y R28.
+- **Persistencia y seguridad:** una sesión/transacción SQLAlchemy por solicitud;
+  conteo y selección ordenada reales, sin escrituras. Autoriza antes de consultar
+  tanto tickets como total. Credenciales ausentes, inválidas, malformadas,
+  vencidas o revocadas reciben 401 sin ejecutar SQL sobre tickets ni revelar
+  sus datos. Se conservan los errores comunes 503 de configuración y 500 de
+  persistencia, sin exponer valores ni detalles SQL. Se concretan D1–D4, D6,
+  la parte de orden/conteo de D7 y D10–D11, sin anticipar filtros ni paginación.
+- **Inspección y preparación:** rama `MDA-1-tickets`; P0 y T01–T07 verificadas
+  contra sus cierres, código y pruebas. Había nueve archivos staged del harness
+  y documentación, ajenos a T08; se preservaron. El usuario autorizó corregir
+  las referencias de estado del README y del plan antes de continuar. Se creó
+  `/tmp/mda1-t08-venv` con CPython 3.12.3, las 27 dependencias fijadas y el
+  proyecto editable; `pip check` no detectó incompatibilidades. No se añadieron
+  dependencias ni se modificaron versiones.
+- **Estado inicial:** la suite T01–T07 dio **384 passed en 4,80 s**. La ausencia
+  inicial de pytest y los fallos DNS del sandbox fueron bloqueos del entorno,
+  resueltos antes de RED mediante el entorno aislado y descargas autorizadas.
+  El intento de la suite dentro del sandbox terminó por timeout; no acredita
+  validación funcional. Las ejecuciones HTTP exitosas se hicieron fuera de él
+  con autorización, por el bloqueo conocido de `TestClient`.
+- **RED y su límite:** los **27 casos nuevos fallaron en 0,78 s** por HTTP 405:
+  existía POST, pero faltaba GET en `/tickets`. Comprenden 15 casos de acceso,
+  frontera de vencimiento y revocación, 6 de roles/creadores, 3 de colección
+  vacía y 3 de orden. La suite completa dio **27 failed, 384 passed en 4,91 s**.
+  Sin errores de colección ni omisiones. El rojo demuestra la ausencia de la
+  integración; las aserciones posteriores de contenido, orden y rechazo sin SQL
+  se alcanzaron en GREEN.
+- **GREEN:** T08 dio **27 passed en 1,60 s** y la suite completa T01–T08 dio
+  **411 passed en 5,83 s**, con advertencias tratadas como errores y sin
+  omisiones. SHA-256 confirmó que las pruebas aprobadas se conservaron.
+  Solo `app/main.py` y `app/tickets.py` cambiaron entre los 40 archivos previos
+  de aplicación, migraciones y pruebas; los componentes anteriores permanecen
+  intactos. `git diff --check` no detectó errores de formato.
+- **Comprobaciones complementarias:** un script temporal verificó por HTTP
+  503 sin configuración de autenticación, 503 sin configuración de persistencia
+  y 500 por una base SQLite sintética sin esquema, sin mocks de persistencia.
+  También verificó OpenAPI: `TicketList`, errores comunes y ausencia de parámetros
+  de paginación/filtros. Esos tres casos no se suman al conteo de pytest.
+- **Revisión y cierre:** el usuario aprobó RED antes de GREEN y, tras revisar
+  GREEN, pidió que T08 quedara completada en toda la documentación. Este cierre
+  actualiza tasks.md, el estado y avance del plan, README, spec y backlog, sin
+  cambiar requisitos funcionales ni decisiones técnicas. Se conservan los cierres
+  históricos. T09–T16 y el cierre completo de MDA-1 siguen pendientes; no se
+  marca la casilla de la fase. No se repitió pytest por cambios exclusivamente
+  documentales. No se ejecutaron operaciones de staging ni commit.
+- **Límites:** SQLite temporal y datos/credenciales sintéticos. Paginación en
+  T09; filtros, búsqueda y combinaciones en T10–T13; verificación integral de
+  logs en T14; PostgreSQL/Docker y sus diferencias reales en T15.
+
+Comandos ejecutados para preparar el entorno y validar T08:
+
+```bash
+python3.12 -m venv /tmp/mda1-t08-venv
+/tmp/mda1-t08-venv/bin/python -m pip install --no-cache-dir -r requirements-test.txt
+/tmp/mda1-t08-venv/bin/python -m pip install --no-cache-dir -c requirements-test.txt -e '.[test]'
+/tmp/mda1-t08-venv/bin/python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t08-venv/bin/python -m pytest tests/test_r01_t08_list_access.py tests/test_r04_t08_list_http.py tests/test_r18_t08_list_order.py -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t08-venv/bin/python -m pytest -q --tb=no -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 30s /tmp/mda1-t08-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 15s /tmp/mda1-t08-venv/bin/python /tmp/mda1-t08-extra-checks.py
+sha256sum -c /tmp/mda1-t08-red-tests.sha256
+sha256sum -c /tmp/mda1-t08-green.sha256
+```
+
+Las pruebas pytest quedan en el repositorio. El script complementario, las
+huellas y los diffs de revisión son artefactos temporales de esta sesión.
