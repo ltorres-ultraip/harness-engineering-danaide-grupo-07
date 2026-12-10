@@ -1,10 +1,11 @@
 # Tareas · MDA-1
 
-Estado: **T01–T04 completadas y aprobadas; T05–T16 pendientes**. Alcance y
+Estado: **T01–T05 completadas y aprobadas; T06–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T04 comprenden la
+[constitución](../../constitution.md). Los cierres de T01–T05 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
-resolvedor de autenticación. MDA-1 y su casilla del backlog siguen pendientes de
+resolvedor de autenticación y la dependencia común de autorización. MDA-1 y su
+casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
 
 ## Puerta funcional y estimaciones
@@ -19,7 +20,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T05–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T06–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -59,7 +60,7 @@ hasta el final.
 - [x] **T02:** validaciones parametrizadas rojas → esquemas verdes; implementación aprobada por el usuario el 04/12/2026.
 - [x] **T03:** persistencia/invariantes y migración verificadas; implementación aprobada por el usuario el 04/12/2026. Evidencia y límites de RED registrados en el cierre.
 - [x] **T04:** autenticación, vencimiento a las 24 horas y revocación verificados; implementación aprobada por el usuario el 04/12/2026. Contrato y evidencias TDD registrados en el cierre.
-- [ ] **T05:** matriz de roles roja → política común verde.
+- [x] **T05:** matriz de roles y dependencia común de autorización verificadas; implementación aprobada por el usuario el 10/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [ ] **T06:** creación HTTP roja → integración transaccional verde.
 - [ ] **T07:** detalle/autorización/ausencia rojos → consulta por ID verde.
 - [ ] **T08:** listado/orden/vacío rojos → consulta base verde.
@@ -309,4 +310,50 @@ Comandos de validación ejecutados con el entorno temporal ya disponible
 ```bash
 PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest tests/test_r01_authentication.py tests/test_r26_token_expiration.py tests/test_r27_token_lifetime.py tests/test_r28_token_revocation.py tests/test_r29_token_replacement.py tests/test_t04_auth_configuration.py -v --tb=short -p no:cacheprovider -W error
 PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t03-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
+```
+
+## Cierre de T05 · 10/12/2026
+
+- **Alcance y contrato aprobado:** `require_permission(authenticator, operation)`
+  en `app/authorization.py` devuelve una dependencia FastAPI para `create` o
+  `read`. Lee la cabecera `Authorization`, autentica mediante T04 y aplica el
+  rol configurado. Soporte y producto e ingeniería pueden crear; operaciones
+  recibe 403. Los tres roles pueden leer. Devuelve la identidad sin credencial
+  o un error compatible con `ErrorResponse`; no consulta persistencia.
+- **Trazabilidad:** pruebas de R2–R4, con comprobaciones complementarias de R1
+  y R29. La sonda FastAPI aislada verifica cero sentencias SQL al denegar,
+  acceso real a SQLite al permitir y rechazo de permisos elegidos mediante
+  cabecera, cuerpo o consulta. El reemplazo de token conserva los permisos
+  asociados al rol configurado. La integración en endpoints de tickets queda
+  para T06–T13.
+- **RED y su límite:** las 19 pruebas se recolectaron y fallaron por ausencia de
+  `app.authorization`; esos fallos de importación no acreditan criterios.
+  Después de aprobar las pruebas y el contrato y autorizar GREEN, la conexión
+  mínima con T04 permitió ejecutar las aserciones: **3 failed, 16 passed**.
+  Los fallos demostraron la ausencia del rechazo de creación para operaciones
+  en llamada directa, vía HTTP y tras reemplazo del token. Los 16 casos que ya
+  pasaban no se presentan como nuevos ciclos rojo/verde.
+- **GREEN:** T05 dio **19 passed en 0,59 s**; la suite completa T01–T05 dio
+  **211 passed en 0,98 s**, con advertencias tratadas como errores y sin
+  omisiones. La suite inicial T01–T04 dio **192 passed en 0,92 s**. SHA-256
+  confirmó que todos los tests aprobados y la implementación de T01–T04
+  permanecieron intactos durante GREEN.
+- **Entorno y decisiones:** CPython 3.12.12, pytest 9.2.0 y las 27 dependencias
+  fijadas, instaladas en un entorno temporal en `/tmp`; sin dependencias nuevas
+  del proyecto. Se concretan D2 y D6 sin desviaciones funcionales. Las pruebas
+  HTTP se ejecutaron fuera del sandbox con autorización por el bloqueo de
+  `TestClient` previamente documentado. Solo SQLite temporal y datos sintéticos;
+  Docker y PostgreSQL siguen previstos para T15.
+- **Revisión y cierre:** el usuario aprobó las pruebas y el contrato antes de
+  GREEN y la implementación antes de marcar T05. Autorizó corregir las
+  referencias desactualizadas del plan y del README; sus estados y conteos se
+  mantienen al día en este cierre. Sin cambios a la constitución, al spec, a
+  las decisiones técnicas del plan ni a las tareas anteriores. T06–T16 y el
+  cierre de MDA-1 siguen pendientes. Todo queda sin staging ni commit.
+
+Comandos ejecutados con el entorno temporal `/tmp/mda1-t05-venv`:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t05-venv/bin/python -m pytest tests/test_r02_role_denial.py tests/test_r03_creation_permission.py tests/test_r04_read_permission.py tests/test_t05_authorization_dependency.py -v --tb=short -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t05-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error
 ```

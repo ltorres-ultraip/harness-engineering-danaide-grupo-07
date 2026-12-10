@@ -131,9 +131,12 @@ La instalación de las versiones fijadas y `pip check` se verificaron en un
 entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y
 HTTPX2 mediante una solicitud local, sin advertencias.
 
-La suite aprobada de T01–T03 reúne 143 casos: los 127 de configuración del
+La suite aprobada de T01–T05 reúne 211 casos: los 127 de configuración del
 proyecto, arranque de `app.main:app`, aislamiento SQLite y esquemas, más los 16
-de persistencia, UUID, fechas, valores iniciales y migración. Todos pasan con
+de persistencia, UUID, fechas, valores iniciales y migración, y los 49 de
+autenticación, vencimiento, conservación de vigencia, revocación, reemplazo y
+configuración segura, más los 19 de matriz de roles y dependencia común de
+autorización. Todos pasan con
 advertencias tratadas como errores y sin omisiones. La ejecución con Docker
 Compose se incorporará al preparar la infraestructura de servicios.
 
