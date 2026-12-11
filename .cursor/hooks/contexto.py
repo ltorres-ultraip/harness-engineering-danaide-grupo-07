@@ -30,7 +30,7 @@ def responder(permiso, usuario=""):
 
 def decidir(ruta):
     """Devuelve (permiso, motivo). Separada de main para poder testearla."""
-    normalizada = PurePath(ruta).as_posix()
+    normalizada = PurePath(ruta.replace("\\", "/")).as_posix()
     for patron, motivo in PROHIBIDOS:
         if patron.search(normalizada):
             return "deny", motivo
