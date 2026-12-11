@@ -91,6 +91,16 @@ persistencia. Dos extremos del mismo minuto son válidos aunque los segundos
 originales estén invertidos. No modificar el modelo ni la persistencia UTC de D4.
 Las combinaciones con filtros de campos y búsqueda siguen previstas en T13.
 
+### Contrato aprobado para T12 · 11/12/2026
+
+La búsqueda textual usa el parámetro opcional `q` de `GET /tickets`. Omitirlo
+no restringe por texto; enviarlo vacío o compuesto solo por espacios produce
+el error común 422 identificando `q`, después de autenticar y antes de consultar
+persistencia. El texto válido conserva sus espacios, igual que los filtros de
+cliente y categoría. Aplicar D8 a título y descripción unidos por O, sin
+duplicar tickets que coincidan en ambos campos. Las combinaciones con otros
+filtros siguen previstas en T13.
+
 ## Acuerdos funcionales incorporados al spec
 
 El usuario delegó F1 y definió F2–F6, incluida la vigencia de tokens de 24 horas.

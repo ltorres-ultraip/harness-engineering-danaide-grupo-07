@@ -1,4 +1,4 @@
-"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T11."""
+"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T12."""
 
 from datetime import datetime
 from typing import Annotated
@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import Identity
-from app.filters import field_conditions
+from app.filters import field_conditions, text_search_condition
 from app.models import ARGENTINA, Ticket
 from app.schemas import ErrorResponse, Priority, TicketCreate, TicketDetail, TicketList
 
@@ -246,6 +246,7 @@ def list_tickets(
     prioridad: Annotated[Priority | None, Query()] = None,
     desde: Annotated[FilterDate | None, Query()] = None,
     hasta: Annotated[FilterDate | None, Query()] = None,
+    q: Annotated[FilterText | None, Query()] = None,
 ) -> TicketList:
     if desde is not None and hasta is not None and desde > hasta:
         raise RequestValidationError([
@@ -272,6 +273,8 @@ def list_tickets(
             conditions.append(Ticket.fecha_creacion >= desde)
         if hasta is not None:
             conditions.append(Ticket.fecha_creacion <= hasta)
+        if q is not None:
+            conditions.append(text_search_condition(q, dialect_name=engine.dialect.name))
         with Session(engine) as session, session.begin():
             total = session.execute(
                 select(func.count()).select_from(Ticket).where(*conditions)

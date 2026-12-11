@@ -108,6 +108,12 @@ encuentra coincidencias parciales, sin distinguir mayúsculas y minúsculas, en 
 título **o** en la descripción. Cuando se combina con filtros, debe cumplir
 también todos esos filtros.
 
+Contrato de búsqueda aprobado para T12: el parámetro opcional `q` contiene el
+texto a buscar en título o descripción. Omitirlo no restringe por texto;
+enviarlo vacío o compuesto solo por espacios produce 422 indicando `q`, igual
+que los filtros de cliente y categoría. El texto no vacío se usa tal como se
+recibe, sin recortarlo.
+
 El listado se ordena del más reciente al más antiguo; cuando coincida la fecha
 de creación, se desempata por identificador ascendente. El desempate establece
 un orden estable para un conjunto fijo de tickets; no representa el orden real
@@ -224,8 +230,9 @@ implementación, según la constitución.
   informar el total de tickets que cumplen la consulta antes de paginar.
 - **R22 — H3:** Cuando una consulta válida no tenga coincidencias, el sistema
   deberá devolver una lista vacía y un total de cero resultados.
-- **R23 — H3:** Si una consulta incluye un filtro de cliente, categoría o
-  prioridad vacío o compuesto solo por espacios, una prioridad no admitida, un rango de
+- **R23 — H3:** Si una consulta incluye un parámetro de cliente, categoría,
+  prioridad o búsqueda `q` vacío o compuesto solo por espacios, una prioridad
+  no admitida, un rango de
   fechas inválido (incluidos extremos vacíos, solo espacios o sin zona horaria),
   un tamaño de página no entero o fuera de 1 a 100, o un número
   de página no entero o menor que 1, el sistema deberá rechazar la consulta con

@@ -1,14 +1,15 @@
 # Tareas · MDA-1
 
-Estado: **T01–T11 completadas y aprobadas; T12–T16 pendientes**. Alcance y
+Estado: **T01–T12 completadas y aprobadas; T13–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T11 comprenden la
+[constitución](../../constitution.md). Los cierres de T01–T12 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
 resolvedor de autenticación, la dependencia común de autorización y la creación
 HTTP protegida y transaccional, además del detalle protegido por identificador
 y el listado protegido con orden, paginación, total previo a paginar y filtros
 individuales por cliente, categoría y prioridad, y fechas con extremos inclusivos
-normalizados al minuto argentino.
+normalizados al minuto argentino, y búsqueda parcial sin distinción de
+mayúsculas en título o descripción mediante `q`, sin duplicados.
 MDA-1 y su
 casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
@@ -25,7 +26,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T12–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T13–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -45,7 +46,7 @@ paralelo. Se ejecuta una fase por vez.
 | T09 | Agregar páginas numeradas desde 1 según F5; tests de 125 tickets, primera página y tamaño 20 por defecto, tamaños 1/100, tamaños/páginas inválidos, total previo a paginar, empates y navegación; página fuera de rango con lista vacía y total conservado. | R13, R18–R23, R25 | 2.5 | T08 | Sí |
 | T10 | Agregar filtros individuales de cliente/categoría por subcadena sin distinguir mayúsculas, y prioridad por valor admitido; tests de subcadenas, mayúsculas, distractores y prioridad inválida. | R14, R23 | 1.5 | T09 | No |
 | T11 | Agregar filtro de fecha argentina a precisión de minuto con extremos inclusivos; tests de ambos extremos, solo desde, solo hasta, cambio de día y rangos inválidos. | R6, R15, R23 | 2 | T10 | No |
-| T12 | Agregar búsqueda parcial sin distinción de mayúsculas en título o descripción; tests Unicode, comodines literales y ausencia de duplicados. | R16, R22 | 2 | T11 | No |
+| T12 | Agregar búsqueda parcial sin distinción de mayúsculas en título o descripción; tests Unicode, comodines literales y ausencia de duplicados. | R16, R22; R23 para `q` según contrato aprobado | 2 | T11 | No |
 | T13 | Integrar todas las condiciones y el conteo común; tests que detecten errores Y/O, filtros más búsqueda, orden y total tras filtrar y paginar, incluida página posterior a la última. | R4, R13–R23, R25 | 2 | T12 | Sí |
 | T14 | Completar verificación de confidencialidad de logs en todos los caminos HTTP y de persistencia; tests con marcadores sintéticos en cuerpo, autenticación y búsqueda. | R24; regresión de R1, R2, R8–R10, R23 | 2 | T06–T13 | Sí |
 | T15 | Preparar Dockerfile/Compose para API y PostgreSQL, configuración por entorno y base de pruebas separada; probar migración y contratos sobre PostgreSQL, luego corregir diferencias con SQLite. Verificar reinicio sin prórroga, revocación y reemplazo mediante configuración externa. | Integración de R5–R7, R11, R13–R25, R27–R29; arranque seguro para R1 | 3 | T13, T14 | Sí |
@@ -72,7 +73,7 @@ hasta el final.
 - [x] **T09:** paginación y errores rojos → navegación/total verdes; implementación y cierre aprobados por el usuario el 10/12/2026. Evidencias TDD y límites registrados en el cierre.
 - [x] **T10:** filtros de campos rojos → selección de campos verde; implementación y cierre aprobados por el usuario el 10/12/2026. Contrato, ajuste autorizado de D8 y evidencias TDD registrados en el cierre.
 - [x] **T11:** rango y fronteras temporales rojos → filtro de fechas verde; implementación aprobada por el usuario el 11/12/2026. Contrato, evidencias TDD y límites registrados en el cierre.
-- [ ] **T12:** búsqueda y caracteres especiales rojos → coincidencia textual verde.
+- [x] **T12:** búsqueda y caracteres especiales rojos → coincidencia textual verde; implementación y cierre aprobados por el usuario el 11/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [ ] **T13:** combinaciones y conteo rojos → consulta conjunta verde.
 - [ ] **T14:** captura de logs con marcadores y prueba de sanitización antes de corregir cualquier filtración; suite completa verde. No introducir una fuga artificial para producir rojo.
 - [ ] **T15:** contratos PostgreSQL escritos antes de ajustar compatibilidad; migración y ejecución reproducible verificadas. No forzar un fallo si un contrato ya pasa sin cambios.
@@ -108,7 +109,7 @@ pequeña y se completa la cobertura HTTP/integrada en la tarea indicada.
 | R19, R20 | T09 |
 | R21 | T09, T13 |
 | R22 | T08, T12, T13 |
-| R23 | T09, T10, T11 |
+| R23 | T09, T10, T11, T12 (`q`) |
 | R24 | T14, T15 |
 | R25 | T09, T13, T15 |
 | R26 | T04; integración HTTP con rechazo sin efectos en T06–T09 |
@@ -855,3 +856,91 @@ repositorio. Los informes XML, las huellas SHA-256 y los diffs de revisión son
 artefactos temporales de esta sesión; sus manifiestos se verificaron mediante
 scripts Python y Git de solo lectura. Los comandos anteriores omiten únicamente
 la redirección de salida a esos logs para facilitar su lectura.
+
+## Cierre de T12 · 11/12/2026
+
+- **Alcance y contrato aprobados:** búsqueda parcial sin distinguir mayúsculas
+  en título o descripción mediante el parámetro opcional `q` de `GET /tickets`.
+  Omitirlo no restringe por texto; vacío o compuesto solo por espacios produce
+  422 indicando `q`, después de autenticar y antes de consultar persistencia.
+  El texto válido conserva sus espacios. El usuario acordó aplicar la misma
+  regla de cliente/categoría antes de RED; el contrato se incorporó al spec,
+  incluido R23, y al plan. Cubre R16, R22 y la validación de `q` de R23, con
+  regresión de acceso para los tres roles y credenciales rechazadas.
+- **Implementación:** agrega `text_search_condition` en `app/filters.py` y
+  conecta `q` en `app/tickets.py`, reutilizando la validación `FilterText`.
+  Aplica D8 a ambos operandos: `unicode_casefold`/`instr` en SQLite y
+  `casefold`/`strpos` con `pg_unicode_fast` en PostgreSQL. Una condición O
+  sobre título y descripción conserva una sola fila por ticket y se agrega
+  a las condiciones compartidas por conteo y selección. Los caracteres `%`,
+  `_`, barra inversa y texto similar a SQL se buscan literalmente mediante
+  parámetros enlazados. Sin dependencias nuevas, cambios de modelo o migración,
+  ni modificaciones al comportamiento previo de filtros o autenticación.
+- **Estado inicial y entorno:** rama `MDA-1-tickets`, árbol limpio e índice
+  vacío. T11 y su cadena de dependencias comprobadas contra cierres, código y
+  pruebas. Los entornos temporales anteriores ya no existían; solo había
+  Python 3.10 sin pip/pytest. El usuario autorizó preparar `/tmp`: se creó
+  `/tmp/mda1-t12-venv` con CPython 3.12.16 y las 27 versiones fijadas en
+  `requirements-test.txt`, verificadas por metadatos y `pip check` sin
+  incompatibilidades. Suite inicial: **671 passed en 13,82 s**. El intento
+  dentro del sandbox agotó 30 segundos por el bloqueo conocido de `TestClient`;
+  ese timeout no se usó como evidencia funcional. Las ejecuciones HTTP
+  exitosas se realizaron fuera del sandbox con autorización.
+- **RED:** 79 casos nuevos en cuatro archivos de pruebas y una ayuda sintética.
+  Resultado T12: **61 failed, 18 passed en 2,52 s**. Fallaron 51 casos por
+  recibir el total sin filtrar al ignorarse `q` y 10 de validación por recibir
+  200 en lugar de 422. Los 12 casos de autenticación, tres de búsqueda omitida
+  y tres de colección vacía ya pasaban y se conservaron como regresión. Suite
+  completa: **61 failed, 689 passed en 15,66 s**, con los 671 casos anteriores
+  verdes y sin errores de colección ni omisiones. Las aserciones posteriores
+  al primer fallo de total o estado HTTP se alcanzaron en GREEN.
+- **GREEN:** T12 dio **79 passed en 3,00 s**; suite completa T01–T12,
+  **750 passed en 15,22 s**, con advertencias tratadas como errores y sin
+  omisiones. Verifica coincidencias solo en título, solo en descripción y en
+  ambos sin duplicados, distractores en cliente/categoría, Unicode y acentos,
+  `ß`/`SS`, sigma, emoji, caracteres literales y espacios significativos.
+  Incluye búsqueda al final de una descripción de 32.767 caracteres, reinicio
+  de aplicación, ausencia de coincidencias, colección vacía, validación sin
+  SQL y autenticación previa con tokens ausentes, inválidos, vencidos o revocados.
+- **Comprobaciones complementarias e integridad:** OpenAPI declara `q`
+  opcional y textual, conservando `TicketList` y `ValidationErrors`. Un script
+  por stdin verificó compilación de conteo y selección con condiciones O
+  idénticas y valores enlazados para SQLite y PostgreSQL, sin conexión real
+  a PostgreSQL. SHA-256 confirmó que los cinco archivos de pruebas y ayudas
+  permanecieron intactos desde RED; una comparación AST confirmó que las
+  funciones previas de filtros y los demás handlers se conservaron. Estas
+  comprobaciones no agregan casos al conteo de pytest.
+- **Revisión, cierre y límites:** el usuario aprobó el contrato, RED antes de
+  GREEN y la implementación antes de este cierre. Se verificaron nuevamente
+  las huellas de código, pruebas y documentos aprobados. Este cierre modifica
+  solo `tasks.md`: avance, casilla T12, trazabilidad de R23 y evidencias.
+  `git diff --check` sin errores; no se repiten tests por cambios exclusivamente
+  documentales. Solo datos sintéticos, HTTP local y SQLite temporal. Las
+  combinaciones de filtros y búsqueda y la paginación conjunta quedan en T13;
+  logs integrales en T14 y ejecución real de PostgreSQL/Docker en T15.
+  Las referencias de avance antiguas de README, encabezados de spec/plan y
+  backlog siguen pendientes de sincronización, como se registró en T11.
+  T13–T16 y el cierre de MDA-1 permanecen pendientes. Cambios sin staging ni
+  commit y con el índice vacío; solo se ejecutaron operaciones Git de lectura.
+
+Comandos de pruebas ejecutados con el entorno temporal de T12; las ejecuciones
+HTTP se realizaron fuera del sandbox con autorización:
+
+```bash
+/tmp/mda1-t12-venv/bin/python --version
+/tmp/mda1-t12-venv/bin/python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout 45s /tmp/mda1-t12-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t12-baseline.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t12-venv/bin/python -m pytest tests/test_r16_t12_text_search.py tests/test_r22_t12_search_no_matches.py tests/test_r23_t12_search_validation.py tests/test_r01_t12_search_access.py --collect-only -q -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 45s /tmp/mda1-t12-venv/bin/python -m pytest tests/test_r16_t12_text_search.py tests/test_r22_t12_search_no_matches.py tests/test_r23_t12_search_validation.py tests/test_r01_t12_search_access.py -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t12-red-targeted.xml
+PYTHONDONTWRITEBYTECODE=1 timeout 45s /tmp/mda1-t12-venv/bin/python -m pytest -q --tb=no -p no:cacheprovider -W error --junitxml=/tmp/mda1-t12-red-suite.xml
+PYTHONDONTWRITEBYTECODE=1 timeout 45s /tmp/mda1-t12-venv/bin/python -m pytest tests/test_r16_t12_text_search.py tests/test_r22_t12_search_no_matches.py tests/test_r23_t12_search_validation.py tests/test_r01_t12_search_access.py -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t12-green-targeted.xml
+PYTHONDONTWRITEBYTECODE=1 timeout 45s /tmp/mda1-t12-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t12-green-suite.xml
+git diff --check
+```
+
+Las cuatro ejecuciones RED/GREEN guardaron su salida en
+`/tmp/mda1-t12-{red,green}-{targeted,suite}.log`. Las pruebas permanecen en el
+repositorio. Los informes XML, las huellas SHA-256 y los diffs son artefactos
+temporales; los manifiestos `/tmp/mda1-t12-red-tests-sha256.json` y
+`/tmp/mda1-t12-green-sha256.json` se verificaron mediante Python y Git de solo
+lectura. Los comandos anteriores omiten la redirección de salida a los logs.
