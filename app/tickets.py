@@ -1,5 +1,6 @@
-"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T10."""
+"""Creación, detalle y listado protegidos de tickets de MDA-1 · T06–T11."""
 
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -7,7 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
-from pydantic import AfterValidator, BaseModel
+from pydantic import AfterValidator, BaseModel, BeforeValidator
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -15,7 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import Identity
 from app.filters import field_conditions
-from app.models import Ticket
+from app.models import ARGENTINA, Ticket
 from app.schemas import ErrorResponse, Priority, TicketCreate, TicketDetail, TicketList
 
 
@@ -210,6 +211,21 @@ def validate_filter_text(value: str) -> str:
 FilterText = Annotated[str, AfterValidator(validate_filter_text)]
 
 
+def parse_date_filter(value: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError
+        return parsed.astimezone(ARGENTINA).replace(second=0, microsecond=0)
+    except (ValueError, OverflowError):
+        raise ValueError(
+            "La fecha debe incluir fecha y hora ISO 8601 con zona horaria explícita."
+        ) from None
+
+
+FilterDate = Annotated[datetime, BeforeValidator(parse_date_filter)]
+
+
 @list_router.get(
     "/tickets",
     response_model=TicketList,
@@ -228,7 +244,14 @@ def list_tickets(
     cliente: Annotated[FilterText | None, Query()] = None,
     categoria: Annotated[FilterText | None, Query()] = None,
     prioridad: Annotated[Priority | None, Query()] = None,
+    desde: Annotated[FilterDate | None, Query()] = None,
+    hasta: Annotated[FilterDate | None, Query()] = None,
 ) -> TicketList:
+    if desde is not None and hasta is not None and desde > hasta:
+        raise RequestValidationError([
+            {"type": "value_error", "loc": ("query", "hasta"),
+             "msg": "El límite hasta debe ser igual o posterior a desde."},
+        ])
     engine = request.app.state.engine
     if engine is None:
         raise HTTPException(
@@ -243,6 +266,12 @@ def list_tickets(
             cliente=cliente, categoria=categoria, prioridad=prioridad,
             dialect_name=engine.dialect.name,
         )
+        # TicketDateTime enlaza los extremos como UTC en ambos motores.
+        # La misma lista de condiciones gobierna el conteo y la selección.
+        if desde is not None:
+            conditions.append(Ticket.fecha_creacion >= desde)
+        if hasta is not None:
+            conditions.append(Ticket.fecha_creacion <= hasta)
         with Session(engine) as session, session.begin():
             total = session.execute(
                 select(func.count()).select_from(Ticket).where(*conditions)

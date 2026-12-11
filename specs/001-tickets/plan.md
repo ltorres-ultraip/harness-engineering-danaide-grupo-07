@@ -73,7 +73,23 @@ opcionales e independientes. Omitirlos no aplica la condición correspondiente.
 Enviarlos vacíos o con solo espacios produce 422 con el parámetro identificado,
 antes de consultar persistencia y después de autenticar. Los textos no vacíos
 se conservan sin recortar. La prioridad exige exactamente uno de sus valores
-admitidos. La aprobación de este contrato autoriza preparar RED, no GREEN.
+admitidos.
+
+### Contrato aprobado para T11 · 11/12/2026
+
+El usuario aprobó concretar F3 mediante parámetros opcionales `desde` y `hasta`
+en fecha y hora ISO 8601 con zona explícita. Convertir a
+`America/Argentina/Buenos_Aires` y normalizar al inicio del minuto, igual que
+la creación, antes de comparar o filtrar. Usar extremos inclusivos e
+independientes y las mismas condiciones SQL en conteo y selección según D7.
+La ausencia de ambos parámetros conserva el listado sin restricción temporal.
+
+Un extremo vacío, con solo espacios, inválido o sin zona produce el error común
+422 con su parámetro identificado; un rango invertido después de normalizar
+identifica `hasta`. Validar después de autenticar y antes de consultar
+persistencia. Dos extremos del mismo minuto son válidos aunque los segundos
+originales estén invertidos. No modificar el modelo ni la persistencia UTC de D4.
+Las combinaciones con filtros de campos y búsqueda siguen previstas en T13.
 
 ## Acuerdos funcionales incorporados al spec
 
@@ -183,7 +199,7 @@ F1–F6 ya están cubiertos por los acuerdos incorporados al spec.
 | Identificador con formato inválido e inexistente | Proponer 422 para formato UUID inválido y 404 para UUID válido inexistente; no revelar datos a solicitantes sin acceso. | R1, R11, R12; D2, D4 |
 | Búsqueda en ambos textos y caracteres especiales | Coincidencias parciales solo en título, solo en descripción y en ambos sin duplicados; mayúsculas con caracteres acentuados. `%`, `_`, barra inversa y texto similar a SQL se tratan como texto literal. | R16, R17; D8 |
 | Agrupación lógica de condiciones | Datos distractores que coincidan con el texto pero incumplan un filtro, y viceversa; incluir los cuatro filtros junto con búsqueda. | R14–R17 |
-| Fechas y filtros vacíos | Verificar los extremos inclusivos y consultas con un solo extremo según F3; filtros parciales sin distinción de mayúsculas según F2. Para T10, cliente/categoría/prioridad omitidos no filtran; vacíos o solo espacios se rechazan con 422 identificando el parámetro. Los textos no vacíos no se recortan. La semántica de filtros de fecha vacíos se concretará antes de sus tests en T11. | R14, R15, R23; F2, F3 |
+| Fechas y filtros vacíos | Verificar los extremos inclusivos y consultas con un solo extremo según F3; filtros parciales sin distinción de mayúsculas según F2. Para T10, cliente/categoría/prioridad omitidos no filtran; vacíos o solo espacios se rechazan con 422 identificando el parámetro. Los textos no vacíos no se recortan. Para T11, desde/hasta omitidos no restringen su extremo; vacíos, solo espacios, inválidos o sin zona producen 422 indicando el parámetro; rango invertido después de normalizar identifica hasta, según el contrato aprobado. | R14, R15, R23; F2, F3 |
 | Fronteras de paginación | Dataset de 125 tickets: primera página por defecto, tamaño 20, tamaños 1 y 100, total 125; rechazar tamaños 0, 101 y no enteros, y páginas menores que 1/no enteras. Página posterior a la última: lista vacía y total 125. Repetir con filtros, empate por ID ascendente y conjunto vacío total 0. | R13, R18–R23, R25; F4, F5 |
 | Confidencialidad en errores y accesos | Usar marcadores sintéticos únicos en descripción y credencial; capturar logs de aplicación, servidor y persistencia en éxitos, errores de validación, 401/403 y fallo controlado. Ningún marcador debe aparecer. | R24; D9 |
 | Diferencias entre motores | Repetir sobre PostgreSQL los contratos de persistencia, Unicode/comodines, fechas, orden, conteo y página fuera de rango ya probados en SQLite. | R5, R6, R11, R13–R23, R25; D3, D8 |

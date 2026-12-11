@@ -94,6 +94,15 @@ ningún extremo, no se restringe por fecha. Un rango 10:30–11:00 incluye los
 tickets de ambos minutos y excluye los de 10:29 y 11:01. Las fechas inválidas
 y un desde posterior a hasta se rechazan.
 
+Contrato de fechas aprobado para T11: los parámetros opcionales `desde` y
+`hasta` reciben fecha y hora ISO 8601 con zona horaria explícita. Se convierten
+a `America/Argentina/Buenos_Aires` y se normalizan al inicio del minuto antes
+de filtrar o comparar los extremos. Omitir un parámetro no restringe ese extremo;
+enviarlo vacío, con solo espacios, con una fecha inválida o sin zona produce
+422 indicando el parámetro. Si `desde` supera `hasta` después de normalizar,
+el error 422 identifica `hasta`. Dos instantes del mismo minuto normalizado
+constituyen un rango válido, aunque sus segundos estén en orden inverso.
+
 Las condiciones de distintos filtros se combinan con **Y**. La búsqueda textual
 encuentra coincidencias parciales, sin distinguir mayúsculas y minúsculas, en el
 título **o** en la descripción. Cuando se combina con filtros, debe cumplir
@@ -217,7 +226,8 @@ implementación, según la constitución.
   deberá devolver una lista vacía y un total de cero resultados.
 - **R23 — H3:** Si una consulta incluye un filtro de cliente, categoría o
   prioridad vacío o compuesto solo por espacios, una prioridad no admitida, un rango de
-  fechas inválido, un tamaño de página no entero o fuera de 1 a 100, o un número
+  fechas inválido (incluidos extremos vacíos, solo espacios o sin zona horaria),
+  un tamaño de página no entero o fuera de 1 a 100, o un número
   de página no entero o menor que 1, el sistema deberá rechazar la consulta con
   un error claro que identifique el parámetro inválido.
 
