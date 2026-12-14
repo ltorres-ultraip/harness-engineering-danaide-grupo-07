@@ -1,6 +1,6 @@
 # Plan técnico · MDA-1
 
-Estado: **implementación parcial; T01–T12 completadas y aprobadas, T13–T16 pendientes**.
+Estado: **implementación parcial; T01–T14 completadas y aprobadas, T15–T16 pendientes**.
 Este documento guía la primera historia pendiente del [backlog](../backlog.md),
 de acuerdo con la [constitución](../../constitution.md) y el [spec](spec.md).
 El repositorio contiene la aplicación FastAPI mínima, el entorno de pruebas y
@@ -10,7 +10,10 @@ y transaccional (`POST /tickets`), además del detalle protegido (`GET /tickets/
 y el listado protegido con orden, paginación y total previo a paginar
 (`GET /tickets`), ya validados y aprobados. La paginación de T09 aplica F5;
 los filtros de campos, fechas y búsqueda están integrados desde T10–T12;
-su verificación conjunta corresponde a T13. El estado y las evidencias
+su verificación conjunta se completó en T13. T14 verificó confidencialidad de
+logs con HTTP local y SQLite y deshabilitó el logger propio del motor de la API
+para impedir la emisión de filas sensibles en DEBUG. La ejecución sobre el
+servidor desplegado, Docker y PostgreSQL sigue en T15. El estado y las evidencias
 por tarea se registran en [tasks.md](tasks.md). MDA-1 permanece pendiente de
 implementación completa y revisión humana de la fase.
 

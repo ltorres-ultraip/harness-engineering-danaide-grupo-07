@@ -1,8 +1,8 @@
 # Tareas · MDA-1
 
-Estado: **T01–T13 completadas y aprobadas; T14–T16 pendientes**. Alcance y
+Estado: **T01–T14 completadas y aprobadas; T15–T16 pendientes**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
-[constitución](../../constitution.md). Los cierres de T01–T13 comprenden la
+[constitución](../../constitution.md). Los cierres de T01–T14 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
 resolvedor de autenticación, la dependencia común de autorización y la creación
 HTTP protegida y transaccional, además del detalle protegido por identificador
@@ -13,6 +13,10 @@ mayúsculas en título o descripción mediante `q`, sin duplicados. La consulta
 conjunta, con Y entre filtros y O entre los textos, comparte condiciones entre
 conteo y selección y conserva orden y paginación sobre el conjunto filtrado;
 T13 completa su verificación sobre SQLite sin cambios productivos.
+T14 verifica la confidencialidad de logs en HTTP local y persistencia SQLite,
+y deshabilita el logger propio del motor de la API para evitar que SQLAlchemy
+emita filas con descripciones en DEBUG. La integración con el servidor
+desplegado, Docker y PostgreSQL sigue en T15.
 MDA-1 y su
 casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
@@ -29,7 +33,7 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T14–T16 permanecen
+de acuerdos, revisión humana y cambios de alcance. T15–T16 permanecen
 pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
@@ -78,7 +82,7 @@ hasta el final.
 - [x] **T11:** rango y fronteras temporales rojos → filtro de fechas verde; implementación aprobada por el usuario el 11/12/2026. Contrato, evidencias TDD y límites registrados en el cierre.
 - [x] **T12:** búsqueda y caracteres especiales rojos → coincidencia textual verde; implementación y cierre aprobados por el usuario el 11/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [x] **T13:** combinaciones, conteo común y paginación conjunta verificados sobre el comportamiento existente, sin cambios productivos ni RED funcional nuevo; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias y límites registrados en el cierre.
-- [ ] **T14:** captura de logs con marcadores y prueba de sanitización antes de corregir cualquier filtración; suite completa verde. No introducir una fuga artificial para producir rojo.
+- [x] **T14:** marcadores en logs rojos por filas sensibles en DEBUG → logger SQL propio deshabilitado y suite verde; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias, sincronización documental y límites registrados en el cierre.
 - [ ] **T15:** contratos PostgreSQL escritos antes de ajustar compatibilidad; migración y ejecución reproducible verificadas. No forzar un fallo si un contrato ya pasa sin cambios.
 - [ ] **T16:** regresión final verde, evidencias disponibles y revisión humana completada.
 
@@ -1048,3 +1052,109 @@ Los manifiestos `/tmp/mda1-t13-red-sha256.json` y
 `/tmp/mda1-t13-green-sha256.json`, los XML, los diffs y los informes de evidencia
 son artefactos temporales de esta sesión. Las pruebas y este cierre permanecen
 en el repositorio.
+
+## Cierre de T14 · 14/12/2026
+
+- **Alcance:** verificación de confidencialidad de logs de aplicación y
+  persistencia en creación, detalle, listado y búsqueda sobre HTTP local y
+  SQLite. Cubre R24 en esa integración, con regresión de R1, R2, R8–R10 y R23
+  y comprobaciones complementarias de 404, resultados vacíos y página posterior.
+  Se usan únicamente datos y credenciales sintéticos, con marcadores en
+  descripción, autenticación, búsqueda y fallo controlado de persistencia.
+- **Estado inicial y dependencias:** rama `MDA-1-tickets`, HEAD `c3b935c`,
+  árbol limpio e índice vacío tras el commit de T13 realizado por el usuario.
+  P0 y T01–T13 se comprobaron contra checklist, cierres, código y pruebas.
+  Se reutilizó `/tmp/mda1-t13-venv` con CPython 3.12.3; las 27 versiones
+  fijadas coinciden con sus metadatos y `pip check` no detectó incompatibilidades.
+  Suite inicial: **857 passed en 30,59 s**. Las ejecuciones HTTP se realizaron
+  fuera del sandbox con autorización por el bloqueo de `TestClient` constatado
+  en tareas anteriores. Sin dependencias nuevas.
+- **Documentación y flujo autorizados:** se sincronizaron inicialmente README,
+  backlog y encabezados de spec/plan a T13, resolviendo el desfase registrado
+  en su cierre. El usuario también solicitó actualizar la skill personal
+  `implementar-tarea-mda1` para que cada cierre incluya toda la documentación
+  del proyecto antes de proponer el commit. La copia instalada pasó
+  `quick_validate.py`; conserva las aprobaciones de RED, GREEN y cierre y el
+  uso de Git solo para inspección. Esa skill está fuera del repositorio y no
+  forma parte del manifiesto Git de esta tarea.
+- **Pruebas nuevas:** 119 casos en cuatro archivos `tests/test_r24_t14_*.py`
+  y la ayuda `tests/t14_support.py`: 34 de éxitos/resultados vacíos, 34 de
+  acceso denegado, 23 de validación y 28 de fallos/configuración/ausencia.
+  Capturan logs durante cada operación, incluyendo mensajes, argumentos y
+  excepciones formateadas. INFO y DEBUG se observan sin cambiar `echo` ni
+  `hide_parameters`; los eventos SQL comprueban ejecución real sin exigir
+  que la solución continúe emitiendo logs SQL. No se sustituyen permisos,
+  handlers ni persistencia por mocks. El fallo controlado después del INSERT
+  verifica rollback y conservación de los datos previos.
+- **RED:** T14 dio **12 failed, 107 passed en 6,07 s**. Los doce fallos
+  corresponden a detalle, listado, búsqueda y consulta conjunta para los tres
+  roles cuando el logger de SQLAlchemy está en DEBUG. Las respuestas eran 200,
+  el contenido era correcto y la base permanecía intacta; fallaba la aserción
+  de confidencialidad porque un registro `Row (...)` contenía el marcador de
+  descripción. `hide_parameters=True` ocultaba parámetros enlazados, pero no
+  valores de filas leídas. No se introdujo una fuga artificial. Suite completa:
+  **12 failed, 964 passed en 34,43 s**. Los XML confirmaron que los 857 casos
+  anteriores seguían pasando, sin errores de colección ni casos omitidos.
+- **Corrección mínima:** solo cambia `app/main.py` como código productivo.
+  El motor usa `logging_name="mesa_de_ayuda"` y, antes de crearlo, se
+  deshabilita el logger exacto `sqlalchemy.engine.Engine.mesa_de_ayuda`.
+  Esto evita emitir consultas, parámetros y filas del motor de la API incluso
+  cuando su logger padre está en DEBUG. Se conservan `echo=False` e
+  `hide_parameters=True`; no se cambian handlers, consultas, autenticación,
+  dependencias ni la configuración de los loggers padres u otros motores.
+- **GREEN:** después de aprobar RED, T14 dio **119 passed en 4,93 s** y la
+  suite completa T01–T14, **976 passed en 36,02 s**, con advertencias tratadas
+  como errores y sin omisiones. Verifica éxitos 200/201, 401/403, 404, errores
+  422 de cuerpo/ID/consulta, errores SQLite 500, rollback y configuración 503.
+  Incluye JSON malformado, UTF-8 inválido, límites de texto, tokens ausentes,
+  inválidos, vencidos o revocados, consultas sin coincidencias y página vacía
+  con total conservado. Se preservan el contrato HTTP y los efectos esperados
+  de cada operación mientras se comprueba la ausencia de marcadores en logs.
+- **Comprobación complementaria de aislamiento:** un script temporal ejecutó
+  dos lifespans reales y consultas SQLite con resultados correctos y sin
+  registros del motor de la API. Un motor independiente mantuvo sus logs
+  DEBUG, incluido su marcador sintético; el logger padre conservó su
+  configuración. Esta comprobación no agrega casos a los 976 de pytest.
+- **Integridad, aprobación y cierre:** las pruebas y los cuatro documentos
+  autorizados permanecieron intactos por SHA-256 durante GREEN; entre los
+  71 archivos previos del manifiesto base solo cambió `app/main.py`. El usuario
+  aprobó las pruebas antes de GREEN y la implementación antes del cierre.
+  Se verificaron los 80 archivos del manifiesto GREEN antes de editar.
+  Este cierre marca solo T14, registra su evidencia y sincroniza README,
+  backlog y resúmenes de spec/plan a T01–T14 y 976 pruebas. Los requisitos
+  funcionales, las decisiones técnicas y los cierres históricos se conservan.
+  No se repiten tests por cambios exclusivamente documentales.
+  `git diff --check` sin errores; cambios sin staging ni commit, con HEAD e
+  índice intactos. La documentación queda incluida en el manifiesto para el
+  commit y la publicación que realiza el usuario.
+- **Límites y estado final:** la evidencia corresponde a `TestClient`/ASGI,
+  SQLite temporal y datos sintéticos. Los logs HTTPX/HTTPX2 pertenecen al
+  cliente de pruebas y no se atribuyen al servidor. No se afirma ejecución
+  del servidor desplegado, Docker ni PostgreSQL: su integración y verificación
+  de logs siguen en T15. T15–T16, la revisión humana y el cierre de MDA-1
+  siguen pendientes. No se inicia T15 ni se marca la casilla de la historia
+  en el backlog.
+
+Comandos ejecutados con el entorno temporal existente. Las pruebas HTTP se
+realizaron fuera del sandbox con autorización:
+
+```bash
+/tmp/mda1-t13-venv/bin/python --version
+/tmp/mda1-t13-venv/bin/python -m pip check
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t13-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t14-baseline.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t13-venv/bin/python -m pytest tests/test_r24_t14_success_logs.py tests/test_r24_t14_denial_logs.py tests/test_r24_t14_validation_logs.py tests/test_r24_t14_failure_logs.py --collect-only -q -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t13-venv/bin/python -m pytest tests/test_r24_t14_success_logs.py tests/test_r24_t14_denial_logs.py tests/test_r24_t14_validation_logs.py tests/test_r24_t14_failure_logs.py -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t14-red-targeted.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t13-venv/bin/python -m pytest -q --tb=no -p no:cacheprovider -W error --junitxml=/tmp/mda1-t14-red-suite.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t13-venv/bin/python -m pytest tests/test_r24_t14_success_logs.py tests/test_r24_t14_denial_logs.py tests/test_r24_t14_validation_logs.py tests/test_r24_t14_failure_logs.py -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t14-green-targeted.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t13-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t14-green-suite.xml
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. /tmp/mda1-t13-venv/bin/python /tmp/mda1-t14-logger-isolation.py
+git diff --check
+```
+
+Los comandos anteriores omiten la redirección de salida a los logs temporales.
+Las ejecuciones finales RED/GREEN se conservan en
+`/tmp/mda1-t14-{red,green}-{targeted,suite}.{log,xml}`. Los manifiestos
+`/tmp/mda1-t14-baseline-sha256.json`, `/tmp/mda1-t14-red-sha256.json` y
+`/tmp/mda1-t14-green-sha256.json`, el script de aislamiento y los diffs e
+informes de evidencia son artefactos temporales de esta sesión. Los tests,
+la corrección y la documentación de cierre permanecen en el repositorio.

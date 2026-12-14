@@ -1,6 +1,7 @@
 """Punto de entrada de la aplicación FastAPI."""
 
 from contextlib import asynccontextmanager
+import logging
 import os
 
 from fastapi import FastAPI
@@ -33,8 +34,12 @@ async def lifespan(application: FastAPI):
     if database_url:
         try:
             # No conecta ni crea tablas: el esquema se prepara mediante Alembic.
+            # hide_parameters no oculta las filas que SQLAlchemy emite en DEBUG.
+            # Silenciar solo el logger propio del motor de esta API.
+            logging.getLogger("sqlalchemy.engine.Engine.mesa_de_ayuda").disabled = True
             application.state.engine = create_engine(
                 database_url, echo=False, hide_parameters=True,
+                logging_name="mesa_de_ayuda",
             )
             register_sqlite_casefold(application.state.engine)
         except (SQLAlchemyError, ImportError):

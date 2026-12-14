@@ -4,7 +4,7 @@ API interna para gestionar tickets de soporte. Su alcance previsto incluye
 creación y consulta de tickets, asignación, respuestas, cierre, escalamiento
 entre tres niveles de soporte y seguimiento de SLA por prioridad.
 
-El proyecto tiene implementadas y aprobadas T01–T12 de MDA-1: el entorno de
+El proyecto tiene implementadas y aprobadas T01–T14 de MDA-1: el entorno de
 pruebas, los esquemas, el modelo y la migración inicial, la autenticación y los
 permisos, la creación protegida y transaccional mediante `POST /tickets`,
 el detalle protegido mediante `GET /tickets/{id}` y el listado protegido mediante
@@ -14,7 +14,10 @@ de 1 a 100, con valores por defecto 1 y 20. Una página posterior a la última
 devuelve una lista vacía y conserva el total. Están incorporados los filtros
 individuales por cliente, categoría y prioridad, los extremos de fecha inclusivos
 normalizados al minuto argentino y la búsqueda parcial en título o descripción.
-Las tareas T13–T16 siguen pendientes; el estado y las
+T13 verificó la consulta conjunta, el conteo filtrado y la paginación.
+T14 verificó la confidencialidad de logs sobre HTTP local y SQLite y corrigió
+la emisión de descripciones en las filas SQL registradas en DEBUG.
+Las tareas T15–T16 siguen pendientes; el estado y las
 evidencias por tarea se registran en [tasks.md](specs/001-tickets/tasks.md).
 
 ## Stack previsto
@@ -141,7 +144,7 @@ La instalación de las versiones fijadas y `pip check` se verificaron en un
 entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y
 HTTPX2 mediante una solicitud local, sin advertencias.
 
-La suite aprobada de T01–T12 reúne 750 casos: los 127 de configuración del
+La suite aprobada de T01–T14 reúne 976 casos: los 127 de configuración del
 proyecto, arranque de `app.main:app`, aislamiento SQLite y esquemas, más los 16
 de persistencia, UUID, fechas, valores iniciales y migración, y los 49 de
 autenticación, vencimiento, conservación de vigencia, revocación, reemplazo y
@@ -151,7 +154,8 @@ los 66 de detalle protegido, ausencia, formato de ID y acceso de T07,
 los 27 de listado protegido, orden, total, colección vacía y acceso de T08,
 y los 65 de paginación, tamaños, navegación, errores, páginas vacías y acceso de T09,
 más los 111 de filtros de campos de T10, los 84 de fechas de T11 y los 79 de
-búsqueda textual de T12.
+búsqueda textual de T12, los 107 de consultas conjuntas de T13 y los 119 de
+confidencialidad de logs de T14.
 Todos pasan con
 advertencias tratadas como errores y sin omisiones. La ejecución con Docker
 Compose se incorporará al preparar la infraestructura de servicios.
@@ -172,7 +176,17 @@ migración previa. Una configuración ausente o inválida impide crear tickets
 con un error 503. T03 incorpora el modelo y su migración; la consulta HTTP
 por identificador está integrada desde T07, el listado base desde T08 y la
 paginación desde T09. Los filtros de campos, fechas y búsqueda están integrados
-desde T10–T12; su verificación conjunta corresponde a T13.
+desde T10–T12; su verificación conjunta se completó en T13.
+
+El motor de la API usa el nombre de logging `mesa_de_ayuda` y deshabilita su
+logger `sqlalchemy.engine.Engine.mesa_de_ayuda` al iniciar. Esto evita emitir
+consultas, parámetros y filas, incluso si el logger padre está en DEBUG:
+`hide_parameters=True` por sí solo no oculta los valores de las filas leídas.
+Se conservan `echo=False` y `hide_parameters=True`, sin cambiar los loggers
+padres ni los de otros motores. T14 lo verificó con datos sintéticos en éxitos,
+rechazos de acceso, validaciones y errores de persistencia/configuración.
+Los logs de HTTPX/HTTPX2 de `TestClient` pertenecen al cliente de pruebas;
+la verificación del servidor desplegado, Docker y PostgreSQL sigue en T15.
 
 ## Actualizar dependencias
 
