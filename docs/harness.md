@@ -142,6 +142,25 @@ la revisión del conjunto del harness por otra integrante sigue pendiente.
   gates y MDA-1 quedan fuera de esta tarea. Sin staging, commits, push ni merge;
   rama y HEAD conservados. Las casillas del backlog no se modificaron.
 
+## Corrección local de rutas Windows · 17/12/2026
+
+El CI de `a51cecf` aprobó Linux y falló en Windows, con Python 3.12 y 3.14.
+El log de Windows muestra ocho subcasos que rechazan archivos permitidos del
+harness. Se reprodujo el mismo patrón con raíz Git larga y `cwd` con alias 8.3;
+las rutas concretas del runner aún deben confirmarse mediante el diagnóstico.
+
+Se preparan un paso de diagnóstico en CI, el script
+`scripts/diagnosticar_rutas.py` y pruebas nuevas en
+`scripts/tests/test_rutas_canonicas.py`. Después de reproducir RED, el hook
+resuelve las rutas contra el sistema de archivos en Windows antes de compararlas.
+La suite local dio **50 tests y 76 subtests aprobados** en Linux/Python 3.12.3;
+Ruff y `git diff --check` también aprobaron. Las pruebas anteriores y el backlog
+conservan sus bytes. No se hicieron commits, push ni cierre de fase.
+
+Falta publicar los cambios y verificar la matriz en GitHub Actions. El diagnóstico
+permite investigar Windows sin una instalación local; los detalles y límites están
+en [plataformas.md](plataformas.md#diagnóstico-y-corrección-local-de-rutas--17122026).
+
 ## Texto propuesto para el PR de harness
 
 El harness prepara la verificación y revisión de MDA-1 sin cerrar automáticamente

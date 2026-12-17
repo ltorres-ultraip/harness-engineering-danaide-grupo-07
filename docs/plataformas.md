@@ -109,9 +109,9 @@ de aprobar la confianza y recargar el cliente. Esa comprobación sigue fallida.
 
 | Comprobación | Linux/Bash | Windows/PowerShell |
 | --- | --- | --- |
-| Verificador, errores y backlog intacto | Ejecutado localmente | Preparado en CI; ejecución pendiente |
-| UTF-8/BOM, CRLF, cp1252 y rutas con espacios | Ejecutado localmente | Preparado en CI; ejecución pendiente |
-| Adaptadores Cursor/Codex: permitido y bloqueado | Ejecutado como procesos locales | Preparado en CI; ejecución pendiente |
+| Verificador, errores y backlog intacto | Ejecutado localmente y en CI | Ejecutado en CI; la suite global falla en los permisos del hook |
+| UTF-8/BOM, CRLF, cp1252 y rutas con espacios | Ejecutado localmente y en CI | Ejecutado en CI; la suite global falla en los permisos del hook |
+| Adaptadores Cursor/Codex: permitido y bloqueado | Ejecutado como procesos locales y en CI | Ocho subcasos rechazan archivos permitidos del harness; corrección local pendiente de CI |
 | Descubrimiento e invocación de skills en Codex CLI | Tres skills habilitadas, sin errores; invocación en modo inspección comprobada | Pendiente de comprobar en el cliente Windows |
 | Hook automático en Codex CLI | Bloqueo y permiso comprobados mediante `apply_patch` | Pendiente de comprobar en el cliente Windows |
 | Hook en la extensión de Codex en VS Code | No bloqueó tras aprobar confianza y recargar; diagnóstico pendiente | Pendiente |
@@ -119,9 +119,38 @@ de aprobar la confianza y recargar el cliente. Esa comprobación sigue fallida.
 
 `.github/workflows/harness.yml` prepara los mismos tests con Python 3.12/3.14
 en ubuntu-latest y windows-latest. Un test ejecuta los comandos de los hooks con el
-shell nativo del runner: Bash en Linux y PowerShell 7 en Windows. El workflow todavía
-no se ejecutó en GitHub: no se hizo commit ni push. Tampoco se acredita aquí regresión
-funcional de MDA-1 en Windows ni detección automática en las cuatro combinaciones.
+shell nativo del runner: Bash en Linux y PowerShell 7 en Windows. En la
+[ejecución 50152907705](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/50152907705),
+sobre `a51cecf`, Linux aprobó tests y lint con ambas versiones. Windows falló en
+tests con ambas versiones; el lint quedó sin ejecutar. El log aportado registra
+ocho subcasos fallidos, 46 tests aprobados y 31 subtests aprobados.
+Estos resultados no acreditan regresión funcional de MDA-1 ni activación real
+en los clientes Cursor/Codex de Windows.
+
+### Diagnóstico y corrección local de rutas · 17/12/2026
+
+- El hook comparaba la raíz Git con la ruta construida desde `cwd` mediante
+  `PureWindowsPath`, sin resolver alias del sistema de archivos. Desde Linux se
+  reprodujo el patrón del log con una raíz larga y un `cwd` con alias 8.3:
+  los cuatro archivos del harness se rechazan para ambos adaptadores, mientras
+  el Markdown se permite por su extensión. El log original no muestra las rutas
+  del runner: el alias concreto continúa siendo una hipótesis por confirmar.
+- Se agrega `python -X utf8 scripts/diagnosticar_rutas.py` antes de los tests en
+  CI. Informa raíz Git, `cwd`, sus rutas resueltas, si corresponden al mismo
+  directorio y la clasificación del hook. Examina el checkout y un repo temporal
+  con espacios y acentos; no modifica el checkout ni imprime variables de entorno.
+- En Windows nativo, `relativa()` ahora usa `ntpath.realpath()` sobre la raíz y
+  el destino antes de compararlos. Esto permite resolver alias y los padres
+  existentes de archivos todavía no creados. En Linux se conserva el tratamiento
+  de rutas Windows sintéticas sin consultar un sistema de archivos Windows.
+- Las pruebas nuevas reprodujeron RED para permisos y `cwd` anidado. GREEN local:
+  **50 tests y 76 subtests aprobados**, con Linux y Python 3.12.3; pytest 9.2.0,
+  Ruff 0.17.7 y `git diff --check` aprobados. Se conserva el bloqueo de aplicación
+  en `main`, incluidos destinos externos y recorridos con `..`.
+- Las pruebas aprobadas y el backlog conservan sus bytes. Estos cambios locales
+  aún no se publicaron: falta ejecutar el diagnóstico y la suite corregida en
+  Windows/Python 3.12 y 3.14. No se afirma que Windows esté resuelto hasta disponer
+  de esa evidencia. Las pruebas de clientes reales siguen siendo independientes.
 
 ## Comprobación Codex CLI · 17/12/2026
 

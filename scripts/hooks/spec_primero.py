@@ -48,6 +48,11 @@ def relativa(ruta, raiz, cwd=None):
         if not path.is_absolute():
             path = PureWindowsPath(str(cwd or raiz)) / path
         path = PureWindowsPath(ntpath.normpath(str(path)))
+        if sys.platform == 'win32':
+            # Git y cwd pueden usar nombres largos, alias 8.3 o junctions distintos.
+            # realpath resuelve también los padres existentes de archivos nuevos.
+            base = PureWindowsPath(ntpath.realpath(str(base)))
+            path = PureWindowsPath(ntpath.realpath(str(path)))
     else:
         base = Path(raiz).resolve()
         path = Path(ruta.replace('\\', '/'))
