@@ -1,6 +1,6 @@
 # Tareas · MDA-1
 
-Estado: **T01–T14 completadas y aprobadas; T15–T16 pendientes**. Alcance y
+Estado: **T01–T15 completadas y aprobadas; T16 pendiente**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
 [constitución](../../constitution.md). Los cierres de T01–T14 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
@@ -15,8 +15,10 @@ conteo y selección y conserva orden y paginación sobre el conjunto filtrado;
 T13 completa su verificación sobre SQLite sin cambios productivos.
 T14 verifica la confidencialidad de logs en HTTP local y persistencia SQLite,
 y deshabilita el logger propio del motor de la API para evitar que SQLAlchemy
-emita filas con descripciones en DEBUG. La integración con el servidor
-desplegado, Docker y PostgreSQL sigue en T15.
+emita filas con descripciones en DEBUG. T15 verificó la integración con el servidor
+desplegado, Docker y PostgreSQL, con 1208 casos aprobados. Su implementación y
+cierre fueron aprobados el 16/12/2026. El detalle de sus etapas se registra antes
+de los cierres históricos y su cierre al final de este documento.
 MDA-1 y su
 casilla del backlog siguen pendientes de
 implementación completa y revisión humana de la fase.
@@ -33,8 +35,8 @@ de fase siguen pendientes.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T15–T16 permanecen
-pendientes. **Crítica** identifica tareas necesarias para establecer el contrato,
+de acuerdos, revisión humana y cambios de alcance. T16 permanece
+pendiente. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
 
@@ -42,7 +44,7 @@ paralelo. Se ejecuta una fase por vez.
 
 | Tarea | Entrega pequeña y verificable | Criterios cubiertos | Horas | Dependencias | Crítica |
 | --- | --- | --- | ---: | --- | --- |
-| T01 | Crear configuración mínima Python 3.12/FastAPI/pytest y fixtures sintéticas SQLite; primer test de arranque y aislamiento de base, luego entorno mínimo que lo haga pasar. | Infraestructura para R1–R29; no acredita por sí sola ningún R. | 2 | P0 | Sí |
+| T01 | Crear configuración mínima Python/FastAPI/pytest y fixtures sintéticas SQLite; primer test de arranque y aislamiento de base, luego entorno mínimo que lo haga pasar. Contrato de versión actualizado a Python 3.14 por autorización del 16/12/2026; el cierre conserva la evidencia original con 3.12. | Infraestructura para R1–R29; no acredita por sí sola ningún R. | 2 | P0 | Sí |
 | T02 | Definir esquemas de creación/salida y error común. Tests de campos omitidos, vacíos, espacios, nulos, tipos, prioridad y título en 200/201; cliente/categoría en 255/256 y descripción en 32.767/32.768 caracteres. | R8–R10; soporte de R5, R23 | 3 | T01 | Sí |
 | T03 | Crear modelo y migración inicial; tests de persistencia entre sesiones, ID único, reloj/fecha argentina con precisión de minuto y valores iniciales para las cuatro prioridades. | R5–R7; soporte de R11, R18 | 3 | T02 | Sí |
 | T04 | Implementar identidades sintéticas, tokens individuales y vigencia por entorno (`AUTH_TOKEN_TTL_HOURS=24`). Tests con reloj controlado de token válido/ausente/inválido, antes/exactamente/después de las 24 horas, sin prórroga por uso o reinicio, reemplazo manual y revocación tras retirar el token y reiniciar; sin acceso anónimo por configuración incompleta. | R1, R26–R29; soporte de R2–R4 | 3 | T01 | Sí |
@@ -83,7 +85,7 @@ hasta el final.
 - [x] **T12:** búsqueda y caracteres especiales rojos → coincidencia textual verde; implementación y cierre aprobados por el usuario el 11/12/2026. Contrato y evidencias TDD registrados en el cierre.
 - [x] **T13:** combinaciones, conteo común y paginación conjunta verificados sobre el comportamiento existente, sin cambios productivos ni RED funcional nuevo; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias y límites registrados en el cierre.
 - [x] **T14:** marcadores en logs rojos por filas sensibles en DEBUG → logger SQL propio deshabilitado y suite verde; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias, sincronización documental y límites registrados en el cierre.
-- [ ] **T15:** contratos PostgreSQL escritos antes de ajustar compatibilidad; migración y ejecución reproducible verificadas. No forzar un fallo si un contrato ya pasa sin cambios.
+- [x] **T15:** migración autorizada a Python 3.14, contratos PostgreSQL/Docker, migración, logs y ciclo de credenciales verificados; pruebas y GREEN aprobados e implementación aprobada para cierre el 16/12/2026. Evidencias RED/GREEN, decisiones y límites registrados en su cierre.
 - [ ] **T16:** regresión final verde, evidencias disponibles y revisión humana completada.
 
 En T02–T13, cada comportamiento nuevo comienza con un fallo que demuestre su
@@ -126,6 +128,258 @@ pequeña y se completa la cobertura HTTP/integrada en la tarea indicada.
 T15 verifica las diferencias de motor relevantes y T16 exige evidencia de todos
 los criterios; ninguna casilla de planificación sustituye tests ejecutados o la
 revisión humana.
+
+## Preparación y RED de T15 · 16/12/2026 · aprobado antes de GREEN
+
+- **Punto de partida:** rama `MDA-1-tickets`, HEAD `90bfa27`, árbol e índice
+  limpios. Se revisaron
+  constitución, backlog, spec, plan, tareas y dependencias T13/T14. La suite
+  inicial sobre CPython 3.12.3 dio **976 passed en 22,93 s**. Python usa
+  Unicode 15.0.0 y no iguala U+1C89/U+1C8A ni U+A7CB/U+0264. Las fuentes de
+  PostgreSQL 18 y CaseFolding 16.0.0 sí contemplan ambos pares. Esto motivó
+  acordar la versión Unicode antes de escribir las pruebas nuevas.
+- **Migración autorizada:** el usuario aprobó Python 3.14, el ajuste de la
+  constitución y D8 y el cambio del contrato de versión de T01. CPython 3.14.11
+  usa Unicode 16.0.0 y `str.casefold()` iguala ambos pares. Se conservaron las
+  27 versiones de dependencias; su instalación en un entorno nuevo, los
+  metadatos y `pip check` son correctos. La instalación editable con el backend
+  fijado también funcionó; setuptools emitió su aviso sobre precedencia de
+  carpetas en instalaciones editables. La suite previa, con T01 ajustado al
+  contrato aprobado, dio **976 passed en 24,90 s**, con advertencias como
+  errores. Se conserva íntegro el texto de los cierres T01–T14 y no se modifica
+  el código productivo, los esquemas ni las migraciones.
+- **Pruebas RED:** 232 casos nuevos en cuatro archivos, con dos módulos de
+  ayudas y registro en `conftest.py`. Hay 96 casos Unicode/literales compartidos
+  por motor (192 en total): cliente/categoría/título/descripción, ambos sentidos,
+  los dos pares Unicode 16 solicitados, expansiones, sigma, eñe, I con punto,
+  acentos, ausencia de normalización, %, _ y barra inversa literales por
+  separado y texto similar a SQL. Los dos contratos
+  técnicos PostgreSQL verifican versión 18, UTF-8, Unicode 16.0, collation
+  builtin y equivalencia de casefold para todos los escalares admitidos por
+  `text` (sin NUL ni surrogates). Los otros 31 casos PostgreSQL cubren migración
+  desde vacío, repetición sin pérdida, Alembic sin diferencias, campos máximos,
+  las cuatro prioridades, UTC/minuto argentino, persistencia HTTP entre sesiones
+  y lifespans, condiciones Y/O, 45 coincidencias entre 125 tickets, orden,
+  paginación, total filtrado, página enorme vacía, fechas independientes y
+  validación sin escrituras. Los siete casos Compose cubren configuración,
+  separación de bases, credenciales externas, imagen/servidor real, persistencia
+  tras recrear, vigencia original con cambio de TTL, revocación/reemplazo,
+  configuración incompleta y confidencialidad de logs, incluido rollback tras
+  un error PostgreSQL controlado.
+- **Resultados y límites:** colección correcta de los 232 casos. SQLite y
+  regresión completa dieron **1072 passed, 136 deselected en 27,07 s**, sin
+  omisiones por skip ni advertencias. Los 136 casos deseleccionados son los
+  129 de PostgreSQL y siete de Compose, ejecutados también explícitamente:
+  `-m postgres` dio **129 errores de preparación en 0,65 s** por ausencia de
+  `TEST_DATABASE_URL`; `-m compose` dio **7 errores de preparación en 0,34 s**
+  por ausencia del archivo Compose. No se atribuye cobertura funcional a
+  estos errores ni un ciclo rojo/verde nuevo a los 96 casos SQLite que ya
+  pasan. El daemon Docker sigue devolviendo `permission denied`, incluso con
+  ejecución escalada; sudo requiere contraseña. El usuario indicó que iba a
+  habilitar Docker. Todavía no se verificaron una imagen o servidor PostgreSQL
+  reales ni las aserciones bloqueadas. Falta también incorporar el controlador
+  y el servidor HTTP durante GREEN; no se introdujeron para superar RED.
+- **Estado al presentar RED:** T15 permanece sin marcar. La aprobación de la migración no
+  autoriza GREEN. Las pruebas y ayudas quedan para revisión junto con el diff
+  completo; no se escribieron Dockerfile/Compose ni correcciones productivas.
+  Todo queda sin staging ni commit. No se inicia T16 ni se cierra MDA-1.
+
+Comandos ejecutados (las ejecuciones HTTP válidas y las descargas se realizaron
+fuera del sandbox con autorización; el primer intento de la suite 3.12 dentro
+del sandbox agotó 45 segundos y no acredita un fallo funcional):
+
+```bash
+python3.14 -m venv /tmp/mda1-t15-py314-venv
+/tmp/mda1-t15-py314-venv/bin/python -m pip install --no-cache-dir --retries 0 -r requirements-test.txt
+/tmp/mda1-t15-py314-venv/bin/python -m pip install --no-cache-dir --retries 0 -c requirements-test.txt -e '.[test]'
+/tmp/mda1-t15-py314-venv/bin/python -m pip check
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-py314-baseline.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest tests/test_r14_r16_t15_unicode.py tests/test_r05_r25_t15_postgres.py tests/test_t15_infrastructure.py tests/test_r24_r29_t15_deployed.py --collect-only -q -o addopts= -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-red-sqlite.xml
+PYTHONDONTWRITEBYTECODE=1 env -u TEST_DATABASE_URL /tmp/mda1-t15-py314-venv/bin/python -m pytest -m postgres -q --tb=no -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-red-postgres-unconfigured.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest -m compose -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-red-compose.xml
+docker version --format '{{.Client.Version}} {{if .Server}}{{.Server.Version}}{{end}}'
+git diff --check
+```
+
+Los XML anteriores y el de la base 3.12 (`/tmp/mda1-t15-revision-baseline.xml`),
+los manifiestos SHA-256 previo a migrar y de RED, el informe de revisión y el
+diff completo (`/tmp/mda1-t15-red.diff`, incluidos archivos nuevos) son artefactos
+temporales de esta sesión. Las pruebas y el registro de preparación quedan
+en el repositorio. El usuario aprobó posteriormente estas pruebas y autorizó
+GREEN; el avance de esa etapa se registra a continuación.
+
+## Primer avance GREEN de T15 · 16/12/2026 · registro del bloqueo inicial
+
+- **Aprobación e integridad:** el usuario aprobó las pruebas y autorizó GREEN.
+  Antes de implementar, los 88 archivos del manifiesto RED coincidían con sus
+  SHA-256. Las pruebas y ayudas aprobadas permanecen intactas durante GREEN,
+  incluidos T01 y `conftest.py`. La autorización sigue vigente al retomar; no
+  se debe reiniciar RED ni solicitar nuevamente permiso para implementar estos
+  mismos contratos.
+- **Implementación:** se añadieron `Dockerfile`, `.dockerignore` y `compose.yaml`.
+  La imagen Python 3.14.11-slim-bookworm se fija mediante el índice oficial
+  `sha256:b295aff0442bf828c71e01c8e6f4eab2076635fd84acc31099132efda6baffb7`;
+  PostgreSQL 18.7-bookworm mediante
+  `sha256:d61945156bb80d74caf2b77220d826eca2c1bc4e28fc8d9a4b3b7addd490ad3d`.
+  Se consultaron los manifiestos sin usar el daemon. `db` usa un volumen propio
+  persistente y `db-test` un tmpfs separado, con puertos de prueba en loopback.
+  La API recibe URLs e identidades por entorno, espera a la base disponible,
+  corre como UID/GID 10001 y mantiene la migración explícita. Uvicorn omite el
+  access log y PostgreSQL excluye sentencias, parámetros y contexto de errores.
+  `.gitignore` y `.dockerignore` excluyen archivos de entorno; la imagen copia
+  explícitamente solo la aplicación, pruebas y documentación requeridas.
+- **Dependencias:** psycopg con extra binary 3.3.10 y Uvicorn 0.58.0 se añaden
+  a `pyproject.toml`. `requirements-test.txt` fija psycopg 3.3.10,
+  psycopg-binary 3.3.10, Uvicorn 0.58.0 y Click 8.5.1, conservando las 27
+  versiones anteriores. Las 31 versiones coinciden con el entorno y
+  `pip check` es correcto. Un primer intento de instalación editable rechazó
+  el extra en el archivo de constraints; se corrigió a `psycopg==3.3.10`
+  en ese archivo, manteniendo `[binary]` en `pyproject.toml`. La instalación
+  editable posterior funcionó. No se cambiaron aplicación, filtros, modelo,
+  esquemas ni migraciones de tareas anteriores.
+- **PostgreSQL real temporal:** dado el bloqueo de Docker, se extrajeron bajo
+  `/tmp/mda1-t15-pg18-local` paquetes oficiales PGDG para Ubuntu 24.04 de
+  PostgreSQL 18.7, su cliente y libpq, más liburing2 oficial de Ubuntu. Los
+  SHA-256 se comprobaron contra sus índices; no se instalaron paquetes en el
+  sistema. El cluster sintético privado usa UTF-8, socket Unix en un directorio
+  0700, autenticación local trust y ningún listener TCP. Su `io_method=sync`
+  permite un entorno de diagnóstico simple; esto no acredita la configuración
+  del contenedor Debian. Se creó exclusivamente `t15_contract_test`. La consulta
+  real devolvió PostgreSQL 18.7 / UTF8 / Unicode 16.0 y confirmó ambos pares
+  solicitados. Se detuvo el servidor propio al terminar; los binarios y los
+  artefactos temporales quedan para inspección.
+- **Resultados de pytest:** configuración Compose, **2 passed en 0,18 s**;
+  SQLite completa, **1072 passed, 136 deselected en 28,19 s**; PostgreSQL,
+  **129 passed, 1079 deselected en 10,16 s**; suite conjunta sin Compose,
+  **1201 passed, 7 deselected en 34,57 s**. La selección completa de los 1208
+  casos dio **1203 passed y 5 errores de preparación en 39,97 s**, sin skips
+  ni fallos de aserción. Los cinco errores son los casos desplegados y se
+  deben al acceso denegado al socket Docker, tanto al preparar como al intentar
+  limpiar sus proyectos. No llegaron a crear recursos. Los casos pasaron por
+  configuración real de Compose, no por mocks; las imágenes no se construyeron
+  ni ejecutaron. La suite completa aún no está verde.
+- **Comprobación complementaria del servidor:** el script temporal
+  `/tmp/mda1-t15-live-native.py` reutiliza sin modificar las aserciones aprobadas
+  de cuatro casos sobre procesos Uvicorn reales y bases PostgreSQL nativas
+  independientes: reinicio sin prórroga, revocación/reemplazo por entorno,
+  configuración sin autenticación o base y confidencialidad de logs con rollback.
+  Las cuatro comprobaciones finalizaron correctamente; el adaptador inicial
+  omitía el marcador `POSTGRES_PASSWORD` y se completó antes de ejecutar su
+  aserción de logs. Cada proceso Uvicorn y cada base de ese diagnóstico se
+  limpiaron al finalizar. Estos resultados no se suman al conteo pytest ni
+  acreditan la imagen o el despliegue Compose.
+- **Pendiente y punto de continuación:** falta habilitar Docker para el proceso
+  que ejecuta Codex, construir las imágenes y ejecutar los cinco casos de
+  despliegue sin modificar sus pruebas. Se indicó al usuario el procedimiento
+  de grupo Docker y reinicio de la sesión de Linux; dentro del entorno el
+  socket aparece como `nobody:nogroup`, por lo que puede requerir además revisar
+  la exposición del daemon al entorno de Codex. README documenta variables,
+  arranque, migración, pruebas y recreación para recargar identidades. Una vez
+  resuelto el acceso, ejecutar los contratos Compose y completar la regresión
+  que corresponda; después presentar la implementación para aprobación antes
+  del cierre. T15 sigue sin marcar, T16 no se inicia y MDA-1 continúa pendiente.
+  Todos los cambios siguen sin staging ni commit.
+
+Comandos de validación de GREEN (Python del entorno temporal y acceso al socket
+PostgreSQL fuera del sandbox con autorización):
+
+```bash
+/tmp/mda1-t15-py314-venv/bin/python -m pip install --no-cache-dir -r requirements-test.txt
+/tmp/mda1-t15-py314-venv/bin/python -m pip install --no-cache-dir -c requirements-test.txt -e '.[test]'
+/tmp/mda1-t15-py314-venv/bin/python -m pip check
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest tests/test_t15_infrastructure.py -m compose -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-green-config.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-green-sqlite.xml
+env -u DATABASE_URL PYTHONDONTWRITEBYTECODE=1 TEST_DATABASE_URL='postgresql+psycopg://t15_demo@/t15_contract_test?host=/tmp/mda1-t15-pg18-local/socket&port=55432' /tmp/mda1-t15-py314-venv/bin/python -m pytest -m postgres -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-green-postgres-initial.xml
+env -u DATABASE_URL PYTHONDONTWRITEBYTECODE=1 TEST_DATABASE_URL='postgresql+psycopg://t15_demo@/t15_contract_test?host=/tmp/mda1-t15-pg18-local/socket&port=55432' /tmp/mda1-t15-py314-venv/bin/python -m pytest -m 'not compose' -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-green-combined.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest -m compose -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-green-compose.xml
+env -u DATABASE_URL PYTHONDONTWRITEBYTECODE=1 TEST_DATABASE_URL='postgresql+psycopg://t15_demo@/t15_contract_test?host=/tmp/mda1-t15-pg18-local/socket&port=55432' /tmp/mda1-t15-py314-venv/bin/python -m pytest -o addopts= -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-green-full.xml
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python /tmp/mda1-t15-live-native.py
+git diff --check
+```
+
+Los comandos contra el servidor temporal requieren iniciarlo antes con `pg_ctl`
+y las rutas indicadas en el informe de GREEN. El informe
+`/tmp/mda1-t15-green-review.md`, el diff completo
+`/tmp/mda1-t15-green.diff`, el manifiesto de integridad
+`/tmp/mda1-t15-green-sha256.json`, los XML, los manifiestos de imágenes y los
+paquetes extraídos son artefactos temporales. Esta sección registra avance y
+bloqueos; no constituye cierre ni aprobación de la implementación.
+
+## Continuación GREEN de T15 · 16/12/2026 · estado al presentar la implementación
+
+- **Acceso recuperado:** el usuario incorporó `asuarez` al grupo `docker`.
+  El proceso existente conservaba sus grupos anteriores; la consulta con
+  `sg docker -c 'docker version ...'` confirmó cliente y servidor **29.10.2**.
+  Los 91 archivos del manifiesto previo coincidían al retomar. Se continuó con
+  la autorización de GREEN ya otorgada, sin reiniciar RED.
+- **Diferencia de entorno y corrección mínima:** las bases Docker arrancaban
+  saludables, pero la construcción fallaba al resolver `pypi.org` desde la red
+  predeterminada de BuildKit. Se interrumpió ese intento para diagnosticarlo;
+  no acredita fallos funcionales. Se añadió solo `build.network` a Compose,
+  configurable mediante `BUILD_NETWORK` con defecto `default`, y se validó con
+  `BUILD_NETWORK=host` en Linux. La opción afecta únicamente a la construcción:
+  las redes de servicios, puertos en loopback, autenticación, persistencia,
+  consultas, modelo y migraciones permanecen iguales. Las pruebas y ayudas
+  aprobadas conservan íntegros sus SHA-256.
+- **Contratos Compose:** los siete casos dieron **7 passed, 1201 deselected
+  en 83,36 s**. Se construyeron las imágenes por los digests fijados y se
+  ejecutaron API, PostgreSQL persistente y PostgreSQL de pruebas en proyectos
+  temporales propios. Se verificaron runtime/Unicode, base separada y migración
+  repetible; reinicio sin prórroga, revocación y reemplazo por configuración
+  externa; fallos cerrados con configuración incompleta, y ausencia de los
+  marcadores sintéticos en logs de API y ambas bases ante éxitos, errores,
+  validaciones, accesos denegados y rollback.
+- **Suite en la imagen:** el script temporal
+  `/tmp/mda1-t15-docker-final.py` creó otro proyecto propio y ejecutó dentro de
+  la imagen los 1201 casos SQLite/PostgreSQL: **1201 passed en 47,50 s**, con
+  los siete Compose excluidos explícitamente porque requieren Docker en el
+  host. Verificó CPython **3.14.11**, Unicode **16.0.0**, UID **10001** y las
+  **31 versiones fijadas**. El primer intento del script tenía un error de
+  escapado al recolectar el XML; se corrigió exclusivamente en ese artefacto
+  temporal y se repitió, sin cambiar las pruebas o el producto.
+- **Suite completa del host:** sobre la base de pruebas PostgreSQL Docker del
+  proyecto temporal, la selección completa sin exclusiones dio **1208 passed
+  en 107,72 s**, con advertencias como errores, cero errores/fallos y cero
+  skips. Comprende las 976 pruebas previas, 96 SQLite nuevas, 129 PostgreSQL
+  y siete Compose. La evidencia acredita ambos pares solicitados en cliente,
+  categoría, título y descripción, en ambos sentidos, y la comparación nativa
+  de casefold en lotes del dominio escalar admitido por `text`. No se mantienen
+  tablas Unicode propias ni copias derivadas persistidas. Los procesos y las
+  bases nativas de la primera etapa no participaron en esta ejecución.
+- **Revisión y estado:** se revisaron las rutas, parámetros, esquemas y códigos
+  de respuesta de OpenAPI, las variables externas y las instrucciones README.
+  Los proyectos de pruebas limpiaron sus contenedores, redes y volúmenes al
+  terminar. El código de aplicación, filtros, esquemas y migraciones no cambió
+  desde T14. Se conservaron íntegros los cierres históricos T01–T14, los tests
+  aprobados, HEAD e índice. Los últimos cambios son documentales y no requieren
+  repetir las pruebas funcionales. GREEN está completo y la implementación se
+  presenta para revisión; T15 sigue sin marcar hasta recibir su aprobación.
+  T16 y el cierre de MDA-1 permanecen pendientes. Todo queda sin staging ni
+  commit.
+
+Comandos ejecutados fuera del sandbox con autorización; `sg` permite a los
+procesos de validación heredar el grupo Docker actualizado:
+
+```bash
+sg docker -c 'docker version --format "{{.Client.Version}} {{if .Server}}{{.Server.Version}}{{end}}"'
+sg docker -c 'BUILD_NETWORK=host PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest -m compose -q -x --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t15-green-compose-enabled.xml'
+sg docker -c 'BUILD_NETWORK=host PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python /tmp/mda1-t15-docker-final.py'
+git diff --check
+```
+
+El script final ejecuta `docker compose up -d --wait db db-test`, construye `api`,
+ejecuta `pytest -m 'not compose'` dentro de la imagen y luego `pytest -o addopts=`
+en el host con `TEST_DATABASE_URL` apuntando al puerto loopback de su base de
+pruebas. Usa las mismas pruebas aprobadas y ejecuta `down --volumes` solo para su
+proyecto generado. Los XML finales están en
+`/tmp/mda1-t15-docker-final/{container,full}.xml`; su `results.json` registra los
+conteos, tiempos y límites, y sus logs quedan en ese directorio privado.
+El XML de los siete contratos está en `/tmp/mda1-t15-green-compose-enabled.xml`.
+El informe `/tmp/mda1-t15-green-review.md`, el diff completo
+`/tmp/mda1-t15-green.diff` (incluidos los archivos nuevos) y el manifiesto
+`/tmp/mda1-t15-green-sha256.json` se actualizan al estado final de GREEN para la
+revisión de la implementación. No sustituyen su aprobación ni cierran T15.
 
 ## Cierre de T01 · 03/12/2026
 
@@ -1158,3 +1412,92 @@ Las ejecuciones finales RED/GREEN se conservan en
 `/tmp/mda1-t14-green-sha256.json`, el script de aislamiento y los diffs e
 informes de evidencia son artefactos temporales de esta sesión. Los tests,
 la corrección y la documentación de cierre permanecen en el repositorio.
+
+## Cierre de T15 · 16/12/2026
+
+- **Aprobación y alcance:** el usuario aprobó explícitamente la implementación
+  presentada y su cierre después de aprobar RED y autorizar GREEN. Se marca
+  únicamente T15. Quedan implementados Dockerfile/Compose para API/PostgreSQL,
+  configuración externa, base sintética de pruebas separada, migración explícita
+  y los contratos reales de persistencia, consultas, logs y credenciales.
+  T16, la revisión humana de la fase y la casilla MDA-1 del backlog permanecen
+  pendientes; este cierre no inicia otra tarea.
+- **Punto de partida y decisiones autorizadas:** se partió del cierre de
+  T14, HEAD `90bfa27`. La inspección
+  previa a las pruebas detectó Unicode 15.0 en Python 3.12 frente a Unicode
+  16.0 de PostgreSQL 18. El usuario autorizó Python 3.14, la constitución,
+  D8, la configuración y el contrato de versión de T01. Se usan las funciones
+  nativas de Python 3.14.11 y PostgreSQL 18.7 con `pg_unicode_fast`, sin tablas
+  Unicode propias ni copias derivadas persistidas. Los pares U+1C89/U+1C8A y
+  U+A7CB/U+0264 se verificaron en ambos sentidos y los cuatro campos buscables.
+- **RED y su límite:** las 976 pruebas previas pasaron con Python 3.14 antes
+  de escribir los 232 casos nuevos. Los 96 casos SQLite ya pasaban: son
+  regresión, sin rojo artificial. Los 129 PostgreSQL se bloquearon por falta
+  de conexión y los siete Compose por ausencia de sus archivos; esos errores
+  de preparación no acreditaban criterios funcionales. Los contratos se
+  ejecutaron después de autorizar GREEN. No hizo falta corregir lógica de
+  filtros, esquemas, modelos, aplicación o migraciones de tareas anteriores.
+- **Implementación aprobada:** imágenes oficiales por los digests registrados,
+  API con UID 10001, `db` persistente, `db-test` en tmpfs independiente y puertos
+  en loopback. Se añadieron psycopg/psycopg-binary 3.3.10, Uvicorn 0.58.0 y
+  Click 8.5.1; las 27 versiones anteriores se conservaron y las 31 se
+  comprobaron en host e imagen. Uvicorn omite el access log; PostgreSQL excluye
+  sentencias, parámetros y contexto de error. Se conserva la protección del
+  logger SQL de T14. El acceso al daemon se recuperó al usar el grupo Docker
+  actualizado; `BUILD_NETWORK=host` resolvió el DNS de construcción en este
+  entorno, con defecto `default` y sin alterar las redes de los servicios.
+- **GREEN aprobado:** siete contratos Compose aprobados en **83,36 s**;
+  **1201 casos SQLite/PostgreSQL aprobados dentro de la imagen en 47,50 s**;
+  **1208 casos aprobados en el host contra PostgreSQL Docker en 107,72 s**,
+  sin exclusiones, skips, errores ni fallos de aserción en la selección
+  completa. Se verificaron Unicode 16.0, UTF-8, migración desde vacío y
+  repetición sin pérdida, consultas y paginación, persistencia tras reinicio,
+  conservación de vigencia, revocación/reemplazo, fallos cerrados y logs con
+  rollback. Las cuatro comprobaciones nativas complementarias no se suman a
+  pytest. Los contenedores, redes y volúmenes temporales se limpiaron; el
+  PostgreSQL nativo de diagnóstico quedó detenido.
+- **Integridad y documentación:** los 91 archivos del manifiesto GREEN
+  coincidían al recibir la aprobación. Este cierre solo cambia documentación:
+  estado y casilla T15, este registro y referencias vigentes de README,
+  backlog y encabezados/estado del spec y plan. No altera requisitos
+  funcionales, decisiones técnicas, pruebas, implementación ni cierres
+  históricos T01–T14. Los comandos, resultados y límites detallados de RED y
+  GREEN permanecen en sus secciones anteriores. No se repiten pruebas por
+  estas actualizaciones documentales. `git diff --check` correcto, HEAD e
+  índice intactos y cambios propios sin staging ni commit.
+- **Límites:** evidencia de Linux x86_64, Docker 29.10.2, Compose 5.8.1,
+  datos y credenciales exclusivamente sintéticos y el conjunto de versiones
+  fijado. No se afirma compatibilidad con otros sistemas ni rendimiento de
+  búsquedas. La revisión de trazabilidad y el cierre de la fase corresponden
+  a T16 y a la posterior revisión humana.
+- **Archivos nuevos (9):** `Dockerfile`, `compose.yaml`, `.dockerignore`,
+  `tests/t15_support.py`, `tests/t15_compose_support.py`,
+  `tests/test_r05_r25_t15_postgres.py`, `tests/test_r14_r16_t15_unicode.py`,
+  `tests/test_r24_r29_t15_deployed.py`, `tests/test_t15_infrastructure.py`.
+- **Archivos modificados (11):** `.gitignore`, `README.md`, `constitution.md`,
+  `pyproject.toml`, `requirements-test.txt`, `specs/backlog.md`,
+  `specs/001-tickets/spec.md`, `specs/001-tickets/plan.md`,
+  `specs/001-tickets/tasks.md`, `tests/conftest.py`,
+  `tests/test_t01_infrastructure.py`.
+
+Comandos finales de comprobación documental y estado:
+
+```bash
+git branch --show-current
+git rev-parse HEAD
+git diff --cached
+git diff --check
+git status --short
+```
+
+Las ejecuciones y comandos reproducibles están en las secciones RED/GREEN.
+Los XML finales son `/tmp/mda1-t15-green-compose-enabled.xml` y
+`/tmp/mda1-t15-docker-final/{container,full}.xml`. El manifiesto GREEN aprobado,
+su informe y su diff se conservan como evidencia anterior al cierre.
+`/tmp/mda1-t15-close-sha256.json`, `/tmp/mda1-t15-close.diff` y
+`/tmp/mda1-t15-close-review.md` registran el estado documental final y el listado
+completo de cambios, incluidos archivos nuevos. Esos artefactos son temporales;
+la implementación, los tests y este cierre permanecen en el repositorio.
+
+Mensaje de commit propuesto para el usuario:
+`MDA-1 T15: integrar Docker y PostgreSQL con Unicode 16`.

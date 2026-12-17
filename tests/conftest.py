@@ -5,6 +5,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 
+pytest_plugins = ["t15_support", "t15_compose_support"]
+
+
 @pytest.fixture(scope="function")
 def db_session(tmp_path):
     """Una base SQLite nueva por caso, sin leer configuración de producción."""

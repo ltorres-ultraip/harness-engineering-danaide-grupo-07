@@ -4,7 +4,7 @@ API interna para gestionar tickets de soporte. Su alcance previsto incluye
 creación y consulta de tickets, asignación, respuestas, cierre, escalamiento
 entre tres niveles de soporte y seguimiento de SLA por prioridad.
 
-El proyecto tiene implementadas y aprobadas T01–T14 de MDA-1: el entorno de
+El proyecto tiene implementadas y aprobadas T01–T15 de MDA-1: el entorno de
 pruebas, los esquemas, el modelo y la migración inicial, la autenticación y los
 permisos, la creación protegida y transaccional mediante `POST /tickets`,
 el detalle protegido mediante `GET /tickets/{id}` y el listado protegido mediante
@@ -17,12 +17,14 @@ normalizados al minuto argentino y la búsqueda parcial en título o descripció
 T13 verificó la consulta conjunta, el conteo filtrado y la paginación.
 T14 verificó la confidencialidad de logs sobre HTTP local y SQLite y corrigió
 la emisión de descripciones en las filas SQL registradas en DEBUG.
-Las tareas T15–T16 siguen pendientes; el estado y las
+T16 y la revisión humana de MDA-1 siguen pendientes; el estado y las
 evidencias por tarea se registran en [tasks.md](specs/001-tickets/tasks.md).
+T15 quedó completada y aprobada el 16/12/2026: Dockerfile/Compose y dependencias de ejecución
+verificados, con 1208 pruebas aprobadas en el host y 1201 en la imagen.
 
 ## Stack previsto
 
-- Python 3.12 y FastAPI.
+- Python 3.14 y FastAPI.
 - PostgreSQL para persistencia y SQLite para pruebas.
 - SQLAlchemy y migraciones con Alembic.
 - pytest para las pruebas automatizadas.
@@ -92,16 +94,25 @@ proporcionan mediante configuración externa y no se incluyen en el repositorio.
 transitivas del entorno de desarrollo y pruebas. Incluye bibliotecas de la API
 y herramientas de pruebas; estas últimas se utilizan durante el desarrollo.
 Las versiones constituyen una base compartida para el proyecto y sus siguientes
-etapas. T03 incorpora Alembic para la migración inicial. El controlador de
-PostgreSQL se incorporará al preparar los servicios en T15.
+etapas. T03 incorpora Alembic para la migración inicial. T15 añade
+`psycopg[binary]` para PostgreSQL y Uvicorn para ejecutar el servidor ASGI.
 
 [pyproject.toml](pyproject.toml) declara las dependencias directas y el extra
 de pruebas `.[test]`. También fija `setuptools==80.9.0` como backend de
 empaquetado, instalado en el entorno aislado de construcción.
 
-El conjunto actual se verificó con CPython **3.12.3** en Linux x86_64. El proyecto
-requiere Python **3.12**; la compatibilidad con otros sistemas operativos aún
-no se ha validado.
+El proyecto requiere Python **3.14**. La migración desde 3.12 fue autorizada
+el 16/12/2026 para usar Unicode 16.0 nativo, igual que PostgreSQL 18 con
+`pg_unicode_fast`. Se verificaron CPython **3.14.11** en Linux x86_64, las mismas
+27 versiones fijadas, la instalación editable, `pip check` y los **976 casos**
+de T01–T14 con advertencias como errores. Los cierres históricos conservan la
+evidencia obtenida con Python 3.12. La compatibilidad con otros sistemas
+operativos aún no se ha validado.
+GREEN de T15 amplía el conjunto a **31 versiones**: conserva esas 27 y añade
+psycopg, psycopg-binary, Uvicorn y Click. Se verificaron instalación editable,
+metadatos y `pip check` con el conjunto ampliado. Los requisitos fijan psycopg
+sin extras para poder usar el mismo archivo como constraints; `pyproject.toml`
+solicita el extra `binary` y fija también la versión del adaptador.
 
 | Paquete | Versión | Uso |
 | --- | --- | --- |
@@ -110,6 +121,9 @@ no se ha validado.
 | Pydantic | 2.14.4 | Validación de datos e integración con FastAPI. |
 | SQLAlchemy | 2.1.9 | Modelo de tickets y fixtures SQLite. |
 | Alembic | 1.20.1 | Migración inicial del esquema de tickets. |
+| psycopg / psycopg-binary | 3.3.10 | Controlador PostgreSQL con implementación binaria para Python 3.14. |
+| Uvicorn | 0.58.0 | Servidor ASGI. |
+| Click | 8.5.1 | Dependencia de Uvicorn. |
 | pytest | 9.2.0 | Ejecución de pruebas. |
 | packaging | 26.4 | Lectura de restricciones de Python y dependencias en el test de configuración. |
 | HTTPX | 0.28.1 | Cliente HTTP incluido en las dependencias de prueba. |
@@ -132,13 +146,38 @@ Desde la raíz del repositorio, crear un entorno virtual nuevo. Este ejemplo
 lo ubica en `/tmp`, fuera del checkout; su contenido es temporal:
 
 ```bash
-python3.12 -m venv /tmp/mesa-de-ayuda-venv
+python3.14 -m venv /tmp/mesa-de-ayuda-venv
 source /tmp/mesa-de-ayuda-venv/bin/activate
 python -m pip install -r requirements-test.txt
 python -m pip install -c requirements-test.txt -e '.[test]'
 python -m pip check
 PYTHONDONTWRITEBYTECODE=1 python -m pytest -v -p no:cacheprovider -W error
 ```
+
+Desde RED de T15, pytest selecciona por defecto SQLite y excluye los marcadores
+`postgres` y `compose`. La selección completa es explícita:
+
+```bash
+python -m pytest -m 'not postgres and not compose' -q -p no:cacheprovider -W error
+# TEST_DATABASE_URL debe identificar una base sintética separada de DATABASE_URL.
+python -m pytest -m postgres -q -p no:cacheprovider -W error
+# Ejecutar en el host con Docker/Compose accesibles.
+python -m pytest -m compose -q -p no:cacheprovider -W error
+```
+
+Los contratos PostgreSQL usan un esquema temporal propio por caso y lo eliminan
+al terminar; nunca borran tablas de un esquema existente. Las pruebas Compose
+crean un proyecto único con credenciales sintéticas y limpian solo sus recursos.
+En GREEN de T15, la suite completa del host dio **1208 passed**, sin exclusiones
+ni skips: 1072 casos SQLite (976 anteriores y 96 nuevos), 129 PostgreSQL y siete
+Compose. Dentro de la imagen pasaron también los **1201 casos SQLite/PostgreSQL**
+con el UID 10001 y las 31 versiones fijadas. Las pruebas usan PostgreSQL **18.7**,
+UTF-8 y Unicode **16.0**. Se verificaron ambos pares U+1C89/U+1C8A y U+A7CB/U+0264
+en ambos sentidos, además del casefold en lotes de todos los escalares admitidos
+por `text`. Los contratos desplegados verifican versiones, bases separadas,
+reinicios, revocación/reemplazo, errores seguros y logs con rollback. Los
+proyectos temporales se limpiaron al terminar. El usuario aprobó la implementación
+y se cerró T15 el 16/12/2026. T16 y el cierre de MDA-1 siguen pendientes.
 
 La instalación de las versiones fijadas y `pip check` se verificaron en un
 entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y
@@ -157,8 +196,9 @@ más los 111 de filtros de campos de T10, los 84 de fechas de T11 y los 79 de
 búsqueda textual de T12, los 107 de consultas conjuntas de T13 y los 119 de
 confidencialidad de logs de T14.
 Todos pasan con
-advertencias tratadas como errores y sin omisiones. La ejecución con Docker
-Compose se incorporará al preparar la infraestructura de servicios.
+advertencias tratadas como errores y sin omisiones, también dentro de la imagen
+de T15. Docker Compose y los contratos desplegados están verificados en Linux
+x86_64; la implementación de T15 está aprobada y cerrada.
 
 La migración inicial crea la tabla `tickets` en una base vacía. La conexión se
 provee mediante `DATABASE_URL`, sin credenciales por defecto. Por ejemplo, para
@@ -186,12 +226,90 @@ Se conservan `echo=False` y `hide_parameters=True`, sin cambiar los loggers
 padres ni los de otros motores. T14 lo verificó con datos sintéticos en éxitos,
 rechazos de acceso, validaciones y errores de persistencia/configuración.
 Los logs de HTTPX/HTTPX2 de `TestClient` pertenecen al cliente de pruebas;
-la verificación del servidor desplegado, Docker y PostgreSQL sigue en T15.
+T15 añade evidencia PostgreSQL real, una comprobación complementaria de Uvicorn
+nativo y los contratos del servidor desplegado en Compose con esas restricciones
+de logs. Los detalles y límites están en [tasks.md](specs/001-tickets/tasks.md).
+
+## Ejecutar con Docker Compose · T15 aprobada
+
+Se requiere acceso del usuario al daemon Docker y Docker Compose. Las imágenes
+oficiales están fijadas por versión y digest: Python `3.14.11-slim-bookworm` y
+PostgreSQL `18.7-bookworm`. La API incluye las dependencias de pruebas para los
+comandos del plan y corre como UID/GID 10001. La migración es un paso explícito.
+
+Configurar estas variables externamente, por ejemplo en un `.env` local excluido
+de Git y del contexto Docker. No imprimir ni versionar su contenido:
+
+| Variable | Contenido |
+| --- | --- |
+| `POSTGRES_USER` | Usuario sintético de las bases; obligatorio. |
+| `POSTGRES_PASSWORD` | Contraseña generada externamente; obligatoria, sin valor predeterminado. |
+| `POSTGRES_DB` | Nombre de la base de desarrollo sintética. |
+| `POSTGRES_TEST_DB` | Nombre distinto para la base sintética de pruebas. |
+| `DATABASE_URL` | URL `postgresql+psycopg` de desarrollo, con host `db` dentro de Compose y credenciales codificadas para URL. |
+| `TEST_DATABASE_URL` | URL `postgresql+psycopg` con host `db-test` dentro de Compose y la base separada. |
+| `AUTH_IDENTITIES_JSON` | Lista JSON de identidades sintéticas emitidas externamente, con los cinco campos indicados abajo. |
+| `AUTH_TOKEN_TTL_HOURS` | 24 para esta fase; los registros emitidos conservan su vencimiento original. |
+| `API_PORT` | Puerto local de la API; 8000 por defecto, 0 para uno disponible. |
+| `TEST_DB_PORT` | Puerto local de la base de pruebas; 0 por defecto. |
+| `BUILD_NETWORK` | Red de construcción de la imagen; `default` por defecto. En Linux puede usarse `host` si el DNS de BuildKit no alcanza el índice de paquetes. |
+
+Cada registro de autenticación contiene `identity`, `role`, `token`, `issued_at`
+y `expires_at`. El rol pertenece a la matriz del spec. Las fechas incluyen zona
+horaria y el operador fija el vencimiento a 24 horas de la emisión. Emitir,
+entregar, reemplazar y retirar tokens son operaciones externas; no hay login ni
+administración de usuarios en esta API. Dejar vacíos `AUTH_IDENTITIES_JSON` o
+`DATABASE_URL` mantiene OpenAPI disponible y las operaciones afectadas fallan
+cerradas. Eso no equivale a un servicio funcionalmente configurado.
+
+Con las variables preparadas:
+
+`BUILD_NETWORK` solo afecta la construcción. Los servicios conservan la red
+Compose y sus puertos publicados en loopback. En esta validación se utilizó
+`BUILD_NETWORK=host` después de comprobar un fallo de resolución de `pypi.org`
+en la red de construcción predeterminada.
+
+```bash
+docker compose config --quiet
+docker compose build api
+docker compose up -d --wait db
+docker compose run --rm api python -m alembic upgrade head
+docker compose up -d --wait api
+docker compose ps
+docker compose logs --no-color api db
+```
+
+La API se publica en `127.0.0.1` (OpenAPI en `/docs` y `/openapi.json`). `db`
+conserva sus datos en el volumen propio del proyecto; `db-test` usa un tmpfs
+independiente y publica PostgreSQL solo en loopback. Sus datos se pierden al
+recrear el contenedor. Iniciar la base separada y ejecutar las pruebas:
+
+```bash
+docker compose up -d --wait db-test
+docker compose run --rm api python -m pytest -m 'not postgres and not compose' -q -p no:cacheprovider -W error
+docker compose run --rm -e TEST_DATABASE_URL api python -m pytest -m postgres -q -p no:cacheprovider -W error
+# Los contratos Compose se ejecutan desde el entorno Python 3.14 del host.
+python -m pytest -m compose -q -p no:cacheprovider -W error
+```
+
+Al cambiar identidades o retirar un token, recrear las instancias del servicio
+para que reciban el nuevo entorno. Un reinicio del contenedor existente conserva
+las variables con las que se creó:
+
+```bash
+docker compose up -d --no-deps --force-recreate api
+```
+
+Uvicorn arranca con `--no-access-log` para impedir que la búsqueda termine en
+el log de URL. PostgreSQL mantiene los mensajes de operación y error, con
+`log_statement=none`, `log_min_error_statement=panic`, parámetros de log en cero
+y `log_error_verbosity=terse` para excluir SQL, parámetros y contexto. La API
+conserva la protección de su logger SQL incorporada en T14.
 
 ## Actualizar dependencias
 
 Para actualizar versiones, resolver el conjunto en un entorno limpio con
-Python 3.12, actualizar también las transitivas fijadas, ejecutar `pip check`
+Python 3.14, actualizar también las transitivas fijadas, ejecutar `pip check`
 y las pruebas con advertencias tratadas como errores, y registrar los resultados
 y motivos del cambio. Las actualizaciones deben conservar la compatibilidad de
 las bibliotecas y las pruebas de los componentes implementados.

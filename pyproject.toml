@@ -6,11 +6,13 @@ build-backend = "setuptools.build_meta"
 name = "mesa-de-ayuda"
 version = "0.1.0"
 description = "API interna para gestionar tickets de soporte"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.14,<3.15"
 dependencies = [
     "alembic==1.20.1",
     "fastapi==0.165.0",
+    "psycopg[binary]==3.3.10",
     "SQLAlchemy==2.1.9",
+    "uvicorn==0.58.0",
 ]
 
 [project.optional-dependencies]
@@ -26,3 +28,8 @@ include = ["app", "app.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not postgres and not compose'"
+markers = [
+    "postgres: contratos sobre TEST_DATABASE_URL, una base PostgreSQL sintética separada",
+    "compose: integración del servidor desplegado en un proyecto Docker Compose temporal",
+]

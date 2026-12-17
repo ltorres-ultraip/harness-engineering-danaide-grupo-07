@@ -1,6 +1,6 @@
 # Plan técnico · MDA-1
 
-Estado: **implementación parcial; T01–T14 completadas y aprobadas, T15–T16 pendientes**.
+Estado: **implementación parcial; T01–T15 completadas y aprobadas, T16 pendiente**.
 Este documento guía la primera historia pendiente del [backlog](../backlog.md),
 de acuerdo con la [constitución](../../constitution.md) y el [spec](spec.md).
 El repositorio contiene la aplicación FastAPI mínima, el entorno de pruebas y
@@ -12,14 +12,14 @@ y el listado protegido con orden, paginación y total previo a paginar
 los filtros de campos, fechas y búsqueda están integrados desde T10–T12;
 su verificación conjunta se completó en T13. T14 verificó confidencialidad de
 logs con HTTP local y SQLite y deshabilitó el logger propio del motor de la API
-para impedir la emisión de filas sensibles en DEBUG. La ejecución sobre el
-servidor desplegado, Docker y PostgreSQL sigue en T15. El estado y las evidencias
+para impedir la emisión de filas sensibles en DEBUG. T15 verificó la ejecución
+del servidor desplegado, Docker y PostgreSQL. El estado y las evidencias
 por tarea se registran en [tasks.md](tasks.md). MDA-1 permanece pendiente de
 implementación completa y revisión humana de la fase.
 
 ## Enfoque técnico
 
-Construir una API con Python 3.12 y FastAPI, con esquemas de entrada/salida
+Construir una API con Python 3.14 y FastAPI, con esquemas de entrada/salida
 separados, dependencias de autenticación y autorización compartidas por las tres
 operaciones de tickets, y una capa pequeña de persistencia con SQLAlchemy y
 migraciones Alembic sobre PostgreSQL. Usar SQLite para las pruebas automatizadas
@@ -39,7 +39,7 @@ el alcance completo; el avance parcial se registra en su encabezado y en tasks.m
 Son propuestas técnicas para revisión; los acuerdos funcionales de la
 conversación están incorporados al spec y se trazan por separado más abajo.
 No fijar versiones de dependencias hasta preparar el entorno y comprobar
-su compatibilidad con Python 3.12; entonces registrar versiones reproducibles.
+su compatibilidad con Python 3.14; entonces registrar versiones reproducibles.
 
 | ID | Decisión por defecto | Justificación | Alternativa descartada | Criterios asociados |
 | --- | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ su compatibilidad con Python 3.12; entonces registrar versiones reproducibles.
 | D5 | Validar tipos y campos requeridos antes de persistir; usar una comprobación de espacios para detectar texto vacío, preservando el texto válido y contando el título recibido sin recortarlo. Máximos elegidos por delegación: cliente 255, categoría 255 y descripción 32.767 caracteres; título sigue en 200. | Cumplir la validación sin truncar contenido y establecer límites explícitos basados en referencias de campos de tickets, detalladas en F1. | Convertir entradas inválidas, recortar textos para que pasen el límite o aceptar textos sin máximo. | R8–R10 |
 | D6 | Dependencias comunes de identidad y permisos; verificar acceso antes de consultar o escribir tickets. Identidades sintéticas y tokens individuales mediante configuración externa por entorno; vigencia configurable con `AUTH_TOKEN_TTL_HOURS=24` según F6. Conservar emisión y vencimiento originales, sin prórroga por uso o reinicio; reemplazo manual y revocación al retirar el token y reiniciar todas las instancias. Sin secretos reales ni credenciales por defecto utilizables. | Aplicar la misma matriz de roles a todos los endpoints y limitar la vigencia de cada token sin agregar login ni renovación automática al MVP. Las 24 horas son una decisión del proyecto. | Tokens sin vencimiento automático, endpoints sin protección temporal o permisos repetidos en cada handler. | R1–R4, R26–R29 |
 | D7 | Un constructor de condiciones para el conteo y el listado: filtros con Y y texto con `(título O descripción)`; cliente/categoría con coincidencia parcial sin distinción de mayúsculas y fechas con extremos inclusivos, ambos opcionales por separado. Orden por fecha descendente e ID ascendente en empate; páginas numeradas desde 1. Aplicar orden y paginación solo al listado. | Mantener la semántica y el total previo a paginar consistentes e incorporar los acuerdos F2–F5 al diseño. | Contar la página devuelta, dejar empates sin resolver, exigir igualdad exacta de cliente/categoría o combinar el texto con O respecto de los filtros. | R13–R23, R25 |
-| D8 | Consultas parametrizadas y subcadenas literales, incluidos los comodines. Transformar ambos operandos durante la consulta mediante `casefold()`, sin quitar acentos ni guardar copias derivadas. SQLite registra una función Python en cada conexión; PostgreSQL requiere versión 18 o posterior, UTF-8 y `casefold()` con la collation Unicode `pg_unicode_fast`. Usar búsqueda de posición literal (`instr`/`strpos`) sobre los operandos transformados. Conteo y selección aplican la misma condición en SQL. | Evitar duplicar datos y modificar el modelo o las migraciones. La transformación se calcula al consultar; no se presupone una mejora de rendimiento. Verificar equivalencia mediante contratos de ambos motores en T15, incluidas diferencias de versión Unicode; no prometer equivalencia universal antes de validarla. | Columnas auxiliares persistidas, SQL interpolado, filtrar todos los tickets en Python o asumir equivalencia de `lower`/`ILIKE` entre motores. | R14, R16, R17, R24 |
+| D8 | Consultas parametrizadas y subcadenas literales, incluidos los comodines. Transformar ambos operandos durante la consulta mediante `casefold()`, sin quitar acentos ni guardar copias derivadas. Fijar Unicode 16.0 con Python 3.14 y PostgreSQL 18 en UTF-8. SQLite registra `str.casefold()` de Python en cada conexión; PostgreSQL usa `casefold()` con la collation Unicode `pg_unicode_fast`. Usar búsqueda de posición literal (`instr`/`strpos`) sobre los operandos transformados. Conteo y selección aplican la misma condición en SQL. | Evitar duplicar datos y modificar el modelo o las migraciones. La transformación se calcula al consultar; no se presupone una mejora de rendimiento. Comprobar versiones Unicode y contratos de ambos motores en T15, incluidos U+1C89/U+1C8A y U+A7CB/U+0264 en ambos sentidos; una coincidencia de versiones no sustituye los contratos ejecutados. | Columnas auxiliares persistidas, SQL interpolado, filtrar todos los tickets en Python, mantener tablas Unicode propias o asumir equivalencia de `lower`/`ILIKE` entre motores. | R14, R16, R17, R24 |
 | D9 | Logs permitidos por lista explícita: método, plantilla de ruta, estado y correlación; excluir cuerpos, cabeceras de autenticación, parámetros de búsqueda y SQL con valores. Sanitizar también los errores de validación. | Una descripción o credencial puede aparecer en una solicitud inválida o en la búsqueda. | Registrar solicitudes/respuestas completas y ocultar secretos después. | R1, R2, R24 |
 | D10 | pytest con fixtures sintéticas, cliente HTTP de pruebas, base limpia por test y reloj controlado; pruebas de contrato equivalentes sobre PostgreSQL. | Aislar casos y verificar diferencias reales del motor sin depender de datos externos. | Validar solamente rutas felices o reemplazar toda la persistencia por mocks. | R1–R29 |
 | D11 | Transacción por creación, rollback ante error; una consulta sin coincidencias produce lista vacía y total 0. Una página posterior a la última devuelve 200, lista vacía y el total real previo a paginar. | Evitar registros parciales y respetar R21, R22 y R25. | Persistir antes de completar validación o tratar toda lista vacía como 404. | R5, R8–R10, R21, R22, R25 |
@@ -61,6 +61,45 @@ elementos y el total. Según F5, la página se indica mediante `page` (defecto 1
 y su tamaño mediante `page_size` (defecto 20, máximo 100). Ningún endpoint de
 asignación, respuesta, cierre, escalamiento, SLA,
 reportes, edición, eliminación o gestión de identidades entra en MDA-1.
+
+### Migración aprobada antes de RED de T15 · 16/12/2026
+
+El usuario autorizó migrar de Python 3.12 a 3.14 y actualizar constitución,
+configuración, documentación vigente y contrato de versión de T01. Python 3.12
+usa Unicode 15.0; sus reglas nativas no igualan U+1C89/U+1C8A ni U+A7CB/U+0264,
+mientras que Unicode 16.0 de Python 3.14 y PostgreSQL 18 sí lo hace. D8 conserva
+las funciones nativas y fija ambas versiones mayores para evitar mantener una
+tabla propia. Las versiones de parche y de dependencias se registrarán después
+de validar el entorno. Se verificaron CPython 3.14.11 en Linux x86_64, las mismas
+27 versiones fijadas, instalación editable, `pip check` y los 976 casos previos
+con advertencias como errores. Los cierres históricos mantienen su evidencia original.
+Esta aprobación permite preparar el entorno y RED; GREEN y el cierre de T15
+conservan sus aprobaciones separadas. PostgreSQL real y Docker siguen pendientes
+de ejecución; la inspección de fuentes no los acredita.
+
+### GREEN y cierre de T15 aprobados · 16/12/2026
+
+El usuario aprobó las pruebas RED y autorizó GREEN. La implementación incorpora
+psycopg con extra binary 3.3.10, Uvicorn 0.58.0, psycopg-binary 3.3.10 y Click
+8.5.1; conserva las 27 versiones anteriores. Las imágenes oficiales Python
+3.14.11-slim-bookworm y PostgreSQL 18.7-bookworm se fijan por digest en los archivos
+de infraestructura. Compose separa `db` persistente de `db-test` en tmpfs y
+mantiene la migración explícita. La API recibe autenticación y URLs por entorno,
+conserva errores cerrados al faltar configuración y arranca sin access log de
+Uvicorn; PostgreSQL excluye sentencias, parámetros y contexto de sus logs.
+
+Los 129 contratos PostgreSQL pasaron primero en un servidor 18.7 temporal nativo
+con UTF-8 y Unicode 16.0. Después de habilitar el grupo Docker, los siete contratos
+Compose pasaron y la suite completa del host dio 1208 aprobadas contra PostgreSQL
+Docker, sin exclusiones ni skips. Dentro de la imagen pasaron los 1201 casos
+SQLite/PostgreSQL con UID 10001 y las 31 versiones fijadas. La red de construcción
+predeterminada no resolvía `pypi.org`; se añadió `BUILD_NETWORK` (defecto `default`)
+y se validó con `host` en Linux. Esta opción solo afecta a la construcción;
+los servicios conservan la red Compose y sus puertos en loopback.
+La comprobación complementaria de Uvicorn nativo queda como evidencia adicional,
+sin sumarse al conteo pytest. El usuario aprobó la implementación y se cerró
+T15; T16 y el cierre de MDA-1 siguen pendientes. No se modifican
+requisitos funcionales, pruebas aprobadas ni cierres históricos.
 
 ### Ajuste aprobado para T10 · 10/12/2026
 
@@ -251,9 +290,19 @@ mensaje claro, no informar una validación exitosa mediante tests omitidos. Las
 credenciales sintéticas requeridas por F6 se proveerán por entorno, sin valores
 reales en comandos o archivos versionados.
 
+RED de T15 añade `db-test` para la base separada y el marcador `compose` para
+los contratos que necesitan Docker en el host. Los proyectos de esas pruebas
+son temporales y distintos del de desarrollo. `API_PORT=0` y `TEST_DB_PORT=0`
+permiten asignar puertos disponibles a esos proyectos; las credenciales y URLs
+se generan por caso. La selección por defecto excluye ambos marcadores; las
+selecciones explícitas deben fallar ante configuración/infraestructura ausente.
+Los contratos PostgreSQL usan `postgresql+psycopg` y un esquema temporal propio
+por caso, sin borrar esquemas ajenos. La implementación de servicios, controlador
+y servidor HTTP queda para GREEN tras revisar las pruebas.
+
 ```bash
 # Entorno local de pruebas; se ejecutará una vez creados los archivos de proyecto.
-python3.12 -m venv .venv
+python3.14 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[test]'
 
@@ -262,18 +311,20 @@ python -m pytest tests/test_r08_validation.py -q
 python -m pytest tests/test_r08_validation.py -q
 
 # Regresión completa sobre SQLite y tests complementarios.
-python -m pytest -m 'not postgres' -q
+python -m pytest -m 'not postgres and not compose' -q
 
 # Entorno reproducible; api debe incluir las dependencias de test para esta validación.
 docker compose config --quiet
 docker compose up -d --build db
 docker compose run --rm api python -m alembic upgrade head
-docker compose run --rm api python -m pytest -m 'not postgres' -q
+docker compose run --rm api python -m pytest -m 'not postgres and not compose' -q
 # Con TEST_DATABASE_URL apuntando exclusivamente a la base sintética de pruebas.
 docker compose run --rm -e TEST_DATABASE_URL api python -m pytest -m postgres -q
 docker compose up -d api
 docker compose ps
 docker compose logs --no-color api
+# Contratos del servidor desplegado: ejecutar en el host, con Docker accesible.
+python -m pytest -m compose -q
 ```
 
 La migración y el arranque anteriores usarán una base de desarrollo sintética;

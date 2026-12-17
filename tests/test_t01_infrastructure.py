@@ -15,16 +15,19 @@ from sqlalchemy import text
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_t01_project_declares_python312_runtime_and_test_dependencies():
+def test_t01_project_declares_python314_runtime_and_test_dependencies():
     project_file = PROJECT_ROOT / "pyproject.toml"
     assert project_file.is_file(), "T01: falta la configuración pyproject.toml"
     with project_file.open("rb") as source:
         project = tomllib.load(source)["project"]
 
     supported_python = SpecifierSet(project["requires-python"])
-    assert "3.12" in supported_python
+    assert "3.14" in supported_python
     assert "3.11" not in supported_python
-    assert sys.version_info[:2] == (3, 12), "T01 debe validarse con Python 3.12"
+    assert "3.12" not in supported_python
+    assert "3.13" not in supported_python
+    assert "3.15" not in supported_python
+    assert sys.version_info[:2] == (3, 14), "T01 debe validarse con Python 3.14"
 
     runtime = {Requirement(item).name.lower() for item in project["dependencies"]}
     testing = {

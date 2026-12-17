@@ -12,7 +12,7 @@ se consulta Jira.
 
 ## Stack
 
-- Python 3.12 y FastAPI.
+- Python 3.14 y FastAPI.
 - PostgreSQL; SQLite para los tests.
 - pytest.
 - Docker Compose para ejecutar el proyecto de forma reproducible.
