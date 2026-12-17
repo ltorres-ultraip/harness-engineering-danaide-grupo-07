@@ -31,9 +31,20 @@ termina cuando el spec está escrito y el equipo lo revisó.
    - Si hay varios, informar las rutas y frenar para que el equipo resuelva la ambigüedad.
    - Si el backlog ya enlaza un spec, comprobar que exista y coincida con el identificado;
      ante una inconsistencia, informar y frenar. Solo sin spec existente se asigna un número nuevo.
-4. **Rama.** Desde la rama base del grupo (normalmente `main`, actualizada con `git pull`):
-   `git switch -c MDA-n-<slug>` (slug corto en minúsculas, con guiones). Si no está claro cuál es la
-   rama base, preguntar.
+4. **Rama.** Revisar las ramas locales y las referencias de `origin` por el ID completo `MDA-n`
+   antes de elegir un slug. Conservar el nombre y el historial de la rama de la fase.
+
+   - Si hay distintos nombres `MDA-n-<slug>` para la misma fase, informar y frenar para que el
+     equipo resuelva cuál continuar; no crear otra rama.
+   - Si la rama ya existe localmente, continuar en ella si es la actual; si no, usar
+     `git switch <rama-existente>`.
+   - Si existe solo en `origin`, usar `git switch --track origin/<rama-existente>` para retomar
+     esa misma rama con seguimiento local.
+   - Solo si no existe ni localmente ni en las referencias de `origin`, crear
+     `git switch -c MDA-n-<slug>` desde la base del grupo (normalmente `main`, actualizada con
+     `git pull`). Usar un slug corto en minúsculas, con guiones. Si la base no está clara, preguntar.
+
+   Después de cambiar de rama, volver a comprobar el spec del paso 3 en esa rama.
 5. **Contexto.** Leer `constitution.md` y los specs de las fases ya cerradas, para no repetir lo que
    ya está acordado ni contradecirlo.
 6. **Entrevista.** Hacer **una pregunta por vez**, como máximo cinco, solo sobre lo que la historia
