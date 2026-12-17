@@ -11,7 +11,7 @@ se redactan al abordar cada fase.
   Crear tickets con sus campos iniciales; consultar por identificador y listar
   con filtros combinables, búsqueda en título y descripción y paginación.
   Incluir autenticación y los permisos acordados para los tres roles.
-  Avance: **T01–T15 completadas y aprobadas; T16 pendiente**.
+  Avance: **T01–T16 completadas y aprobadas; publicación y revisión humana del MR de fase pendientes**.
   Evidencias en [tareas](001-tickets/tasks.md).
 - [ ] **002 · MDA-2 — Asignar y responder tickets.**
   [Historia](../README.md#historias-cargadas-en-jira).

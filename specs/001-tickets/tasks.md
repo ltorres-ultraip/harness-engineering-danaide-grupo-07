@@ -1,6 +1,6 @@
 # Tareas · MDA-1
 
-Estado: **T01–T15 completadas y aprobadas; T16 pendiente**. Alcance y
+Estado: **T01–T16 completadas y aprobadas; revisión humana del MR de MDA-1 pendiente**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
 [constitución](../../constitution.md). Los cierres de T01–T14 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
@@ -18,10 +18,11 @@ y deshabilita el logger propio del motor de la API para evitar que SQLAlchemy
 emita filas con descripciones en DEBUG. T15 verificó la integración con el servidor
 desplegado, Docker y PostgreSQL, con 1208 casos aprobados. Su implementación y
 cierre fueron aprobados el 16/12/2026. El detalle de sus etapas se registra antes
-de los cierres históricos y su cierre al final de este documento.
-MDA-1 y su
-casilla del backlog siguen pendientes de
-implementación completa y revisión humana de la fase.
+de los cierres históricos. T16 completó la auditoría de R1–R29, la regresión
+final y el borrador local del MR; su implementación fue aprobada y su cierre
+se registra al final de este documento el 17/12/2026.
+Las tareas de implementación de MDA-1 están completadas; la fase y su casilla
+del backlog permanecen abiertas hasta la revisión humana del MR de fase.
 
 ## Puerta funcional y estimaciones
 
@@ -30,13 +31,13 @@ usuario y F2–F6 fueron definidos en la conversación. Los acuerdos ya están
 incorporados al spec por autorización del usuario, incluidos los tokens de
 24 horas con reemplazo manual y revocación anticipada. El plan y estas tareas
 se alinean con R1–R29. P0 acredita solo la resolución de los acuerdos y la
-coherencia documental; la implementación y la revisión humana para el cierre
-de fase siguen pendientes.
+coherencia documental; no sustituye la implementación ni la revisión humana
+requeridas para el cierre de fase.
 
 Las horas son estimaciones de trabajo activo para una persona, incluyen escribir
 tests, observar rojo, implementar, observar verde y refactorizar. Excluyen espera
-de acuerdos, revisión humana y cambios de alcance. T16 permanece
-pendiente. **Crítica** identifica tareas necesarias para establecer el contrato,
+de acuerdos, revisión humana y cambios de alcance. T16 quedó completada y
+aprobada el 17/12/2026. **Crítica** identifica tareas necesarias para establecer el contrato,
 la seguridad o la ruta de integración/cierre; no implica delegación ni trabajo
 paralelo. Se ejecuta una fase por vez.
 
@@ -86,7 +87,7 @@ hasta el final.
 - [x] **T13:** combinaciones, conteo común y paginación conjunta verificados sobre el comportamiento existente, sin cambios productivos ni RED funcional nuevo; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias y límites registrados en el cierre.
 - [x] **T14:** marcadores en logs rojos por filas sensibles en DEBUG → logger SQL propio deshabilitado y suite verde; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias, sincronización documental y límites registrados en el cierre.
 - [x] **T15:** migración autorizada a Python 3.14, contratos PostgreSQL/Docker, migración, logs y ciclo de credenciales verificados; pruebas y GREEN aprobados e implementación aprobada para cierre el 16/12/2026. Evidencias RED/GREEN, decisiones y límites registrados en su cierre.
-- [ ] **T16:** regresión final verde, evidencias disponibles y revisión humana completada.
+- [x] **T16:** auditoría R1–R29, regresión final verde y evidencias disponibles; implementación revisada y aprobada por el usuario el 17/12/2026. Borrador local del MR preparado; su publicación y la revisión humana de la fase permanecen pendientes.
 
 En T02–T13, cada comportamiento nuevo comienza con un fallo que demuestre su
 ausencia y termina con refactorización manteniendo verde la suite existente.
@@ -125,9 +126,9 @@ pequeña y se completa la cobertura HTTP/integrada en la tarea indicada.
 | R27, R28 | T04, T15 |
 | R29 | T04, T05, T06, T15 |
 
-T15 verifica las diferencias de motor relevantes y T16 exige evidencia de todos
-los criterios; ninguna casilla de planificación sustituye tests ejecutados o la
-revisión humana.
+T15 verificó las diferencias de motor relevantes y T16 auditó la evidencia de
+todos los criterios en [validation.md](validation.md). Ninguna casilla de
+planificación sustituye tests ejecutados o la revisión humana del MR de fase.
 
 ## Preparación y RED de T15 · 16/12/2026 · aprobado antes de GREEN
 
@@ -1501,3 +1502,158 @@ la implementación, los tests y este cierre permanecen en el repositorio.
 
 Mensaje de commit propuesto para el usuario:
 `MDA-1 T15: integrar Docker y PostgreSQL con Unicode 16`.
+
+## GREEN de T16 · 17/12/2026 · implementación pendiente de aprobación
+
+- **Autorización y continuidad:** el usuario aprobó avanzar a GREEN después de
+  revisar RED y su límite documental. Se retomó la misma tarea y el alcance
+  presentado, incluido el renombrado del archivo de T09. Los 92 archivos del
+  manifiesto RED coincidían por SHA-256. Rama `MDA-1-tickets`, HEAD
+  `627aa08951e8ae24fc385336e247a9e41dca0cb3`; índice vacío. El único archivo
+  sin seguimiento al retomar era el check nuevo de T16, propio de RED.
+- **Auditoría y RED del 16/12/2026:** dependencias P0/T01–T15 revisadas,
+  configuración y OpenAPI contrastados con spec/plan. La regresión inicial
+  completa dio **1208 aprobadas en 106,04 s** en el host y **1201 en 37,98 s**
+  en la imagen. Los 29 casos nuevos de `tests/test_t16_traceability.py` dieron
+  **2 fallos y 27 aprobadas en 0,05 s**: faltaban R19/R20 en los nombres de
+  archivo, aunque sus pruebas funcionales ya pasaban. Es un incumplimiento
+  de la convención documental; el check no acredita criterios funcionales.
+- **Corrección mínima autorizada:** se renombró
+  `tests/test_r13_t09_pagination.py` a
+  `tests/test_r13_r19_r20_t09_pagination.py`, con contenido idéntico y SHA-256
+  `4641803671a24b324e7ed79cfc424522134f8336318184e4c11c14d57130f571`.
+  Todas las pruebas aprobadas, incluido el nuevo check de RED, conservan sus
+  bytes y aserciones. No hay cambios productivos, de dependencias, configuración,
+  constitución, spec o plan. Los cierres históricos y sus comandos conservan
+  el nombre de archivo utilizado entonces.
+- **Entrega documental:** [validation.md](validation.md) enlaza R1–R29 con
+  funciones de prueba concretas, diferencia fallos funcionales de bloqueos
+  de entorno y casos ya verdes, resume los cierres TDD y documenta comandos,
+  configuración externa y ejemplos sintéticos. [merge-request.md](merge-request.md)
+  prepara título/cuerpo y la revisión pendiente de MDA-1. README enlaza ambos
+  documentos y registra GREEN pendiente de aprobación. El MR es un borrador
+  local; no se publicó ni se efectuaron staging, commit o push.
+- **GREEN ejecutado:** **29 checks aprobados en 0,05 s**; imagen Docker,
+  **1230 casos aprobados en 47,04 s**; host con PostgreSQL Docker,
+  **1237 casos aprobados en 111,68 s**, sin exclusiones, fallos, errores ni
+  skips en la selección completa. La imagen excluye únicamente los siete
+  contratos Compose que requieren Docker en el host. La comparación de XML
+  normaliza solo el nombre renombrado: conserva exactamente los 1208 casos
+  anteriores del host y los 1201 de la imagen, con 29 adiciones en ambos.
+  Los conteos incluyen checks de infraestructura/documentación y no equivalen
+  a 1237 criterios funcionales.
+- **Comprobaciones del plan:** las pruebas ejecutan migración desde vacío y
+  repetición sin pérdida, persistencia, validación, consultas y paginación
+  reales, Unicode, credenciales, logs y rollback. El ejemplo documentado se
+  extrajo del Markdown y se ejecutó contra la API desplegada: creación 201,
+  detalle 200 y consulta conjunta 200, con aserciones correctas. No suma casos
+  pytest. OpenAPI servido y `/docs` 200 revisados; campos, parámetros, límites y
+  errores corresponden al contrato. Se verificaron enlaces locales y anclas
+  a funciones. Imagen con Python 3.14.11, Unicode 16.0.0, UID 10001 y las 31
+  versiones fijadas; host con `pip check` correcto.
+- **Entorno y límites:** Linux x86_64, PostgreSQL 18.7, Docker 29.10.2 y
+  Compose 5.8.1. Solo datos/credenciales sintéticos y recursos temporales
+  propios, limpiados al terminar. Se usó `BUILD_NETWORK=host` por el DNS de
+  construcción ya registrado en T15. El intento inicial de SQLite en sandbox
+  agotó 45 segundos en TestClient; las ejecuciones HTTP/Docker válidas fueron
+  fuera del sandbox con autorización. No se mide rendimiento, compatibilidad
+  con otros sistemas ni se atribuye esta evidencia a una ejecución de CI.
+- **Estado de revisión:** implementación presentada para aprobación. T16 sigue
+  sin marcar y la revisión humana del MR de fase sigue pendiente. La aprobación
+  de GREEN no autoriza cerrar T16, MDA-1 ni su casilla del backlog. Los cambios
+  permanecen sin staging ni commit; no se inicia otra tarea.
+
+Comandos de GREEN ejecutados desde la raíz del repositorio:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python -m pytest tests/test_t16_traceability.py -q --tb=short -p no:cacheprovider -W error --junitxml=/tmp/mda1-t16-green-targeted.xml
+sg docker -c 'BUILD_NETWORK=host PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python /tmp/mda1-t16-green-validate.py'
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda1-t15-py314-venv/bin/python /tmp/mda1-t16-check-results.py
+/tmp/mda1-t15-py314-venv/bin/python -m pip check
+git diff --check
+git status --short
+git diff --cached
+```
+
+El validador temporal reutilizó las fixtures sintéticas de T15 sin modificarlas.
+Ejecutó Compose config, arranque, build, migración, OpenAPI/Docs y el ejemplo
+HTTP; después ejecutó `pytest -m 'not compose'` dentro de la imagen y
+`pytest -o addopts=` en el host con una URL loopback de la base separada.
+El bloque de limpieza eliminó solo su proyecto propio. Los comandos generales
+reproducibles están en [validation.md](validation.md) y README; no dependen de
+conservar los scripts de `/tmp`.
+
+Artefactos temporales: `/tmp/mda1-t16-green/{container,full}.xml`, logs,
+`results.json`, snapshot OpenAPI y manifiesto anterior a la actualización final
+de resultados; `/tmp/mda1-t16-green-targeted.xml`,
+`/tmp/mda1-t16-green-sha256.json`, `/tmp/mda1-t16-green-review.md` y
+`/tmp/mda1-t16-green.diff`. El diff consolidado incluye los archivos nuevos y el
+renombrado verificado; la documentación y las pruebas permanecen en el repositorio
+como cambios de trabajo para revisión. Los últimos cambios son documentales y no
+requieren repetir las pruebas funcionales. Este registro no es el cierre de T16.
+
+## Cierre de T16 · 17/12/2026
+
+- **Aprobación y alcance:** el usuario aprobó explícitamente la implementación
+  presentada después de aprobar RED y autorizar GREEN. Se marca únicamente
+  T16 como completada. Esa aprobación se registra como revisión de la
+  implementación de esta tarea; no se atribuye a un MR de fase publicado ni
+  revisado. MDA-1 y su casilla del backlog permanecen abiertas y no se inicia
+  otra historia.
+- **Integridad previa al cierre:** los 94 archivos del manifiesto GREEN
+  coincidían por SHA-256 al recibir la aprobación. HEAD
+  `627aa08951e8ae24fc385336e247a9e41dca0cb3` e índice permanecían intactos.
+  Todas las pruebas, incluidas las de RED y el archivo de T09 renombrado con
+  autorización, conservan sus bytes y aserciones.
+- **Implementación aprobada:** 29 checks documentales, renombrado íntegro para
+  identificar R19/R20, matriz de R1–R29 con funciones concretas, resumen de
+  evidencias TDD históricas, configuración y ejemplo HTTP sintéticos,
+  instrucciones de validación y título/cuerpo del MR preparados localmente.
+  No cambia código productivo, migraciones, dependencias o infraestructura.
+- **Evidencia RED/GREEN:** RED de T16 dio **2 fallos y 27 aprobadas** por los
+  nombres de archivo de R19/R20; sus aserciones funcionales ya pasaban. GREEN
+  dio **29 checks aprobados**, **1230 casos aprobados en la imagen en 47,04 s**
+  y **1237 en el host en 111,68 s**, sin exclusiones ni skips en la selección
+  completa. Se conservaron los 1208 casos previos del host y los 1201 de la
+  imagen, con 29 adiciones exactas. El ejemplo del Markdown completó creación,
+  detalle y búsqueda contra la API desplegada. Los comandos y límites se
+  conservan en el registro GREEN anterior y en [validation.md](validation.md).
+- **Actualización de cierre:** solo documentación: estado y casilla T16, este
+  registro, estado vigente del README, avance textual del backlog, auditoría
+  y borrador del MR. Se preservan las casillas de las fases, los requisitos y
+  los cierres históricos. Constitución, spec y plan no se editan sin la
+  autorización específica requerida por la skill; sus encabezados conservan
+  el estado anterior a este cierre. El estado vigente por tarea es este archivo.
+- **Verificación final y límites:** enlaces locales y anclas revisados;
+  `git diff --check` correcto. No se repiten pruebas por cambios exclusivamente
+  documentales después de verificar las huellas. La evidencia aprobada sigue
+  limitada a Linux x86_64, versiones fijadas y datos/credenciales sintéticos;
+  no se afirma ejecución de CI, rendimiento u otros sistemas. Los recursos
+  temporales propios se limpiaron en GREEN. Cambios sin staging ni commit,
+  con HEAD e índice conservados.
+- **Archivos nuevos (3):** `tests/test_t16_traceability.py`,
+  `specs/001-tickets/validation.md`, `specs/001-tickets/merge-request.md`.
+- **Archivo renombrado (contenido idéntico):**
+  `tests/test_r13_t09_pagination.py` →
+  `tests/test_r13_r19_r20_t09_pagination.py`.
+- **Archivos modificados (3):** `README.md`, `specs/backlog.md`,
+  `specs/001-tickets/tasks.md`.
+
+Comprobaciones de cierre, con Git exclusivamente de lectura:
+
+```bash
+git branch --show-current
+git rev-parse HEAD
+git diff --cached
+git diff --check
+git status --short
+```
+
+`/tmp/mda1-t16-close-sha256.json`, `/tmp/mda1-t16-close.diff` y
+`/tmp/mda1-t16-close-review.md` registran el manifiesto, el diff completo y la
+revisión documental de cierre. Son artefactos temporales; las pruebas y la
+documentación permanecen en el repositorio. El MR local sigue pendiente de
+publicación y revisión humana de la fase por parte del usuario.
+
+Mensaje de commit propuesto para el usuario:
+`MDA-1 T16: auditar trazabilidad y documentar validación final`.

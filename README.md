@@ -4,7 +4,7 @@ API interna para gestionar tickets de soporte. Su alcance previsto incluye
 creación y consulta de tickets, asignación, respuestas, cierre, escalamiento
 entre tres niveles de soporte y seguimiento de SLA por prioridad.
 
-El proyecto tiene implementadas y aprobadas T01–T15 de MDA-1: el entorno de
+El proyecto tiene implementadas y aprobadas T01–T16 de MDA-1: el entorno de
 pruebas, los esquemas, el modelo y la migración inicial, la autenticación y los
 permisos, la creación protegida y transaccional mediante `POST /tickets`,
 el detalle protegido mediante `GET /tickets/{id}` y el listado protegido mediante
@@ -17,10 +17,15 @@ normalizados al minuto argentino y la búsqueda parcial en título o descripció
 T13 verificó la consulta conjunta, el conteo filtrado y la paginación.
 T14 verificó la confidencialidad de logs sobre HTTP local y SQLite y corrigió
 la emisión de descripciones en las filas SQL registradas en DEBUG.
-T16 y la revisión humana de MDA-1 siguen pendientes; el estado y las
+La revisión humana del MR de MDA-1 sigue pendiente; el estado y las
 evidencias por tarea se registran en [tasks.md](specs/001-tickets/tasks.md).
 T15 quedó completada y aprobada el 16/12/2026: Dockerfile/Compose y dependencias de ejecución
 verificados, con 1208 pruebas aprobadas en el host y 1201 en la imagen.
+GREEN de T16 se verificó el 17/12/2026 con 1237 pruebas aprobadas en el host
+y 1230 en la imagen. La [auditoría](specs/001-tickets/validation.md) y el
+[borrador del MR](specs/001-tickets/merge-request.md) están preparados.
+El usuario aprobó la implementación y se cerró T16 el 17/12/2026;
+la publicación y revisión humana del MR de fase permanecen pendientes.
 
 ## Stack previsto
 
@@ -84,6 +89,8 @@ su estado se consultan en el [backlog](specs/backlog.md).
 - [Especificación de tickets](specs/001-tickets/spec.md): comportamiento y criterios de aceptación.
 - [Plan técnico de tickets](specs/001-tickets/plan.md): diseño y estrategia de validación.
 - [Tareas de tickets](specs/001-tickets/tasks.md): desglose y seguimiento de implementación.
+- [Validación de MDA-1](specs/001-tickets/validation.md): auditoría R1–R29, evidencias TDD, comandos y uso sintético de T16.
+- [Borrador del MR de MDA-1](specs/001-tickets/merge-request.md): alcance y revisión humana pendiente de la fase.
 
 El proyecto utiliza exclusivamente datos sintéticos. Las credenciales se
 proporcionan mediante configuración externa y no se incluyen en el repositorio.
@@ -177,7 +184,8 @@ en ambos sentidos, además del casefold en lotes de todos los escalares admitido
 por `text`. Los contratos desplegados verifican versiones, bases separadas,
 reinicios, revocación/reemplazo, errores seguros y logs con rollback. Los
 proyectos temporales se limpiaron al terminar. El usuario aprobó la implementación
-y se cerró T15 el 16/12/2026. T16 y el cierre de MDA-1 siguen pendientes.
+y se cerró T15 el 16/12/2026. T16 se cerró el 17/12/2026; el cierre de MDA-1
+sigue pendiente de la revisión humana del MR de fase.
 
 La instalación de las versiones fijadas y `pip check` se verificaron en un
 entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y
