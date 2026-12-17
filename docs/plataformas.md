@@ -109,9 +109,9 @@ de aprobar la confianza y recargar el cliente. Esa comprobación sigue fallida.
 
 | Comprobación | Linux/Bash | Windows/PowerShell |
 | --- | --- | --- |
-| Verificador, errores y backlog intacto | Ejecutado localmente y en CI | Ejecutado en CI; la suite global falla en los permisos del hook |
-| UTF-8/BOM, CRLF, cp1252 y rutas con espacios | Ejecutado localmente y en CI | Ejecutado en CI; la suite global falla en los permisos del hook |
-| Adaptadores Cursor/Codex: permitido y bloqueado | Ejecutado como procesos locales y en CI | Ocho subcasos rechazan archivos permitidos del harness; corrección local pendiente de CI |
+| Verificador, errores y backlog intacto | Aprobado localmente y en CI | Aprobado en CI con Python 3.12 y 3.14 |
+| UTF-8/BOM, CRLF, cp1252 y rutas con espacios | Aprobado localmente y en CI | Aprobado en CI con Python 3.12 y 3.14 |
+| Adaptadores Cursor/Codex: permitido y bloqueado | Aprobado como procesos locales y en CI | Aprobado en CI con Python 3.12 y 3.14 |
 | Descubrimiento e invocación de skills en Codex CLI | Tres skills habilitadas, sin errores; invocación en modo inspección comprobada | Pendiente de comprobar en el cliente Windows |
 | Hook automático en Codex CLI | Bloqueo y permiso comprobados mediante `apply_patch` | Pendiente de comprobar en el cliente Windows |
 | Hook en la extensión de Codex en VS Code | No bloqueó tras aprobar confianza y recargar; diagnóstico pendiente | Pendiente |
@@ -119,7 +119,13 @@ de aprobar la confianza y recargar el cliente. Esa comprobación sigue fallida.
 
 `.github/workflows/harness.yml` prepara los mismos tests con Python 3.12/3.14
 en ubuntu-latest y windows-latest. Un test ejecuta los comandos de los hooks con el
-shell nativo del runner: Bash en Linux y PowerShell 7 en Windows. En la
+shell nativo del runner: Bash en Linux y PowerShell 7 en Windows. El commit
+`c7a0b3c` (`Harness: corregir rutas Windows y agregar diagnóstico en CI`)
+aprobó **diagnóstico, tests y lint en las cuatro combinaciones** en la
+[ejecución 50158846281](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/50158846281)
+del 17/12/2026.
+
+Como antecedente, en la
 [ejecución 50152907705](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/50152907705),
 sobre `a51cecf`, Linux aprobó tests y lint con ambas versiones. Windows falló en
 tests con ambas versiones; el lint quedó sin ejecutar. El log aportado registra
@@ -127,15 +133,17 @@ ocho subcasos fallidos, 46 tests aprobados y 31 subtests aprobados.
 Estos resultados no acreditan regresión funcional de MDA-1 ni activación real
 en los clientes Cursor/Codex de Windows.
 
-### Diagnóstico y corrección local de rutas · 17/12/2026
+### Diagnóstico y corrección de rutas · 17/12/2026
 
 - El hook comparaba la raíz Git con la ruta construida desde `cwd` mediante
   `PureWindowsPath`, sin resolver alias del sistema de archivos. Desde Linux se
   reprodujo el patrón del log con una raíz larga y un `cwd` con alias 8.3:
   los cuatro archivos del harness se rechazan para ambos adaptadores, mientras
   el Markdown se permite por su extensión. El log original no muestra las rutas
-  del runner: el alias concreto continúa siendo una hipótesis por confirmar.
-- Se agrega `python -X utf8 scripts/diagnosticar_rutas.py` antes de los tests en
+  del runner: identificar el alias concreto requiere consultar la salida del
+  diagnóstico de Windows. El estado aprobado de CI acredita la corrección de los
+  casos probados, sin confirmar por sí solo cuál era ese alias.
+- Se agregó `python -X utf8 scripts/diagnosticar_rutas.py` antes de los tests en
   CI. Informa raíz Git, `cwd`, sus rutas resueltas, si corresponden al mismo
   directorio y la clasificación del hook. Examina el checkout y un repo temporal
   con espacios y acentos; no modifica el checkout ni imprime variables de entorno.
@@ -147,10 +155,13 @@ en los clientes Cursor/Codex de Windows.
   **50 tests y 76 subtests aprobados**, con Linux y Python 3.12.3; pytest 9.2.0,
   Ruff 0.17.7 y `git diff --check` aprobados. Se conserva el bloqueo de aplicación
   en `main`, incluidos destinos externos y recorridos con `..`.
-- Las pruebas aprobadas y el backlog conservan sus bytes. Estos cambios locales
-  aún no se publicaron: falta ejecutar el diagnóstico y la suite corregida en
-  Windows/Python 3.12 y 3.14. No se afirma que Windows esté resuelto hasta disponer
-  de esa evidencia. Las pruebas de clientes reales siguen siendo independientes.
+- Las pruebas aprobadas y el backlog conservaron sus bytes durante la corrección.
+  Los cambios se publicaron en `c7a0b3c`; la ejecución 50158846281 aprobó el
+  diagnóstico, la suite corregida y el lint en Windows y Linux, con Python 3.12
+  y 3.14. Las pruebas de clientes reales siguen siendo independientes: quedan
+  pendientes Cursor y los clientes Codex de Windows, y continúa abierto el fallo
+  de la extensión Codex en VS Code sobre Linux. Tampoco se acredita regresión
+  funcional de MDA-1 ni se cierra la fase.
 
 ## Comprobación Codex CLI · 17/12/2026
 
@@ -178,8 +189,9 @@ personal y el sandbox; no se omitió la revisión de confianza.
   bloquear, incluso después de aprobar la confianza desde CLI y de recargar el
   cliente. Se repitió la prueba y el archivo sintético volvió a crearse. Falta
   diagnosticar esa diferencia con CLI; el comentario previo al merge sigue
-  abierto para VS Code. Cursor y Windows siguen pendientes; esta comprobación
-  tampoco acredita regresión funcional de MDA-1 ni ejecución de CI.
+  abierto para VS Code. Cursor y los clientes Codex de Windows siguen pendientes.
+  Esta comprobación de cliente tampoco acredita regresión funcional de MDA-1;
+  la evidencia de CI del harness se registra en la matriz anterior.
 
 ## Referencias verificadas
 

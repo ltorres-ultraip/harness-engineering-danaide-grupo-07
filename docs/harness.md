@@ -113,14 +113,17 @@ La ampliación de portabilidad agrega pruebas de UTF-8/BOM, cp1252, CRLF, rutas 
 espacios y acentos, compatibilidad de la entrada anterior y los dos formatos del hook.
 La ejecución local ampliada dio **38 tests y 36 subtests aprobados**, sin omisiones,
 y Ruff pasó para el código compartido y las entradas de compatibilidad.
-La matriz de CI prepara Linux/Bash y Windows/PowerShell con Python 3.12 y 3.14.
-El estado de ejecución, incluido lo que no pudo comprobarse en Windows, se detalla
-en plataformas.md. Los resultados locales se guardan en `/tmp/harness-matriz-local.xml`.
+La matriz de CI cubre Linux/Bash y Windows/PowerShell con Python 3.12 y 3.14.
+Las cuatro combinaciones aprobaron diagnóstico, tests y lint sobre `c7a0b3c`;
+la evidencia vigente y las pruebas pendientes en clientes reales se detallan en
+[plataformas.md](plataformas.md#matriz-de-comprobación-y-límites).
+Los resultados locales de aquella ampliación se guardaron en `/tmp/harness-matriz-local.xml`.
 
 Los reportes de esta sesión quedan en `/tmp/harness-verificador-{red,green}.xml`
 y `/tmp/harness-mda1-t16.xml`; son temporales. Las pruebas reproducibles y este
-resumen se conservan en el repositorio. No se hizo commit, push, publicación ni
-cierre de fase. La revisión de otra integrante sigue pendiente.
+resumen se conservan en el repositorio. Durante aquella sesión de adaptación no
+se hizo commit, push, publicación ni cierre de fase; la publicación posterior de
+la corrección de Windows se registra abajo. La revisión de otra integrante sigue pendiente.
 
 ## Corrección de trazabilidad · 17/12/2026
 
@@ -142,24 +145,34 @@ la revisión del conjunto del harness por otra integrante sigue pendiente.
   gates y MDA-1 quedan fuera de esta tarea. Sin staging, commits, push ni merge;
   rama y HEAD conservados. Las casillas del backlog no se modificaron.
 
-## Corrección local de rutas Windows · 17/12/2026
+## Corrección de rutas Windows y CI aprobado · 17/12/2026
 
 El CI de `a51cecf` aprobó Linux y falló en Windows, con Python 3.12 y 3.14.
 El log de Windows muestra ocho subcasos que rechazan archivos permitidos del
-harness. Se reprodujo el mismo patrón con raíz Git larga y `cwd` con alias 8.3;
-las rutas concretas del runner aún deben confirmarse mediante el diagnóstico.
+harness. Se reprodujo el mismo patrón con raíz Git larga y `cwd` con alias 8.3.
+Identificar el alias concreto del runner requiere consultar la salida del
+diagnóstico de Windows; el resultado aprobado de CI no lo identifica por sí solo.
 
-Se preparan un paso de diagnóstico en CI, el script
+Se agregaron un paso de diagnóstico en CI, el script
 `scripts/diagnosticar_rutas.py` y pruebas nuevas en
 `scripts/tests/test_rutas_canonicas.py`. Después de reproducir RED, el hook
 resuelve las rutas contra el sistema de archivos en Windows antes de compararlas.
 La suite local dio **50 tests y 76 subtests aprobados** en Linux/Python 3.12.3;
 Ruff y `git diff --check` también aprobaron. Las pruebas anteriores y el backlog
-conservan sus bytes. No se hicieron commits, push ni cierre de fase.
+conservaron sus bytes durante la corrección.
 
-Falta publicar los cambios y verificar la matriz en GitHub Actions. El diagnóstico
-permite investigar Windows sin una instalación local; los detalles y límites están
-en [plataformas.md](plataformas.md#diagnóstico-y-corrección-local-de-rutas--17122026).
+La corrección se publicó en el commit `c7a0b3c`
+(`Harness: corregir rutas Windows y agregar diagnóstico en CI`). La
+[ejecución 50158846281](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/50158846281)
+del 17/12/2026 aprobó **diagnóstico, tests y lint** en las cuatro combinaciones:
+Linux y Windows, cada uno con Python 3.12 y 3.14.
+
+Esta evidencia corresponde a las herramientas del harness. Quedan pendientes
+las comprobaciones en Cursor y en los clientes Codex de Windows; la extensión
+Codex en VS Code sobre Linux conserva el fallo documentado. Tampoco se acredita
+regresión funcional de MDA-1. La revisión humana y el cierre de fase siguen
+pendientes; el verificador continúa sin marcar el backlog. Los detalles están
+en [plataformas.md](plataformas.md#diagnóstico-y-corrección-de-rutas--17122026).
 
 ## Texto propuesto para el PR de harness
 
@@ -173,3 +186,9 @@ checks documentales reales de MDA-1. El backlog conservó sus bytes. La regresi�
 de la aplicación requiere su entorno Python 3.14; la ejecución de esta sesión
 informó dependencias ausentes. Revisar especialmente la separación entre resultado
 automático, revisión humana y cierre, y las evidencias y límites anteriores.
+
+El commit `c7a0b3c` aprobó diagnóstico, tests y lint del harness en CI sobre Linux
+y Windows con Python 3.12 y 3.14, según la ejecución 50158846281 enlazada arriba.
+Quedan pendientes las pruebas en los clientes Cursor y Codex de Windows y el
+diagnóstico del fallo de la extensión Codex en VS Code sobre Linux. Se requiere
+la revisión de otra integrante antes de integrar el PR.
