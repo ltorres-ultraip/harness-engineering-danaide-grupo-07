@@ -6,6 +6,9 @@ disable-model-invocation: true
 
 # Siguiente fase
 
+Invocar en Cursor como `/siguiente-fase` y en Codex como `$siguiente-fase`.
+Ejecutar Git en PowerShell (Windows) o Bash (Linux), según `docs/plataformas.md`.
+
 Arranca una fase nueva, del backlog al spec. **No planifica ni escribe código**: termina cuando el
 spec está escrito y el equipo lo revisó.
 
@@ -17,9 +20,8 @@ spec está escrito y el equipo lo revisó.
 1. **Fase.** Leer `specs/backlog.md`. La fase es la primera casilla sin marcar (`- [ ]`). Anotar su
    historia `MDA-n` y su título. Si la fase anterior tiene una rama abierta sin mergear, avisar y
    frenar.
-2. **Historia.** Leer la historia `MDA-n`:
-   - si está conectado el MCP de GitHub, leer el issue cuyo título empieza con `MDA-n`;
-   - si no, leer la sección «Historias cargadas en Jira» del `README.md`.
+2. **Historia.** Leer la historia `MDA-n` en el README del proyecto. La constitución define esa
+   fuente; no sustituirla por Jira o un issue de GitHub sin un nuevo acuerdo del equipo.
 3. **Rama.** Desde la rama base del grupo (normalmente `main`, actualizada con `git pull`):
    `git switch -c MDA-n-<slug>` (slug corto en minúsculas, con guiones). Si no está claro cuál es la
    rama base, preguntar.
@@ -34,7 +36,7 @@ spec está escrito y el equipo lo revisó.
    ```markdown
    # MDA-n — <título>
 
-   Historia: <link al issue o al README>.
+   Historia: <link al README>.
 
    ## Contexto
    ## Historias
@@ -47,12 +49,12 @@ spec está escrito y el equipo lo revisó.
    Un solo «shall» por criterio. Ids `R1`, `R2`, ... correlativos. Si un criterio no se puede testear,
    reescribirlo o pasarlo a «Preguntas abiertas».
 7. **Backlog.** En la línea de la fase en `specs/backlog.md`, sumar `→ [spec](NNN-<slug>/spec.md)`.
-   No marcar la casilla: eso lo hace `cerrar-fase`.
-8. **Cierre.** Mostrar el spec y la lista de preguntas abiertas. Commit
-   `MDA-n: spec de <título>` y **frenar**. El plan arranca cuando una persona del equipo aprueba el
-   spec.
+   No marcar la casilla: el cierre de fase requiere pruebas y revisión humana.
+8. **Entrega.** Mostrar el spec y la lista de preguntas abiertas. Proponer el commit
+   `MDA-n: spec de <título>`; respetar la autorización vigente para commit, push y publicación.
+   El plan arranca cuando una persona del equipo aprueba el spec.
 
 ## Tamaño
 
-Si el spec pasa de unos 12 criterios, proponer partir la fase en dos y anotar la segunda en el
-backlog, debajo de la actual.
+Si el spec pasa de unos 12 criterios, proponer partir la fase en dos. Cambiar el alcance o el
+orden del backlog solo con acuerdo del equipo; no dividir retrospectivamente una fase implementada.

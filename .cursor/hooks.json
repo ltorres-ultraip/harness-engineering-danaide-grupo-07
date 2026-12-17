@@ -3,8 +3,8 @@
   "hooks": {
     "preToolUse": [
       {
-        "command": "python .cursor/hooks/spec_primero.py",
-        "matcher": "Write",
+        "command": "python -X utf8 scripts/hooks/spec_primero.py --agente cursor",
+        "matcher": "Write|Delete",
         "timeout": 10
       }
     ]
