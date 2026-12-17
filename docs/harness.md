@@ -168,11 +168,33 @@ del 17/12/2026 aprobó **diagnóstico, tests y lint** en las cuatro combinacione
 Linux y Windows, cada uno con Python 3.12 y 3.14.
 
 Esta evidencia corresponde a las herramientas del harness. Quedan pendientes
-las comprobaciones en Cursor y en los clientes Codex de Windows; la extensión
-Codex en VS Code sobre Linux conserva el fallo documentado. Tampoco se acredita
+las comprobaciones en Cursor y en los clientes Codex de Windows. El hook de la
+extensión Codex en VS Code sobre Linux aprobó después los casos bloqueado y
+permitido, como se registra a continuación. Tampoco se acredita
 regresión funcional de MDA-1. La revisión humana y el cierre de fase siguen
 pendientes; el verificador continúa sin marcar el backlog. Los detalles están
 en [plataformas.md](plataformas.md#diagnóstico-y-corrección-de-rutas--17122026).
+
+## Hook en la extensión Codex de VS Code · 17/12/2026
+
+La edición que debía bloquearse se creó durante una prueba inicial en la rama
+`harness`. El diagnóstico encontró el proyecto confiable y el hook habilitado,
+pero con su confianza pendiente (`untrusted`). El usuario revisó y aprobó la
+definición actual mediante `/hooks`; después recargó VS Code y repitió las pruebas
+en una conversación nueva de la extensión sobre Linux.
+
+La creación de `app/prueba_hook_extension_2.py` se bloqueó con el motivo esperado
+y el archivo no existía en disco. La creación de `docs/prueba_hook_extension.md`
+se permitió y se comprobó su contenido. Se retiraron los dos archivos sintéticos
+creados durante el diagnóstico y la prueba permitida. No fue necesario cambiar
+el matcher, el script ni la configuración de hooks. El backlog y las pruebas
+aprobadas permanecieron intactos; no se hicieron commits, push ni cierre de fase.
+
+Esta prueba acredita el bloqueo y el permiso del hook en la extensión instalada
+sobre Linux. Quedan pendientes las skills dentro de esa extensión, los clientes
+Windows, Cursor y la regresión funcional de MDA-1. Los detalles, versiones y
+límites están en
+[plataformas.md](plataformas.md#comprobación-de-la-extensión-codex-en-vs-code--17122026).
 
 ## Texto propuesto para el PR de harness
 
@@ -189,6 +211,7 @@ automático, revisión humana y cierre, y las evidencias y límites anteriores.
 
 El commit `c7a0b3c` aprobó diagnóstico, tests y lint del harness en CI sobre Linux
 y Windows con Python 3.12 y 3.14, según la ejecución 50158846281 enlazada arriba.
-Quedan pendientes las pruebas en los clientes Cursor y Codex de Windows y el
-diagnóstico del fallo de la extensión Codex en VS Code sobre Linux. Se requiere
-la revisión de otra integrante antes de integrar el PR.
+El hook de la extensión Codex en VS Code sobre Linux también comprobó bloqueo y
+permiso tras aprobar la confianza de la definición actual. Quedan pendientes
+las skills dentro de esa extensión y las pruebas en los clientes Cursor y Codex
+de Windows. Se requiere la revisión de otra integrante antes de integrar el PR.

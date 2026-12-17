@@ -100,10 +100,16 @@ En Codex los hooks de proyecto requieren confianza en el proyecto y revisión de
 definición del hook. Consultar `/hooks` en versiones que lo admiten. No saltar esa
 revisión ni desactivar el sandbox para habilitarlos. Después de cargar las skills,
 comprobar que aparecen en `/skills` (Codex) y en el selector `/` de Cursor.
+La confianza del proyecto y la del hook son estados distintos: en `/hooks`,
+comprobar que el hook actual esté activo y no pendiente de revisión. Si la terminal
+no encuentra `codex`, puede usarse el ejecutable incluido en la extensión, sin
+cambiar el PATH. La CLI debe usar el mismo `CODEX_HOME` que la extensión.
+Después de aprobar el hook, recargar la ventana de VS Code y abrir una conversación
+nueva para comprobar el bloqueo y el permiso con archivos sintéticos.
 La comprobación de Codex CLI del 17/12/2026, detallada abajo, acredita descubrimiento,
 invocación acotada de skills y ejecución automática del hook después de su aprobación.
-La extensión de Codex en VS Code no bloqueó la edición sintética, incluso después
-de aprobar la confianza y recargar el cliente. Esa comprobación sigue fallida.
+La prueba posterior en la extensión de VS Code sobre Linux también comprobó
+bloqueo y permiso tras aprobar la confianza del hook actual; se detalla abajo.
 
 ## Matriz de comprobación y límites
 
@@ -114,7 +120,7 @@ de aprobar la confianza y recargar el cliente. Esa comprobación sigue fallida.
 | Adaptadores Cursor/Codex: permitido y bloqueado | Aprobado como procesos locales y en CI | Aprobado en CI con Python 3.12 y 3.14 |
 | Descubrimiento e invocación de skills en Codex CLI | Tres skills habilitadas, sin errores; invocación en modo inspección comprobada | Pendiente de comprobar en el cliente Windows |
 | Hook automático en Codex CLI | Bloqueo y permiso comprobados mediante `apply_patch` | Pendiente de comprobar en el cliente Windows |
-| Hook en la extensión de Codex en VS Code | No bloqueó tras aprobar confianza y recargar; diagnóstico pendiente | Pendiente |
+| Hook en la extensión de Codex en VS Code | Bloqueo y permiso comprobados tras aprobar la confianza del hook actual | Pendiente |
 | Descubrimiento en Cursor y activación real del hook | Pendiente en cliente Cursor | Pendiente en cliente Cursor |
 
 `.github/workflows/harness.yml` prepara los mismos tests con Python 3.12/3.14
@@ -159,8 +165,9 @@ en los clientes Cursor/Codex de Windows.
   Los cambios se publicaron en `c7a0b3c`; la ejecución 50158846281 aprobó el
   diagnóstico, la suite corregida y el lint en Windows y Linux, con Python 3.12
   y 3.14. Las pruebas de clientes reales siguen siendo independientes: quedan
-  pendientes Cursor y los clientes Codex de Windows, y continúa abierto el fallo
-  de la extensión Codex en VS Code sobre Linux. Tampoco se acredita regresión
+  pendientes Cursor y los clientes Codex de Windows. El bloqueo y el permiso en
+  la extensión de VS Code sobre Linux se comprobaron después, como se registra
+  abajo. Tampoco se acredita regresión
   funcional de MDA-1 ni se cierra la fase.
 
 ## Comprobación Codex CLI · 17/12/2026
@@ -185,13 +192,46 @@ personal y el sandbox; no se omitió la revisión de confianza.
   `scripts/hooks/spec_primero.py --agente codex` antes de la edición.
 - **Regresión de adaptadores:** 11 tests y 29 subtests aprobados en
   `scripts/tests/test_hooks.py` y `scripts/tests/test_entrypoints.py`.
-- **Límite:** la extensión de Codex en VS Code permitió la edición que debía
-  bloquear, incluso después de aprobar la confianza desde CLI y de recargar el
-  cliente. Se repitió la prueba y el archivo sintético volvió a crearse. Falta
-  diagnosticar esa diferencia con CLI; el comentario previo al merge sigue
-  abierto para VS Code. Cursor y los clientes Codex de Windows siguen pendientes.
-  Esta comprobación de cliente tampoco acredita regresión funcional de MDA-1;
-  la evidencia de CI del harness se registra en la matriz anterior.
+- **Límite de aquella sesión:** las pruebas iniciales en la extensión de VS Code
+  permitieron la edición que debía bloquear. El diagnóstico posterior encontró
+  el hook actual pendiente de confianza; su aprobación y la repetición de las
+  pruebas se registran a continuación. Cursor y los clientes Codex de Windows
+  siguen pendientes. Esta comprobación de cliente tampoco acredita regresión
+  funcional de MDA-1; la evidencia de CI del harness se registra en la matriz anterior.
+
+## Comprobación de la extensión Codex en VS Code · 17/12/2026
+
+Cliente instalado: extensión `openai.chatgpt` versión `26.1007.21434` en VS Code
+Remote sobre Linux, con Codex `0.162.0-alpha.17.2`. Las pruebas se realizaron en
+conversaciones de la extensión, desde la rama `harness` del repo.
+
+- **Diagnóstico:** una llamada creó `app/prueba_hook_extension.py` cuando debía
+  bloquearse. La consulta local `hooks/list` encontró la definición habilitada,
+  sin errores y con `trustStatus: untrusted`. El proyecto ya era confiable y la
+  extensión usaba el mismo `CODEX_HOME` que la consulta. En `/hooks`, el usuario
+  confirmó un hook instalado, cero activos y uno pendiente de revisión.
+- **Activación:** el usuario revisó y aprobó el hook en `/hooks` desde la CLI
+  incluida en la extensión. La pantalla pasó a un hook activo. Después recargó
+  VS Code y abrió una conversación nueva. No se modificaron el matcher,
+  `.codex/hooks.json`, el script ni los permisos del sandbox.
+- **Bloqueo:** el usuario informó que la llamada para crear
+  `app/prueba_hook_extension_2.py` se bloqueó porque la rama `harness` no identifica
+  una fase `MDA-n`; no se intentaron alternativas. Se comprobó en disco que el
+  archivo no existía.
+- **Permiso:** una llamada a `apply_patch` creó `docs/prueba_hook_extension.md`
+  con contenido sintético. El usuario informó finalización sin errores y se
+  comprobó el contenido en disco. El resultado `{}` por sí solo no demuestra que
+  el hook se ejecutó; el caso bloqueado aporta esa evidencia de intervención.
+- **Conclusión y limpieza:** la aprobación de confianza resolvió el bloqueo
+  ausente en esta prueba. La envoltura `exec` observada en el registro inicial no
+  quedó demostrada como causa y no requirió cambiar el matcher. Se retiraron
+  únicamente los dos archivos sintéticos creados; el backlog y las pruebas
+  aprobadas permanecieron intactos. No se hicieron commits, push ni cierre de fase
+  durante esta comprobación.
+- **Alcance:** se acredita el comportamiento probado del hook en esta extensión
+  sobre Linux. No se acredita invocación de las tres skills desde la extensión,
+  clientes Windows, Cursor ni regresión funcional de MDA-1. Esas comprobaciones
+  y la revisión humana del PR siguen pendientes.
 
 ## Referencias verificadas
 
