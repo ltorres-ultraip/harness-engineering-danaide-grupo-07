@@ -55,6 +55,21 @@ class CierreTest(unittest.TestCase):
         self.spec.write_text('# MDA-2\n- **R1.** Uno\n- **R1.** Otro\n', encoding='utf-8')
         self.verificar('def test_r1_ok(): assert True\n', False)
 
+    def test_criterio_duplicado_con_ceros_iniciales(self):
+        for primero, segundo in [('R1', 'R01'), ('R01', 'R001'), ('R01', 'R1')]:
+            with self.subTest(primero=primero, segundo=segundo):
+                self.spec.write_text(
+                    f'# MDA-2\n- **{primero}.** Uno\n- **{segundo}.** Otro\n',
+                    encoding='utf-8',
+                )
+                salida = self.verificar('def test_r1_ok(): assert True\n', False)
+                self.assertIn('identificadores repetidos', salida)
+
+    def test_criterios_distintos_con_ceros_iniciales(self):
+        self.spec.write_text('# MDA-2\n- **R01.** Uno\n- **R02.** Dos\n', encoding='utf-8')
+        self.verificar('def test_r1_r2_ok(): assert True\n', True)
+        self.assertIn('R1, R2', self.salida)
+
     def test_formatos_de_criterio(self):
         aprobados = 'def test_r1_ok(): assert True\ndef test_r2_ok(): assert True\n'
         formatos = [

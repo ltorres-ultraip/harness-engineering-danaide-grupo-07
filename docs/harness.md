@@ -48,11 +48,15 @@ primer componente que no sea un ID, tanto en el análisis AST de funciones como 
 iniciales, por lo que `test_R01_R02_...` identifica R1 y R2.
 `test_r1_rechaza_texto_r2_en_payload` identifica únicamente R1: los IDs dentro de la
 descripción y los valores parametrizados entre corchetes no agregan cobertura.
+En el spec también se normalizan los IDs antes de comprobar duplicados: `R1` y
+`R01` representan el mismo ID y no pueden definir dos criterios.
 El código de salida es
 0 si la verificación del perfil es satisfactoria y 1 si falla; argumentos inválidos
 devuelven 2. La lectura humana de las aserciones sigue siendo necesaria.
 Los IDs se buscan en `tests/`: antes de agregar otra fase con R1, R2, etc., hay que
-acordar su separación. El gate de CI se adapta en el bloque de `gates`.
+acordar su separación. Las comprobaciones de CI del harness se configuran en
+[harness.yml](../.github/workflows/harness.yml); los gates de la aplicación siguen
+pendientes de integración.
 
 ## Poda e instrucciones
 
@@ -101,7 +105,7 @@ eventos sintéticos; su activación real en cada cliente se registra aparte en p
   ausente en el entorno disponible. El verificador devolvió 1, informó el bloqueo
   y conservó el backlog. No se afirma regresión SQLite/PostgreSQL/Compose aprobada
   en esta sesión; corresponde ejecutarla con el entorno Python 3.14 de MDA-1.
-- Ruff con las reglas de `gates` pasó en el código del verificador y sus tests.
+- Ruff con `--select E,F,W --ignore E501` pasó en el código del verificador y sus tests.
 - El validador genérico de skills de Codex rechaza `disable-model-invocation`, campo
   que ya existía en ambas skills de `.cursor/`. Se conserva la configuración de
   invocación original de Cursor y se agrega la política nativa de Codex. La comprobación

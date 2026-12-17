@@ -89,10 +89,10 @@ def main():
             specs.append(path)
     if len(specs) != 1:
         return fail(f'se esperaba un spec de {key}; encontrados: {len(specs)}')
-    numbers = CRITERIO.findall(specs[0].read_text(encoding='utf-8-sig'))
+    numbers = [int(n) for n in CRITERIO.findall(specs[0].read_text(encoding='utf-8-sig'))]
     if not numbers or len(numbers) != len(set(numbers)):
         return fail('no hay criterios R<n> válidos o hay identificadores repetidos')
-    expected = {int(n) for n in numbers}
+    expected = set(numbers)
     carpeta = root / CARPETA_TESTS
     if not carpeta.is_dir():
         return fail(f'falta la carpeta {CARPETA_TESTS}; criterios sin test: {lista(expected)}')
