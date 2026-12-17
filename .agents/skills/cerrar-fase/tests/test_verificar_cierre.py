@@ -78,6 +78,52 @@ class CierreTest(unittest.TestCase):
         self.assertIn('con test por nombre: R1', salida)
         self.assertIn('sin test: R2', salida)
 
+    def test_nombre_compuesto_acredita_todos_sus_criterios(self):
+        for prefijo in ('r1_r2', 'r01_r02', 'R01_R02'):
+            with self.subTest(prefijo=prefijo):
+                self.backlog.write_text('- [ ] [MDA-2](x) Ensayo\n', encoding='utf-8')
+                self.verificar(f'def test_{prefijo}_compartido(): assert True\n', True)
+
+    def test_nombre_compuesto_parametrizado(self):
+        self.verificar(
+            'import pytest\n'
+            '@pytest.mark.parametrize("valor", [1, 2])\n'
+            'def test_r1_r2_compartido(valor): assert valor > 0\n', True)
+
+    def test_id_en_parametro_no_acredita_otro_criterio(self):
+        self.spec.write_text('# MDA-2\n- **R1.** Uno\n- **R2.** Dos\n- **R3.** Tres\n',
+                             encoding='utf-8')
+        salida = self.verificar(
+            'import pytest\n'
+            '@pytest.mark.parametrize("valor", [1], ids=["caso_r3"])\n'
+            'def test_r1_r2_compartido(valor): assert valor > 0\n', False)
+        self.assertIn('sin test aprobado: R3', salida)
+
+    def test_nombre_compuesto_no_oculta_un_criterio_faltante(self):
+        self.spec.write_text('# MDA-2\n- **R1.** Uno\n- **R2.** Dos\n- **R3.** Tres\n',
+                             encoding='utf-8')
+        salida = self.verificar('def test_r1_r2_compartido(): assert True\n', False)
+        self.assertIn('sin test aprobado: R3', salida)
+
+    def test_id_en_descripcion_no_acredita_otro_criterio(self):
+        salida = self.verificar('def test_r1_rechaza_texto_r2_en_payload(): assert True\n', False)
+        self.assertIn('sin test aprobado: R2', salida)
+
+    def test_nombre_compuesto_fallido_no_cierra(self):
+        self.verificar('def test_r1_r2_compartido(): assert False\n', False)
+
+    def test_nombre_compuesto_omitido_no_cierra(self):
+        salida = self.verificar(
+            'import pytest\n@pytest.mark.skip(reason="caso sintético")\n'
+            'def test_r1_r2_compartido(): pass\n', False)
+        self.assertIn('sin test aprobado: R1, R2', salida)
+
+    def test_error_de_coleccion_lista_todos_los_ids_compuestos(self):
+        salida = self.verificar(
+            'import modulo_que_no_existe\ndef test_r1_r2_compartido(): assert True\n', False)
+        self.assertIn('con test por nombre: R1, R2', salida)
+        self.assertIn('sin test: ninguno', salida)
+
     def test_check_explicito_tampoco_marca_el_backlog(self):
         self.verificar('def test_r1_r2_ok(): assert True\n', True, '--check')
 

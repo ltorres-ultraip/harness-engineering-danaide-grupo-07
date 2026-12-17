@@ -42,8 +42,13 @@ sintética separada según el README de MDA-1; ninguna prueba omitida permite ac
 Los tests pueden crear sus recursos temporales; el verificador no escribe el backlog.
 
 La salida distingue criterios encontrados por nombre de criterios con prueba aprobada.
-Los IDs de `test_r13_r19_r20_...` se reconocen tanto en funciones como en JUnit; los
-valores parametrizados entre corchetes no agregan cobertura. El código de salida es
+Solo se reconocen los IDs consecutivos inmediatamente después de `test_`, hasta el
+primer componente que no sea un ID, tanto en el análisis AST de funciones como en JUnit.
+`test_r13_r19_r20_...` identifica R13, R19 y R20; se admiten mayúsculas y ceros
+iniciales, por lo que `test_R01_R02_...` identifica R1 y R2.
+`test_r1_rechaza_texto_r2_en_payload` identifica únicamente R1: los IDs dentro de la
+descripción y los valores parametrizados entre corchetes no agregan cobertura.
+El código de salida es
 0 si la verificación del perfil es satisfactoria y 1 si falla; argumentos inválidos
 devuelven 2. La lectura humana de las aserciones sigue siendo necesaria.
 Los IDs se buscan en `tests/`: antes de agregar otra fase con R1, R2, etc., hay que
@@ -116,6 +121,26 @@ Los reportes de esta sesión quedan en `/tmp/harness-verificador-{red,green}.xml
 y `/tmp/harness-mda1-t16.xml`; son temporales. Las pruebas reproducibles y este
 resumen se conservan en el repositorio. No se hizo commit, push, publicación ni
 cierre de fase. La revisión de otra integrante sigue pendiente.
+
+## Corrección de trazabilidad · 17/12/2026
+
+Tarea de trazabilidad revisada y aprobada por el usuario, con revisión explícita
+entre RED, GREEN y cierre. Esta aprobación corresponde a esta corrección;
+la revisión del conjunto del harness por otra integrante sigue pendiente.
+
+- Base: `harness` en `8c4e2c9`. Se conservaron los ocho tests recuperados y todos
+  los tests preexistentes, sin editar sus contenidos durante la corrección.
+- RED reproducido: un fallo, 45 tests y 39 subtests aprobados. El parser acreditaba
+  R2 por la descripción de `test_r1_rechaza_texto_r2_en_payload`.
+- GREEN: `ids_del_test()` reconoce solo los IDs consecutivos después de `test_`;
+  ese ejemplo acredita únicamente R1. Se conservan mayúsculas, ceros iniciales,
+  nombres compuestos y parametrización, junto con el análisis AST y los perfiles.
+- Suite del harness documentada en Uso: **46 tests y 39 subtests aprobados**
+  en Linux, con Python 3.14.10 y pytest 9.2.0. Ruff 0.17.7 y `git diff --check`
+  aprobados. Se comprobó por hash que los tests y el backlog conservaron sus bytes.
+- Alcance cerrado: trazabilidad del verificador. Windows, documentación MCP,
+  gates y MDA-1 quedan fuera de esta tarea. Sin staging, commits, push ni merge;
+  rama y HEAD conservados. Las casillas del backlog no se modificaron.
 
 ## Texto propuesto para el PR de harness
 

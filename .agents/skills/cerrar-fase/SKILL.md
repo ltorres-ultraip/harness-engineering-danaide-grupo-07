@@ -40,8 +40,11 @@ El comando y la carpeta de pruebas se definen en `COMANDO_TESTS` y `CARPETA_TEST
    aunque pidan anotar los faltantes en el PR. Una excepción necesita cambiar primero el proceso con
    el equipo; una respuesta ambigua no autoriza a cerrar.
 4. **Resultado y revisión.** Informar perfil, resultado y criterios con test aprobado. Una función
-   `test_r13_r19_r20_...` identifica los tres criterios, también en JUnit; los valores entre
-   corchetes de parametrización no agregan criterios. La correspondencia por nombre no prueba
+   `test_r13_r19_r20_...` identifica los tres criterios, también en JUnit. Solo cuentan los IDs
+   consecutivos inmediatamente después de `test_`, hasta el primer componente que no sea un ID.
+   Se admiten mayúsculas y ceros iniciales: `test_R01_R02_...` identifica R1 y R2.
+   `test_r1_rechaza_texto_r2_en_payload` identifica únicamente R1; la descripción y los valores
+   entre corchetes de parametrización no agregan criterios. La correspondencia por nombre no prueba
    cobertura funcional: una persona debe comparar las aserciones con el spec. Hoy el script busca
    en `tests/`; al incorporar más fases, acordar su separación para no mezclar IDs R<n> repetidos.
    La revisión humana y el marcado del backlog son pasos posteriores según la constitución.

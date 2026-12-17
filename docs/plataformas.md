@@ -100,8 +100,10 @@ En Codex los hooks de proyecto requieren confianza en el proyecto y revisión de
 definición del hook. Consultar `/hooks` en versiones que lo admiten. No saltar esa
 revisión ni desactivar el sandbox para habilitarlos. Después de cargar las skills,
 comprobar que aparecen en `/skills` (Codex) y en el selector `/` de Cursor.
-En la configuración temporal aislada usada aquí, `hooks/list` devolvió una lista
-vacía: esa consulta no acredita que el hook de proyecto esté cargado o activo.
+La comprobación de Codex CLI del 17/12/2026, detallada abajo, acredita descubrimiento,
+invocación acotada de skills y ejecución automática del hook después de su aprobación.
+La extensión de Codex en VS Code no bloqueó la edición sintética, incluso después
+de aprobar la confianza y recargar el cliente. Esa comprobación sigue fallida.
 
 ## Matriz de comprobación y límites
 
@@ -110,7 +112,9 @@ vacía: esa consulta no acredita que el hook de proyecto esté cargado o activo.
 | Verificador, errores y backlog intacto | Ejecutado localmente | Preparado en CI; ejecución pendiente |
 | UTF-8/BOM, CRLF, cp1252 y rutas con espacios | Ejecutado localmente | Preparado en CI; ejecución pendiente |
 | Adaptadores Cursor/Codex: permitido y bloqueado | Ejecutado como procesos locales | Preparado en CI; ejecución pendiente |
-| Descubrimiento en Codex | `skills/list` local: tres skills sin errores | Pendiente de comprobar en el cliente Windows |
+| Descubrimiento e invocación de skills en Codex CLI | Tres skills habilitadas, sin errores; invocación en modo inspección comprobada | Pendiente de comprobar en el cliente Windows |
+| Hook automático en Codex CLI | Bloqueo y permiso comprobados mediante `apply_patch` | Pendiente de comprobar en el cliente Windows |
+| Hook en la extensión de Codex en VS Code | No bloqueó tras aprobar confianza y recargar; diagnóstico pendiente | Pendiente |
 | Descubrimiento en Cursor y activación real del hook | Pendiente en cliente Cursor | Pendiente en cliente Cursor |
 
 `.github/workflows/harness.yml` prepara los mismos tests con Python 3.12/3.14
@@ -118,6 +122,35 @@ en ubuntu-latest y windows-latest. Un test ejecuta los comandos de los hooks con
 shell nativo del runner: Bash en Linux y PowerShell 7 en Windows. El workflow todavía
 no se ejecutó en GitHub: no se hizo commit ni push. Tampoco se acredita aquí regresión
 funcional de MDA-1 en Windows ni detección automática en las cuatro combinaciones.
+
+## Comprobación Codex CLI · 17/12/2026
+
+Cliente: Codex CLI `0.162.0-alpha.17.2` en Linux, ejecutado con `--no-daemon`
+en sesiones efímeras sobre el worktree de harness. La confianza del hook fue
+revisada y aprobada por el usuario. Las pruebas conservaron la configuración
+personal y el sandbox; no se omitió la revisión de confianza.
+
+- **Skills:** `skills/list` registró `cerrar-fase`, `siguiente-fase` y
+  `revisar-cambios` habilitadas y sin errores. Una sesión real las invocó de forma
+  explícita y leyó sus tres `SKILL.md`: verificó backlog informativo, README como
+  fuente de historias y revisión sin ediciones ni exigencia de historia MDA para
+  el harness. Fue una prueba acotada de carga e instrucciones; no se ejecutaron
+  los procedimientos completos de apertura o cierre de fase.
+- **Bloqueo:** una llamada real a `apply_patch`, desde la rama `harness`, intentó
+  crear un archivo Python sintético fuera del repo. El cliente registró
+  `Command blocked by PreToolUse hook` y el motivo de `spec_primero` sobre la rama
+  sin identificador MDA. El archivo no se creó.
+- **Permiso:** otra sesión creó un Markdown sintético fuera del repo mediante
+  `apply_patch`. Una traza de procesos confirmó que el cliente ejecutó
+  `scripts/hooks/spec_primero.py --agente codex` antes de la edición.
+- **Regresión de adaptadores:** 11 tests y 29 subtests aprobados en
+  `scripts/tests/test_hooks.py` y `scripts/tests/test_entrypoints.py`.
+- **Límite:** la extensión de Codex en VS Code permitió la edición que debía
+  bloquear, incluso después de aprobar la confianza desde CLI y de recargar el
+  cliente. Se repitió la prueba y el archivo sintético volvió a crearse. Falta
+  diagnosticar esa diferencia con CLI; el comentario previo al merge sigue
+  abierto para VS Code. Cursor y Windows siguen pendientes; esta comprobación
+  tampoco acredita regresión funcional de MDA-1 ni ejecución de CI.
 
 ## Referencias verificadas
 

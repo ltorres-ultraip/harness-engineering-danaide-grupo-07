@@ -2,7 +2,8 @@
 
 Uso: python .agents/skills/cerrar-fase/verificar_cierre.py [--check] [--perfil completo|sqlite]
 El perfil completo es el predeterminado. SQLite informa una verificación parcial.
-Los IDs se vinculan por nombres como test_r1_r2_...; esto no prueba cobertura funcional.
+Solo los IDs consecutivos tras test_ vinculan criterios, como test_r1_r2_...;
+se ignoran mayúsculas y ceros iniciales. Esto no prueba cobertura funcional.
 
 Ajustar COMANDO_TESTS si se ejecuta pytest dentro de un contenedor. La revisión humana
 y el cierre de fase son pasos posteriores, fuera de este script.
@@ -27,15 +28,21 @@ REPORTE_EN_CONTENEDOR = None  # ruta del reporte vista desde el comando, si no c
 # Un criterio es una línea que empieza con R<n> seguido de punto, dos puntos, guion o negrita:
 # «- **R1.** …», «- R1. …», «**R1. Creación:** …», «- **R1 — H4:** …», «R1. …».
 CRITERIO = re.compile(r'^\s*(?:[-*]\s+)?(?:\*\*)?R(\d+)(?:\*\*|\s*[.:)–—-])', re.M | re.I)
-ID_EN_NOMBRE = re.compile(r'(?:^|_)r(\d+)(?=_|$)', re.I)
+ID_EN_NOMBRE = re.compile(r'r(\d+)', re.I)
 
 
 def ids_del_test(nombre):
-    """Solo la función: un valor parametrizado como [r25] no acredita R25."""
+    """Solo los IDs consecutivos tras test_; descripción y parámetros no acreditan."""
     funcion = nombre.split('[', 1)[0]
     if not funcion.startswith('test_'):
         return set()
-    return {int(n) for n in ID_EN_NOMBRE.findall(funcion)}
+    ids = set()
+    for parte in funcion[5:].split('_'):
+        match = ID_EN_NOMBRE.fullmatch(parte)
+        if match is None:
+            break
+        ids.add(int(match.group(1)))
+    return ids
 
 
 def fail(message):

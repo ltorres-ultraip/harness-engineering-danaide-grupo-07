@@ -1,8 +1,11 @@
-# Las historias por MCP (GitHub Issues hace de Jira)
+# Consulta de GitHub Issues por MCP
 
-En el repo de la cursada, las historias `MDA-1` a `MDA-7` están cargadas como issues. Con el MCP de
-GitHub, el agente las lee de ahí en lugar de una copia en el README. En el trabajo real el mismo
-patrón apunta a Jira (MCP de Atlassian) o a Figma (MCP de Figma).
+Las historias del proyecto se consultan en el [README](../README.md), de acuerdo con
+[constitution.md](../constitution.md) y la skill
+[siguiente-fase](../.agents/skills/siguiente-fase/SKILL.md).
+
+GitHub Issues puede consultarse mediante MCP como referencia complementaria. Su contenido
+no reemplaza al README ni cambia por sí solo los requisitos acordados por el equipo.
 
 ## Qué se expone y qué no
 

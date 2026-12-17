@@ -42,7 +42,7 @@ con PostgreSQL de pruebas y Docker preparados. Lint del harness: `docs/plataform
 - **Recordá siempre:** lo que el repo no define se pregunta; no se inventa.
 - Una rama por fase: `MDA-n-<slug>`, desde `main`.
 - Un commit por tarea: `MDA-n T<k>: <qué>`.
-- Cada criterio tiene una prueba; se admiten varios IDs: `test_r13_r19_r20_...`.
+- Cada criterio tiene una prueba; solo cuentan IDs consecutivos tras `test_`: `test_r13_r19_r20_...`.
 - PR al `main` del fork (`origin`). `/cerrar-fase` lo prepara y una persona lo mergea.
 - Correr el revisor antes del PR; el resultado automático no sustituye la revisión humana.
 - Cursor: `/cerrar-fase`, `/siguiente-fase`, `/revisar-cambios`; Codex: los mismos nombres con `$`.
