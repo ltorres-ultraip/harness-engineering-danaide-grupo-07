@@ -1,6 +1,6 @@
 ---
 name: siguiente-fase
-description: Arranca la próxima fase del backlog. Toma la primera casilla sin marcar de specs/backlog.md, crea la rama de la fase, entrevista al equipo y escribe specs/NNN-<slug>/spec.md con criterios EARS. Usar cuando el equipo pide "¿qué sigue?", "arrancá la próxima fase" o "spec de la fase siguiente".
+description: Prepara o retoma el spec de la primera fase pendiente de specs/backlog.md, con entrevista al equipo y criterios EARS. Usar cuando el equipo pide "¿qué sigue?", "arrancá la próxima fase" o "spec de la fase siguiente".
 disable-model-invocation: true
 ---
 
@@ -9,8 +9,8 @@ disable-model-invocation: true
 Invocar en Cursor como `/siguiente-fase` y en Codex como `$siguiente-fase`.
 Ejecutar Git en PowerShell (Windows) o Bash (Linux), según `docs/plataformas.md`.
 
-Arranca una fase nueva, del backlog al spec. **No planifica ni escribe código**: termina cuando el
-spec está escrito y el equipo lo revisó.
+Prepara o retoma el spec de la primera fase pendiente. **No planifica ni escribe código**:
+termina cuando el spec está escrito y el equipo lo revisó.
 
 > Ajustar al repo del grupo: si sus rutas o nombres difieren (otra carpeta de specs, otro formato de
 > rama), cambiar este archivo, no el pedido al agente.
@@ -22,16 +22,25 @@ spec está escrito y el equipo lo revisó.
    frenar.
 2. **Historia.** Leer la historia `MDA-n` en el README del proyecto. La constitución define esa
    fuente; no sustituirla por Jira o un issue de GitHub sin un nuevo acuerdo del equipo.
-3. **Rama.** Desde la rama base del grupo (normalmente `main`, actualizada con `git pull`):
+3. **Spec existente.** Antes de crear la rama o asignar un número, buscar el ID completo `MDA-n`
+   en las primeras cinco líneas de cada `specs/*/spec.md`, sin distinguir mayúsculas, como hace
+   el verificador de cierre. Las menciones en el cuerpo no identifican la fase.
+
+   - Si hay uno, leerlo y conservar su ruta, numeración y acuerdos; retomar su revisión sin
+     generar otro spec para la misma historia.
+   - Si hay varios, informar las rutas y frenar para que el equipo resuelva la ambigüedad.
+   - Si el backlog ya enlaza un spec, comprobar que exista y coincida con el identificado;
+     ante una inconsistencia, informar y frenar. Solo sin spec existente se asigna un número nuevo.
+4. **Rama.** Desde la rama base del grupo (normalmente `main`, actualizada con `git pull`):
    `git switch -c MDA-n-<slug>` (slug corto en minúsculas, con guiones). Si no está claro cuál es la
    rama base, preguntar.
-4. **Contexto.** Leer `constitution.md` y los specs de las fases ya cerradas, para no repetir lo que
+5. **Contexto.** Leer `constitution.md` y los specs de las fases ya cerradas, para no repetir lo que
    ya está acordado ni contradecirlo.
-5. **Entrevista.** Hacer **una pregunta por vez**, como máximo cinco, solo sobre lo que la historia
-   no resuelve. Las preguntas de stack van a la constitución y las de diseño técnico van al plan:
-   no se preguntan acá.
-6. **Spec.** Escribir `specs/NNN-<slug>/spec.md` (NNN = siguiente número libre en `specs/`) con
-   esta estructura:
+6. **Entrevista.** Hacer **una pregunta por vez**, como máximo cinco, solo sobre lo que la historia
+   y el spec existente no resuelven. Las preguntas de stack van a la constitución y las de diseño
+   técnico van al plan: no se preguntan acá.
+7. **Spec.** Si ya existe, conservarlo y actualizar solo lo acordado con el equipo. Si no existe,
+   escribir `specs/NNN-<slug>/spec.md` (NNN = siguiente número libre en `specs/`) con esta estructura:
 
    ```markdown
    # MDA-n — <título>
@@ -48,9 +57,10 @@ spec está escrito y el equipo lo revisó.
 
    Un solo «shall» por criterio. Ids `R1`, `R2`, ... correlativos. Si un criterio no se puede testear,
    reescribirlo o pasarlo a «Preguntas abiertas».
-7. **Backlog.** En la línea de la fase en `specs/backlog.md`, sumar `→ [spec](NNN-<slug>/spec.md)`.
+8. **Backlog.** Conservar el enlace al spec si ya existe. Si falta, agregarlo en la entrada de la
+   fase en `specs/backlog.md`, usando la ruta del spec reutilizado o creado, sin duplicar el enlace.
    No marcar la casilla: el cierre de fase requiere pruebas y revisión humana.
-8. **Entrega.** Mostrar el spec y la lista de preguntas abiertas. Proponer el commit
+9. **Entrega.** Mostrar el spec y la lista de preguntas abiertas. Proponer el commit
    `MDA-n: spec de <título>`; respetar la autorización vigente para commit, push y publicación.
    El plan arranca cuando una persona del equipo aprueba el spec.
 
