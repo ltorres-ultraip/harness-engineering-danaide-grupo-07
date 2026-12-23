@@ -7,11 +7,9 @@ Ejecutar sin opciones o con `--check` tiene el mismo efecto. La revisión humana
 cierre de fase siguen el acuerdo de [constitution.md](../constitution.md); un resultado
 automático satisfactorio no los sustituye. No se cambian las casillas desde el script.
 
-La aplicación está en `MDA-1-tickets`; esta rama conserva el harness separado. Sus
-comandos de aplicación se contrastaron con README, pyproject y T16 de esa rama.
-El acuerdo de Python 3.14 ya está en la constitución de MDA-1; esta rama todavía
-contiene la versión anterior del documento. Se reconciliarán al integrar las ramas,
-sin introducir aquí un cambio adicional a los acuerdos del proyecto.
+Esta rama ya integra la aplicación de MDA-1 y el harness, junto con la constitución
+que establece Python 3.14 para la aplicación. Los gates de aplicación siguen
+pendientes de integración en CI: el workflow actual solo comprueba el harness.
 
 El harness usa Codex sobre Linux/Bash. Las skills viven en `.agents/skills/`.
 La instalación, los comandos, el hook y los límites de las comprobaciones están
@@ -25,8 +23,8 @@ Para probar solo las herramientas del harness, con pytest en el intérprete eleg
 python -X utf8 -m pytest -q -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests
 ```
 
-Una vez integrado el harness en una rama `MDA-n-<slug>`, desde su raíz y con el
-entorno Python de la aplicación activo:
+Para verificar la aplicación en una rama `MDA-n-<slug>`, desde su raíz y con el
+entorno Python 3.14 de la aplicación activo:
 
 ```bash
 python -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil sqlite
@@ -37,7 +35,7 @@ python -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil c
 `completo` es el predeterminado y no aplica filtros de marcadores. Ambos reemplazan
 `addopts` y `PYTEST_ADDOPTS` para que la selección sea la anunciada. El perfil completo
 requiere Python 3.14, dependencias instaladas, Docker/Compose y la base PostgreSQL
-sintética separada según el README de MDA-1; ninguna prueba omitida permite acreditarlo.
+sintética separada según el [README](../README.md); ninguna prueba omitida permite acreditarlo.
 Los tests pueden crear sus recursos temporales; el verificador no escribe el backlog.
 
 La salida distingue criterios encontrados por nombre de criterios con prueba aprobada.
@@ -52,7 +50,7 @@ En el spec también se normalizan los IDs antes de comprobar duplicados: `R1` y
 El código de salida es 0 si la verificación del perfil es satisfactoria y 1 si falla;
 argumentos inválidos devuelven 2. La lectura humana de las aserciones sigue siendo necesaria.
 Los IDs se buscan en `tests/`: antes de agregar otra fase con R1, R2, etc., hay que
-acordar su separación. Los gates de la aplicación siguen pendientes de integración.
+acordar su separación. Los gates de la aplicación siguen pendientes de integración en CI.
 
 ## Instrucciones y herramientas
 
@@ -67,7 +65,7 @@ acordar su separación. Los gates de la aplicación siguen pendientes de integra
   archivos locales sin commit cuando ese es el alcance solicitado.
 - El hook `spec_primero` vive en `scripts/hooks/spec_primero.py` y se configura en
   `.codex/hooks.json`. Sus eventos y decisiones se prueban con datos sintéticos.
-- CI ejecuta diagnóstico, tests y Ruff en Linux con Python 3.12 y 3.14. El diagnóstico
+- CI ejecuta solo diagnóstico, tests y Ruff del harness en Linux con Python 3.12 y 3.14. El diagnóstico
   informa raíz Git, `cwd`, rutas resueltas y clasificación del hook para el checkout
   y un repositorio temporal con espacios y acentos, sin modificar el checkout.
 

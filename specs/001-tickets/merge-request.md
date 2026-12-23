@@ -3,8 +3,8 @@
 Estado: preparado localmente para revisión. La implementación de T16 fue
 aprobada y la tarea cerrada el 17/12/2026; la revisión humana de la fase sigue
 pendiente. No se publicó un MR.
-Rama de origen: `MDA-1-tickets`. El usuario seleccionará la rama de destino
-según el flujo del repositorio al publicarlo.
+Rama de origen: `MDA-1-tickets`. Rama de destino: `main` del fork (`origin`),
+según el flujo acordado en AGENTS y `cerrar-fase`.
 
 ## Título propuesto
 
@@ -63,7 +63,7 @@ sistemas operativos. Solo se usaron datos sintéticos.
 
 ## Revisión humana pendiente
 
-- [ ] Publicar el MR con la rama de destino acordada y enlazarlo aquí.
+- [ ] Publicar el MR contra `main` del fork (`origin`) y enlazarlo aquí.
 - [ ] Revisar los contratos R1–R29, la matriz de permisos y las evidencias.
 - [ ] Revisar configuración externa, instrucciones de uso y confidencialidad.
 - [ ] Registrar la aprobación humana de la fase y resolver sus observaciones.
