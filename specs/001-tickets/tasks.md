@@ -1657,3 +1657,46 @@ publicación y revisión humana de la fase por parte del usuario.
 
 Mensaje de commit propuesto para el usuario:
 `MDA-1 T16: auditar trazabilidad y documentar validación final`.
+
+## Correcciones de revisión · 23/12/2026
+
+El usuario acordó rechazar NUL (`U+0000`) y autorizó documentarlo en el spec e
+implementar la validación, además de corregir el arranque ante un puerto no
+numérico en `DATABASE_URL`. R8 y R23 incorporan el rechazo con 422 y campo o
+parámetro identificado, antes de SQL y sin modificar datos. D5 documenta la
+validación compartida de textos y fechas; prioridad conserva su enum estricto.
+Se rechaza también NUL como separador entre fecha y hora, que
+`datetime.fromisoformat()` aceptaba. Un puerto no numérico o explícitamente
+vacío conserva OpenAPI disponible y produce 503 en las operaciones de tickets,
+sin exponer la URL ni sus credenciales.
+
+- **RED:** las primeras pruebas dieron **34 fallos y 8 aprobadas** en SQLite:
+  creación/filtros aceptaban NUL y el puerto inválido abortaba el lifespan.
+  Los ocho casos ya aprobados corresponden al rechazo de prioridades inválidas.
+  Dos pruebas adicionales reprodujeron la aceptación de NUL en `desde` y
+  `hasta` como separador de fecha y hora (**2 fallos**).
+- **GREEN:** se agregaron **82 casos**, sin modificar las pruebas aprobadas:
+  `tests/test_r08_r23_nul_validation.py` cubre creación y consultas sobre ambos
+  motores, error sin copiar entradas, ausencia de SQL y conservación de datos;
+  `tests/test_r24_database_url_configuration.py` cubre OpenAPI, 503 en creación,
+  detalle, listado y búsqueda y logs INFO/DEBUG sin credenciales ni excepciones.
+- **Regresión actual:** sobre HEAD `2c7cc82e8acd3119a14ee3cec321f6271a1c7c7b`
+  más estos cambios locales, Python **3.14.11** y PostgreSQL **18.7** temporal
+  en Docker, **1312 aprobadas y 7 deseleccionadas en 60,80 s** con `-W error`.
+  Las siete deseleccionadas son los contratos Compose. El contenedor PostgreSQL
+  y sus datos sintéticos temporales se eliminaron al terminar.
+- **Verificador oficial:** perfil SQLite, **1145 aprobadas y 174
+  deseleccionadas en 44,68 s**; R1–R29 con pruebas aprobadas y cero casos
+  omitidos dentro del perfil. Backlog sin modificar. `git diff --check` correcto.
+- **Límites:** no se ejecutaron contratos Compose ni se reconstruyó la imagen
+  de la API en esta corrección. No cambia la aprobación humana pendiente de la
+  fase ni se alteran migraciones, dependencias o evidencias históricas.
+
+Comandos de validación, con Python 3.14 activo y `TEST_DATABASE_URL` apuntando
+a la base PostgreSQL sintética temporal para el primer comando:
+
+```bash
+python -B -X utf8 -m pytest tests -m 'not compose' -q -p no:cacheprovider -W error --tb=short
+python -B -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil sqlite
+git diff --check
+```

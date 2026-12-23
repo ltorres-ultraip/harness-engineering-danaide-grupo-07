@@ -17,7 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.auth import Identity
 from app.filters import field_conditions, text_search_condition
 from app.models import ARGENTINA, Ticket
-from app.schemas import ErrorResponse, Priority, TicketCreate, TicketDetail, TicketList
+from app.schemas import ErrorResponse, Priority, TicketCreate, TicketDetail, TicketList, validate_no_nul
 
 
 class OperationError(BaseModel):
@@ -205,13 +205,14 @@ list_router = APIRouter()
 def validate_filter_text(value: str) -> str:
     if not value.strip():
         raise ValueError("El filtro no puede estar vacío ni contener solo espacios.")
-    return value
+    return validate_no_nul(value)
 
 
 FilterText = Annotated[str, AfterValidator(validate_filter_text)]
 
 
 def parse_date_filter(value: str) -> datetime:
+    validate_no_nul(value)
     try:
         parsed = datetime.fromisoformat(value)
         if parsed.tzinfo is None or parsed.utcoffset() is None:

@@ -221,7 +221,10 @@ se recupera en `America/Argentina/Buenos_Aires`. La creación HTTP protegida
 está integrada desde T06 y requiere configuración externa mediante
 `AUTH_IDENTITIES_JSON`, `AUTH_TOKEN_TTL_HOURS` y `DATABASE_URL`, además de la
 migración previa. Una configuración ausente o inválida impide crear tickets
-con un error 503. T03 incorpora el modelo y su migración; la consulta HTTP
+con un error 503. Una `DATABASE_URL` con puerto no numérico o vacío también
+se considera configuración inválida: OpenAPI sigue disponible y las operaciones
+de tickets devuelven 503, sin exponer la URL ni sus credenciales.
+T03 incorpora el modelo y su migración; la consulta HTTP
 por identificador está integrada desde T07, el listado base desde T08 y la
 paginación desde T09. Los filtros de campos, fechas y búsqueda están integrados
 desde T10–T12; su verificación conjunta se completó en T13.

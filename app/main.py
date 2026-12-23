@@ -42,7 +42,7 @@ async def lifespan(application: FastAPI):
                 logging_name="mesa_de_ayuda",
             )
             register_sqlite_casefold(application.state.engine)
-        except (SQLAlchemyError, ImportError):
+        except (SQLAlchemyError, ImportError, ValueError):
             # No propagar una URL que pueda contener credenciales.
             pass
 

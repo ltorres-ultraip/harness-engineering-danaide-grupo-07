@@ -10,6 +10,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 Priority = Literal["crítica", "alta", "media", "baja"]
 
 
+def validate_no_nul(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("El texto no puede contener el carácter NUL (U+0000).")
+    return value
+
+
 class TicketCreate(BaseModel):
     """Solo los cinco campos editables al crear; los demás se rechazan."""
 
@@ -23,11 +29,11 @@ class TicketCreate(BaseModel):
 
     @field_validator("cliente", "categoria", "titulo", "descripcion")
     @classmethod
-    def reject_whitespace_only(cls, value: str) -> str:
+    def validate_ticket_text(cls, value: str) -> str:
         # Comprobar los blancos sin recortar el contenido ni alterar su longitud.
         if not value.strip():
             raise ValueError("El campo no puede contener solo espacios.")
-        return value
+        return validate_no_nul(value)
 
 
 class TicketDetail(BaseModel):

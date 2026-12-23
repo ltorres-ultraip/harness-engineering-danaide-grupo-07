@@ -71,6 +71,11 @@ nivel y asignación los establece el sistema.
 Los límites se cuentan en caracteres del texto, no en bytes. Los textos que
 superen su máximo se rechazan, sin truncarlos para que cumplan el límite.
 
+El carácter NUL (`U+0000`) no es válido en ningún campo de entrada del ticket,
+ni solo ni dentro de otro texto. Su presencia rechaza la creación con 422,
+identificando el campo, sin registrar el ticket ni eliminar o sustituir el
+carácter recibido. Esta regla se aplica con cualquier motor de persistencia.
+
 ### Consulta y búsqueda
 
 Se puede consultar un ticket por su identificador o listar tickets. El listado
@@ -85,6 +90,10 @@ Los filtros por cliente, categoría y prioridad son opcionales e independientes:
 omitir uno no impide consultar usando los otros. Si se envía alguno vacío o
 compuesto solo por espacios, la consulta se rechaza indicando el parámetro.
 Los filtros de texto no vacíos se usan tal como se reciben, sin recortarlos.
+El carácter NUL (`U+0000`) tampoco es válido en los parámetros de consulta,
+incluidos los filtros de cliente, categoría, prioridad y fechas y la búsqueda
+`q`: se rechaza la consulta con 422, identificando el parámetro, antes de
+consultar la persistencia y con la misma regla para cualquier motor.
 
 Los filtros de fecha usan la misma zona horaria y precisión de minuto que la
 fecha de creación. Los extremos desde y hasta son inclusivos y pueden usarse
@@ -177,9 +186,10 @@ implementación, según la constitución.
 - **R7 — H1:** Cuando se cree un ticket, el sistema deberá establecerlo como
   abierto, en el nivel de soporte 1 y sin asignar, independientemente de su
   prioridad.
-- **R8 — H1:** Si falta un campo obligatorio, un campo obligatorio está vacío o
-  un texto obligatorio contiene solo espacios, el sistema deberá rechazar la
-  creación, indicar el campo inválido y no registrar el ticket.
+- **R8 — H1:** Si falta un campo obligatorio, un campo obligatorio está vacío,
+  un texto obligatorio contiene solo espacios o un campo de entrada contiene
+  NUL (`U+0000`), el sistema deberá rechazar la creación, indicar el campo
+  inválido y no registrar el ticket.
 - **R9 — H1:** Si el cliente o la categoría superan 255 caracteres, el título
   supera 200 o la descripción supera 32.767, el sistema deberá rechazar la
   creación, indicar el campo y el límite incumplido y no registrar el ticket,
@@ -231,8 +241,8 @@ implementación, según la constitución.
 - **R22 — H3:** Cuando una consulta válida no tenga coincidencias, el sistema
   deberá devolver una lista vacía y un total de cero resultados.
 - **R23 — H3:** Si una consulta incluye un parámetro de cliente, categoría,
-  prioridad o búsqueda `q` vacío o compuesto solo por espacios, una prioridad
-  no admitida, un rango de
+  prioridad o búsqueda `q` vacío o compuesto solo por espacios, un parámetro
+  con NUL (`U+0000`), una prioridad no admitida, un rango de
   fechas inválido (incluidos extremos vacíos, solo espacios o sin zona horaria),
   un tamaño de página no entero o fuera de 1 a 100, o un número
   de página no entero o menor que 1, el sistema deberá rechazar la consulta con
