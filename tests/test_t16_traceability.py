@@ -1,6 +1,7 @@
 """T16: convención documental del plan; no acredita cobertura funcional de los R."""
 
 import ast
+import importlib.util
 from pathlib import Path
 import re
 
@@ -8,10 +9,12 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def acceptance_ids(name):
-    return {int(value) for value in re.findall(r"(?:^|_)r(\d+)(?=_|$)", name)}
+verifier_spec = importlib.util.spec_from_file_location(
+    "verificar_cierre", ROOT / ".agents/skills/cerrar-fase/verificar_cierre.py",
+)
+verifier = importlib.util.module_from_spec(verifier_spec)
+verifier_spec.loader.exec_module(verifier)
+acceptance_ids = verifier.ids_del_test
 
 
 @pytest.fixture(scope="module")
