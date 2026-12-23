@@ -2,8 +2,9 @@
 
 Auditoría iniciada el **16/12/2026**; GREEN autorizado el **17/12/2026**.
 T01–T16 están aprobadas; T16 quedó cerrada el **17/12/2026** después de la
-aprobación de su implementación. La revisión humana de la fase permanece pendiente. El
-[borrador del MR](merge-request.md) reúne el alcance que debe revisar una persona.
+aprobación de su implementación. El usuario aprobó la revisión humana de la
+fase el **23/12/2026** sobre el [borrador local del MR](merge-request.md#revisión-humana).
+Su publicación permanece pendiente.
 
 ## Alcance y trazabilidad
 

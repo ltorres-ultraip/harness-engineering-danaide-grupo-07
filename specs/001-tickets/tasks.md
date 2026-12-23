@@ -1,6 +1,6 @@
 # Tareas · MDA-1
 
-Estado: **T01–T16 completadas y aprobadas; revisión humana del MR de MDA-1 pendiente**. Alcance y
+Estado: **T01–T16 completadas y aprobadas; revisión humana de MDA-1 aprobada el 23/12/2026; publicación del MR pendiente**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
 [constitución](../../constitution.md). Los cierres de T01–T14 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
@@ -21,8 +21,9 @@ cierre fueron aprobados el 16/12/2026. El detalle de sus etapas se registra ante
 de los cierres históricos. T16 completó la auditoría de R1–R29, la regresión
 final y el borrador local del MR; su implementación fue aprobada y su cierre
 se registra al final de este documento el 17/12/2026.
-Las tareas de implementación de MDA-1 están completadas; la fase y su casilla
-del backlog permanecen abiertas hasta la revisión humana del MR de fase.
+Las tareas de implementación de MDA-1 están completadas; el usuario aprobó
+la revisión humana de la fase el 23/12/2026 sobre el borrador local. La publicación
+del MR y el cierre de fase/backlog mediante `cerrar-fase` permanecen pendientes.
 
 ## Puerta funcional y estimaciones
 
@@ -87,7 +88,7 @@ hasta el final.
 - [x] **T13:** combinaciones, conteo común y paginación conjunta verificados sobre el comportamiento existente, sin cambios productivos ni RED funcional nuevo; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias y límites registrados en el cierre.
 - [x] **T14:** marcadores en logs rojos por filas sensibles en DEBUG → logger SQL propio deshabilitado y suite verde; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias, sincronización documental y límites registrados en el cierre.
 - [x] **T15:** migración autorizada a Python 3.14, contratos PostgreSQL/Docker, migración, logs y ciclo de credenciales verificados; pruebas y GREEN aprobados e implementación aprobada para cierre el 16/12/2026. Evidencias RED/GREEN, decisiones y límites registrados en su cierre.
-- [x] **T16:** auditoría R1–R29, regresión final verde y evidencias disponibles; implementación revisada y aprobada por el usuario el 17/12/2026. Borrador local del MR preparado; su publicación y la revisión humana de la fase permanecen pendientes.
+- [x] **T16:** auditoría R1–R29, regresión final verde y evidencias disponibles; implementación revisada y aprobada por el usuario el 17/12/2026. Revisión humana de fase aprobada el 23/12/2026 sobre el borrador local; publicación del MR pendiente.
 
 En T02–T13, cada comportamiento nuevo comienza con un fallo que demuestre su
 ausencia y termina con refactorización manteniendo verde la suite existente.
@@ -1700,3 +1701,19 @@ python -B -X utf8 -m pytest tests -m 'not compose' -q -p no:cacheprovider -W err
 python -B -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil sqlite
 git diff --check
 ```
+
+## Aprobación humana de la fase · 23/12/2026
+
+El usuario confirmó explícitamente: «Registrar mi aprobación humana de la fase;
+dejar pendiente la publicación del MR». Se registran como completadas las tres
+casillas de revisión del [borrador del MR](merge-request.md#revisión-humana),
+conservando pendiente su publicación. La aprobación corresponde a HEAD
+`2b4e9cfbbbf3f9cbc646805516f8dbb78082f0bd` y las correcciones documentales
+locales de esta entrega: estado de T16 en spec/plan, alcance del rechazo de NUL
+y manejo de puertos inválidos, y resúmenes de estado coherentes.
+
+Los registros anteriores conservan el estado y las evidencias de cada fecha.
+Esta actualización solo modifica documentación: no vuelve a ejecutar la suite
+funcional ni acredita publicación o merge del MR. El cierre mediante
+`cerrar-fase` y la casilla del backlog permanecen pendientes; no se inicia otra
+fase ni se realiza staging o commit.

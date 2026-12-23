@@ -17,7 +17,7 @@ normalizados al minuto argentino y la búsqueda parcial en título o descripció
 T13 verificó la consulta conjunta, el conteo filtrado y la paginación.
 T14 verificó la confidencialidad de logs sobre HTTP local y SQLite y corrigió
 la emisión de descripciones en las filas SQL registradas en DEBUG.
-La revisión humana del MR de MDA-1 sigue pendiente; el estado y las
+El usuario aprobó la revisión humana de MDA-1 el 23/12/2026; el estado y las
 evidencias por tarea se registran en [tasks.md](specs/001-tickets/tasks.md).
 T15 quedó completada y aprobada el 16/12/2026: Dockerfile/Compose y dependencias de ejecución
 verificados, con 1208 pruebas aprobadas en el host y 1201 en la imagen.
@@ -25,7 +25,8 @@ GREEN de T16 se verificó el 17/12/2026 con 1237 pruebas aprobadas en el host
 y 1230 en la imagen. La [auditoría](specs/001-tickets/validation.md) y el
 [borrador del MR](specs/001-tickets/merge-request.md) están preparados.
 El usuario aprobó la implementación y se cerró T16 el 17/12/2026;
-la publicación y revisión humana del MR de fase permanecen pendientes.
+la revisión humana de fase fue aprobada el 23/12/2026 sobre el borrador local.
+La publicación del MR y el cierre mediante `cerrar-fase` permanecen pendientes.
 
 ## Stack previsto
 
@@ -90,7 +91,7 @@ su estado se consultan en el [backlog](specs/backlog.md).
 - [Plan técnico de tickets](specs/001-tickets/plan.md): diseño y estrategia de validación.
 - [Tareas de tickets](specs/001-tickets/tasks.md): desglose y seguimiento de implementación.
 - [Validación de MDA-1](specs/001-tickets/validation.md): auditoría R1–R29, evidencias TDD, comandos y uso sintético de T16.
-- [Borrador del MR de MDA-1](specs/001-tickets/merge-request.md): alcance y revisión humana pendiente de la fase.
+- [Borrador del MR de MDA-1](specs/001-tickets/merge-request.md): alcance, aprobación humana y publicación pendiente.
 
 El proyecto utiliza exclusivamente datos sintéticos. Las credenciales se
 proporcionan mediante configuración externa y no se incluyen en el repositorio.
@@ -185,7 +186,8 @@ por `text`. Los contratos desplegados verifican versiones, bases separadas,
 reinicios, revocación/reemplazo, errores seguros y logs con rollback. Los
 proyectos temporales se limpiaron al terminar. El usuario aprobó la implementación
 y se cerró T15 el 16/12/2026. T16 se cerró el 17/12/2026; el cierre de MDA-1
-sigue pendiente de la revisión humana del MR de fase.
+sigue pendiente del flujo `cerrar-fase` y de la publicación del MR; la revisión
+humana fue aprobada por el usuario el 23/12/2026.
 
 La instalación de las versiones fijadas y `pip check` se verificaron en un
 entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y

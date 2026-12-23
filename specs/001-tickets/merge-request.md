@@ -1,8 +1,8 @@
 # Borrador de merge request · MDA-1
 
-Estado: preparado localmente para revisión. La implementación de T16 fue
-aprobada y la tarea cerrada el 17/12/2026; la revisión humana de la fase sigue
-pendiente. No se publicó un MR.
+Estado: revisión humana de la fase aprobada por el usuario el 23/12/2026 sobre
+el borrador local. La implementación de T16 fue aprobada y la tarea cerrada
+el 17/12/2026. La publicación del MR permanece pendiente.
 Rama de origen: `MDA-1-tickets`. Rama de destino: `main` del fork (`origin`),
 según el flujo acordado en AGENTS y `cerrar-fase`.
 
@@ -35,8 +35,15 @@ Los logs excluyen credenciales y descripciones en éxitos y errores.
 
 La auditoría final incorpora una matriz R1–R29 y 29 checks documentales. Para
 identificar R19/R20 en el nombre de archivo se renombra el test de paginación
-de T09 conservando su contenido íntegro. No cambia comportamiento productivo
-durante T16.
+de T09 conservando su contenido íntegro. Las correcciones de revisión del
+23/12/2026 incorporadas en HEAD también cambian el comportamiento productivo:
+se rechaza NUL (`U+0000`) con 422 en los campos de creación y los parámetros
+de consulta, identificando el campo o parámetro antes de acceder a la
+persistencia, sin eliminar ni sustituir el carácter y con la misma regla en
+SQLite y PostgreSQL. Esto incluye NUL como separador de fecha y hora.
+Una `DATABASE_URL` con puerto no numérico o explícitamente vacío conserva
+OpenAPI disponible y produce 503 en las operaciones de tickets, sin exponer
+la URL ni sus credenciales.
 
 ## Validación para el revisor
 
@@ -51,6 +58,13 @@ los casos anteriores y se agregan los 29 checks documentales. El ejemplo de
 creación, detalle y búsqueda combinada también pasó contra la API desplegada.
 Las pruebas aprobadas mantienen sus SHA-256, incluido el archivo renombrado.
 
+Las [correcciones de revisión del 23/12/2026](tasks.md#correcciones-de-revisión--23122026)
+agregaron 82 casos. Su evidencia registra **1312 aprobadas y 7 deseleccionadas**
+con `-W error`; las siete deseleccionadas son los contratos Compose. El
+verificador oficial con perfil SQLite registró **1145 aprobadas y 174
+deseleccionadas**. En esa corrección no se ejecutaron los contratos Compose
+ni se reconstruyó la imagen de la API; los resultados del 17/12 son históricos.
+
 La evidencia cubre HTTP, persistencia y migración reales, SQLite/PostgreSQL,
 arranque y recarga de configuración con Compose, logs y rollback. Los fallos
 históricos de importación/entorno están diferenciados de los funcionales;
@@ -61,15 +75,22 @@ Se verificó Linux x86_64 con Python 3.14.11 y PostgreSQL 18.7, Unicode 16.0 y
 las dependencias fijadas. No se midió rendimiento ni se verificaron otros
 sistemas operativos. Solo se usaron datos sintéticos.
 
-## Revisión humana pendiente
+## Revisión humana
 
 - [ ] Publicar el MR contra `main` del fork (`origin`) y enlazarlo aquí.
-- [ ] Revisar los contratos R1–R29, la matriz de permisos y las evidencias.
-- [ ] Revisar configuración externa, instrucciones de uso y confidencialidad.
-- [ ] Registrar la aprobación humana de la fase y resolver sus observaciones.
+- [x] Revisar los contratos R1–R29, la matriz de permisos y las evidencias.
+- [x] Revisar configuración externa, instrucciones de uso y confidencialidad.
+- [x] Registrar la aprobación humana de la fase y resolver sus observaciones.
 
-La publicación, el staging y el commit corresponden al usuario. La aprobación
-de implementación de T16 no equivale a la revisión humana del MR completo.
-La fase y su casilla del backlog se cierran solo tras esa revisión según la
-constitución. Asignación, respuestas, cierre de tickets, SLA, escalamiento y
+El usuario confirmó explícitamente la aprobación humana de la fase el
+23/12/2026 y solicitó dejar pendiente la publicación del MR. Se corrigieron
+los encabezados de spec y plan y el alcance productivo descrito en este
+borrador. Esta aprobación corresponde a HEAD
+`2b4e9cfbbbf3f9cbc646805516f8dbb78082f0bd` y las correcciones documentales
+locales de esta entrega; no acredita la publicación ni el merge del MR.
+
+La publicación, el staging y el commit corresponden al usuario. El cierre de
+la fase y el marcado de su casilla del backlog quedan pendientes del flujo
+`cerrar-fase`; esta actualización registra la aprobación humana recibida.
+Asignación, respuestas, cierre de tickets, SLA, escalamiento y
 reportes permanecen fuera del alcance de MDA-1.

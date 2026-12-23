@@ -1,6 +1,6 @@
 # Plan técnico · MDA-1
 
-Estado: **implementación parcial; T01–T15 completadas y aprobadas, T16 pendiente**.
+Estado: **T01–T16 completadas y aprobadas; revisión humana de la fase aprobada el 23/12/2026; publicación del MR pendiente**.
 Este documento guía la primera historia pendiente del [backlog](../backlog.md),
 de acuerdo con la [constitución](../../constitution.md) y el [spec](spec.md).
 El repositorio contiene la aplicación FastAPI mínima, el entorno de pruebas y
@@ -13,9 +13,11 @@ los filtros de campos, fechas y búsqueda están integrados desde T10–T12;
 su verificación conjunta se completó en T13. T14 verificó confidencialidad de
 logs con HTTP local y SQLite y deshabilitó el logger propio del motor de la API
 para impedir la emisión de filas sensibles en DEBUG. T15 verificó la ejecución
-del servidor desplegado, Docker y PostgreSQL. El estado y las evidencias
-por tarea se registran en [tasks.md](tasks.md). MDA-1 permanece pendiente de
-implementación completa y revisión humana de la fase.
+del servidor desplegado, Docker y PostgreSQL. T16 completó la auditoría R1–R29,
+la regresión final y la documentación de uso y evidencias. El estado y las
+evidencias por tarea se registran en [tasks.md](tasks.md). El usuario aprobó la
+[revisión humana de la fase](merge-request.md#revisión-humana) el 23/12/2026;
+la publicación del MR y el cierre mediante `cerrar-fase` permanecen pendientes.
 
 ## Enfoque técnico
 
@@ -32,7 +34,7 @@ Ejecutar el servicio con Docker Compose, configuración por entorno y datos
 exclusivamente sintéticos. Desarrollar cada comportamiento con el ciclo TDD
 test fallido → implementación mínima → refactorización, trazando los tests a
 R1–R29, con los acuerdos funcionales F1–F6 incorporados al spec. Este plan describe
-el alcance completo; el avance parcial se registra en su encabezado y en tasks.md.
+el alcance completo; el estado vigente se registra en su encabezado y en tasks.md.
 
 ## Decisiones técnicas por defecto
 
