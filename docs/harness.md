@@ -9,7 +9,8 @@ automático satisfactorio no los sustituye. No se cambian las casillas desde el 
 
 Esta rama ya integra la aplicación de MDA-1 y el harness, junto con la constitución
 que establece Python 3.14 para la aplicación. Los gates de aplicación siguen
-pendientes de integración en CI: el workflow actual solo comprueba el harness.
+pendientes de integración completa en CI: el workflow comprueba el harness y la
+recolección de pytest y T16 dentro de la imagen recién construida.
 
 El harness usa Codex sobre Linux/Bash. Las skills viven en `.agents/skills/`.
 La instalación, los comandos, el hook y los límites de las comprobaciones están
@@ -50,7 +51,8 @@ En el spec también se normalizan los IDs antes de comprobar duplicados: `R1` y
 El código de salida es 0 si la verificación del perfil es satisfactoria y 1 si falla;
 argumentos inválidos devuelven 2. La lectura humana de las aserciones sigue siendo necesaria.
 Los IDs se buscan en `tests/`: antes de agregar otra fase con R1, R2, etc., hay que
-acordar su separación. Los gates de la aplicación siguen pendientes de integración en CI.
+acordar su separación. La regresión funcional completa de la aplicación sigue
+pendiente de integración en CI.
 
 ## Instrucciones y herramientas
 
@@ -65,9 +67,15 @@ acordar su separación. Los gates de la aplicación siguen pendientes de integra
   archivos locales sin commit cuando ese es el alcance solicitado.
 - El hook `spec_primero` vive en `scripts/hooks/spec_primero.py` y se configura en
   `.codex/hooks.json`. Sus eventos y decisiones se prueban con datos sintéticos.
-- CI ejecuta solo diagnóstico, tests y Ruff del harness en Linux con Python 3.12 y 3.14. El diagnóstico
+- El job del harness en CI ejecuta diagnóstico, tests y Ruff en Linux con Python 3.12 y 3.14. El diagnóstico
   informa raíz Git, `cwd`, rutas resueltas y clasificación del hook para el checkout
   y un repositorio temporal con espacios y acentos, sin modificar el checkout.
+- Un job adicional de ese workflow construye el Dockerfile y ejecuta `pytest tests
+  --collect-only -q -o addopts= -p no:cacheprovider -W error` y los 29 checks T16
+  dentro de esa imagen, con `PYTEST_ADDOPTS` vacío, UID del Dockerfile, sin red ni
+  montajes del checkout. La recolección incluye los marcadores PostgreSQL/Compose,
+  pero no ejecuta sus fixtures ni acredita sus contratos funcionales. `.agents/`
+  sigue excluido; ambos parsers se contrastan en el harness con resultados explícitos.
 
 ## Candidatos a hooks
 
@@ -117,3 +125,19 @@ También se comprobaron enlaces locales, sintaxis Bash y configuración JSON, YA
 y TOML. El backlog y la suite del verificador de cierre conservaron sus bytes.
 La ejecución de la matriz actual en CI y la activación de la definición actual
 del hook en el cliente quedan pendientes.
+
+La corrección de la dependencia Docker de T16 del **23/12/2026** se validó sobre
+HEAD `8963bad05b792fe13b29f5cadf4139077ced1abf` más el diff local de T16, los
+contratos de parsers/revisor, el skill de revisión, CI y esta documentación.
+La imagen anterior reprodujo el error de recolección por ausencia de `.agents/`.
+Con la corrección, la suite del harness aprobó **99 tests y 42 subtests** en cada
+intérprete (Python 3.12.3 y 3.14.11); pasaron Ruff, el diagnóstico de rutas,
+la sintaxis YAML/Bash del workflow y `git diff --check`. T16 aprobó sus **29 checks**
+en el host Python 3.14 y en la imagen recién construida. En esa imagen se
+recolectaron **1237 tests**, sin ejecutar la suite funcional completa; se confirmó
+UID 10001 y ausencia de `.agents/`. Las aserciones/fixtures anteriores de T16 y
+del contrato del harness conservaron su AST, y el backlog conservó sus bytes.
+Esta evidencia es distinta del GREEN histórico de T16: la ejecución remota del
+workflow y la regresión funcional completa PostgreSQL/Compose no se ejecutaron
+en esta corrección. La revisión final de Codex es propia de quien implementó;
+la revisión humana sigue pendiente.

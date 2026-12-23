@@ -89,6 +89,10 @@ Las pruebas de rutas cubren enlaces simbólicos, rutas absolutas y relativas,
 normalización de `..` y bloqueo de aplicación. Los tests del verificador comprueban
 éxito, errores, trazabilidad y conservación de los bytes del backlog.
 
+Otro job construye la imagen de la aplicación y ejecuta la recolección completa
+de pytest y los checks T16 dentro de ella, sin montar el checkout ni requerir
+servicios externos. Su alcance y límites se detallan en [harness.md](harness.md).
+
 Las pruebas automáticas del harness y las comprobaciones en clientes reales tienen
 alcances distintos. No acreditan regresión funcional de MDA-1 ni cierran la fase.
 

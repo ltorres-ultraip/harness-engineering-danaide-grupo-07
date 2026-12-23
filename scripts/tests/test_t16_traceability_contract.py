@@ -9,6 +9,41 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.fixture(params=[
+    ('tests/test_t16_traceability.py', 'acceptance_ids'),
+    ('.agents/skills/cerrar-fase/verificar_cierre.py', 'ids_del_test'),
+], ids=['t16', 'cierre'])
+def parser(request):
+    path, function = request.param
+    spec = importlib.util.spec_from_file_location('parser_contract', ROOT / path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, function)
+
+
+@pytest.mark.parametrize(('name', 'expected'), [
+    ('test_r13_r19_r20_paginacion', {13, 19, 20}),
+    ('test_R1_R2_caso', {1, 2}),
+    ('test_r001_r02_caso', {1, 2}),
+    ('test_R01_R002_caso', {1, 2}),
+    ('test_r1_r2', {1, 2}),
+    ('test_r1_rechaza_texto_r2_en_payload', {1}),
+    ('test_r1_r2_descripcion_r3', {1, 2}),
+    ('test_r1_caso[r2]', {1}),
+    ('test_r1[r2]', {1}),
+    ('test_caso_r1_r2', set()),
+    ('caso_r1_r2', set()),
+    ('r1_r2', set()),
+    ('TEST_r1_r2', set()),
+    ('test_r1extra_r2', set()),
+    ('test__r1', set()),
+    ('test_r1__r2', {1}),
+    ('', set()),
+])
+def test_parsers_respect_explicit_prefix_contract(parser, name, expected):
+    assert parser(name) == expected
+
+
 @pytest.fixture
 def traceability(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location(
