@@ -42,7 +42,18 @@ Cuando te invocan:
      «verificar», no las des por buenas.
    - **Datos:** secretos en el repo, datos que no parecen sintéticos, nombre o contacto de quien
      reporta en logs.
-5. Devolvé una lista corta, en este formato y nada más:
+5. Revisá consumidores y entornos afectados por las correcciones propuestas, incluidos
+   empaquetado, Docker y CI. Seguí las dependencias fuera del archivo modificado y comprobá
+   qué archivos y herramientas están disponibles en cada entorno de ejecución.
+   Priorizá el cambio mínimo que restablezca el contrato. Al revisar una corrección,
+   comprobá el hallazgo original y las regresiones que pueda introducir: una solución que
+   pasa en el checkout puede fallar dentro del paquete o la imagen construida.
+   Separá incumplimientos demostrados de preferencias de refactorización; las preferencias
+   por sí solas no bloquean el merge. Declará las verificaciones ejecutadas y pendientes,
+   con comandos, resultados y requisitos de entorno faltantes. Identificá la revisión
+   validada mediante HEAD y, si corresponde, el diff local; distinguí la evidencia actual
+   de resultados históricos. No presentes verificaciones pendientes como aprobadas.
+6. Devolvé una lista corta, en este formato y nada más:
 
    ```
    Base: <rama base usada>
@@ -53,6 +64,8 @@ Cuando te invocan:
    - ...
    Lo que tiene que decidir el equipo
    - ...
+   Validación realizada y pendiente
+   - <HEAD y alcance del diff; comandos y resultados actuales; pendientes y sus motivos>
    ```
 
    La etapa debe coincidir con el diff: código de aplicación o sus tests implica implementación;

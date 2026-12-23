@@ -35,3 +35,22 @@ jobs:
         run: python -X utf8 -m pytest -q -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests
       - name: Lint del harness
         run: python -m ruff check --select E,F,W --ignore E501 .agents/skills scripts
+
+  image-tests:
+    name: Recolección y T16 en la imagen
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir la imagen de la aplicación
+        run: docker build --tag mesa-pytest:ci .
+      - name: Recolectar todos los tests sin montar el checkout
+        run: >-
+          docker run --rm --network none -e PYTEST_ADDOPTS= mesa-pytest:ci
+          python -m pytest tests --collect-only -q -o addopts= -p no:cacheprovider -W error
+      - name: Trazabilidad T16 en la imagen
+        run: >-
+          docker run --rm --network none -e PYTEST_ADDOPTS= mesa-pytest:ci
+          python -m pytest tests/test_t16_traceability.py -q -o addopts= -p no:cacheprovider -W error

@@ -1,9 +1,9 @@
 # Backlog · Mesa de Ayuda
 
 Orden de implementación acordado según la [constitución](../constitution.md).
-Cada casilla representa una historia completa. Todas están pendientes de
-implementación; los specs de las fases posteriores se redactan al abordar cada
-fase.
+Cada casilla representa una historia completa. El avance de MDA-1 se detalla
+abajo; las fases posteriores están pendientes de implementación y revisión
+humana, y sus specs se redactan al abordar cada fase.
 
 - [ ] **001 · MDA-1 — Crear y consultar tickets.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
@@ -11,6 +11,8 @@ fase.
   Crear tickets con sus campos iniciales; consultar por identificador y listar
   con filtros combinables, búsqueda en título y descripción y paginación.
   Incluir autenticación y los permisos acordados para los tres roles.
+  Avance: **T01–T16 completadas y aprobadas; revisión humana de fase aprobada el 23/12/2026; publicación del MR y cierre mediante `cerrar-fase` pendientes**.
+  Evidencias en [tareas](001-tickets/tasks.md).
 - [ ] **002 · MDA-2 — Asignar y responder tickets.**
   [Historia](../README.md#historias-cargadas-en-jira).
   Asignar tickets y registrar respuestas. Definir permisos y qué respuesta cuenta
