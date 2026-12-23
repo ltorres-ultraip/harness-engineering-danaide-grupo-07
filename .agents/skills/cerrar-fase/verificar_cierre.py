@@ -66,7 +66,7 @@ def tests_por_nombre(carpeta):
 
 
 def main():
-    # Una salida UTF-8 consistente también al redirigir desde PowerShell/cp1252.
+    # Una salida UTF-8 consistente también al redirigir con otra codificación.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):
             stream.reconfigure(encoding='utf-8')

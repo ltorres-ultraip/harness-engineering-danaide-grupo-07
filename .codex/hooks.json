@@ -7,7 +7,6 @@
           {
             "type": "command",
             "command": "python3 -X utf8 \"$(git rev-parse --show-toplevel)/scripts/hooks/spec_primero.py\" --agente codex",
-            "commandWindows": "python -X utf8 \"$(git rev-parse --show-toplevel)/scripts/hooks/spec_primero.py\" --agente codex",
             "timeout": 10
           }
         ]

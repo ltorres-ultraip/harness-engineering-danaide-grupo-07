@@ -22,9 +22,9 @@ def inspeccionar(cwd):
         'mismo_directorio': cwd.samefile(raiz),
         'rutas': [
             {'entrada': ruta, 'relativa': normalizada, 'libre': es_libre(normalizada)}
-            for ruta in ['.agents/skills/demo/script.py', r'.codex\hooks.json',
+            for ruta in ['.agents/skills/demo/script.py', '.codex/hooks.json',
                          'docs/guía.md', 'scripts/hooks/spec_primero.py',
-                         '.cursor/hooks.json', 'app/main.py']
+                         'app/main.py']
             for normalizada in [relativa(ruta, raiz, cwd)]
         ],
     }

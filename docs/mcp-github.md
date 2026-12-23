@@ -7,41 +7,42 @@ Las historias del proyecto se consultan en el [README](../README.md), de acuerdo
 GitHub Issues puede consultarse mediante MCP como referencia complementaria. Su contenido
 no reemplaza al README ni cambia por sí solo los requisitos acordados por el equipo.
 
-## Qué se expone y qué no
+## Configuración de Codex en Linux
 
-- **Solo lectura y solo issues.** La URL `.../mcp/x/issues/readonly` limita el servidor al conjunto
-  de herramientas de issues y sin escritura: el agente puede leer historias, no crearlas ni
-  cerrarlas.
-- **El token no va al repo.** La configuración va en `~/.cursor/mcp.json` (de tu usuario), no en
-  `.cursor/mcp.json` del proyecto, porque lleva tu token. Un `mcp.json` con token commiteado en un
-  fork público queda expuesto.
-- **Token mínimo.** Un token *fine-grained* con acceso solo a los repos que hacen falta, permiso
-  `Issues: Read-only` y vencimiento corto.
+El servidor remoto de GitHub permite restringir la conexión a issues de solo lectura
+con la URL `https://api.githubcopilot.com/mcp/x/issues/readonly`.
+Usar un token fine-grained con acceso solo a los repositorios necesarios, permiso
+`Issues: Read-only` y vencimiento corto. No incluir el token en archivos del repo.
+La selección de herramientas de solo lectura está documentada en la
+[guía del servidor remoto de GitHub](https://github.com/github/github-mcp-server/blob/main/docs/remote-server.md).
 
-## Pasos
+1. Crear el token desde GitHub, Settings, Developer settings, Personal access tokens,
+   Fine-grained tokens. Seleccionar `deployr-ai/harness-engineering-danaide` y el fork
+   del grupo si corresponde; otorgar `Issues: Read-only` y un vencimiento de 30 días.
+2. Agregar esta sección a `~/.codex/config.toml`, conservando las secciones existentes:
 
-1. GitHub, Settings, Developer settings, Personal access tokens, **Fine-grained tokens**, Generate
-   new token. Repositorios: `deployr-ai/harness-engineering-danaide` (y el fork del grupo si quieren
-   cargar sus propias historias). Permiso: **Issues, Read-only**. Vencimiento: 30 días.
-2. En `~/.cursor/mcp.json` (crearlo si no existe):
-
-   ```json
-   {
-     "mcpServers": {
-       "github-issues": {
-         "url": "https://api.githubcopilot.com/mcp/x/issues/readonly",
-         "headers": {
-           "Authorization": "Bearer <TU_TOKEN>"
-         }
-       }
-     }
-   }
+   ```toml
+   [mcp_servers.github-issues]
+   url = "https://api.githubcopilot.com/mcp/x/issues/readonly"
+   bearer_token_env_var = "GITHUB_ISSUES_TOKEN"
    ```
 
-3. En Cursor, Settings, MCP: el servidor `github-issues` tiene que aparecer en verde con sus
-   herramientas.
-4. Probar en el chat del agente: «Leé el issue MDA-4 de deployr-ai/harness-engineering-danaide y
-   resumime qué pide».
+   La configuración referencia una variable de entorno; no contiene el token.
+   El formato está documentado en la
+   [guía MCP de Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+3. En Bash, cargar el token sin dejar su valor en el historial y lanzar Codex desde
+   ese entorno:
 
-Fuente: [github/github-mcp-server](https://github.com/github/github-mcp-server), guías
-`docs/installation-guides/install-cursor.md` y `docs/remote-server.md` (consultadas el 2026-12-03).
+   ```bash
+   read -r -s -p 'Token de GitHub Issues: ' GITHUB_ISSUES_TOKEN
+   printf '\n'
+   export GITHUB_ISSUES_TOKEN
+   codex
+   ```
+
+   Para la extensión, iniciar el editor desde el entorno que contiene la variable.
+4. Comprobar la conexión en `/mcp` y pedir: «Leé el issue MDA-4 de
+   deployr-ai/harness-engineering-danaide y resumime qué pide».
+
+Esta guía no configura credenciales ni realiza una conexión autenticada durante
+las pruebas del harness.

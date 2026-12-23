@@ -3,7 +3,7 @@ name: revisar-cambios
 description: Revisa una rama de fase o del harness. Compara el diff contra los acuerdos y devuelve hallazgos priorizados sin editar. Usar cuando el equipo pide revisar la rama o antes de preparar un PR.
 ---
 
-Invocar en Cursor como `/revisar-cambios` y en Codex como `$revisar-cambios`.
+Invocar en Codex como `$revisar-cambios`.
 Tu trabajo es leer y devolver hallazgos. No atribuyas independencia a la revisión si participaste
 en la implementación. **No edites archivos, no corras comandos que cambien el repo y no hagas commits.**
 
@@ -19,8 +19,8 @@ Cuando te invocan:
    Si se revisa trabajo sin commit, incluir también `git diff`, `git diff --cached` y los archivos
    nuevos indicados por `git status --short`; declarar ese alcance en la salida.
 3. Para distinguir la etapa, considerá código de la aplicación y sus tests. Ignorá archivos del
-   harness y configuración como `.agents/`, `.cursor/`, `.codex/`, `scripts/`, `.github/`, `AGENTS.md`, `CLAUDE.md`, `docs/` y
-   `specs/`: un hook Python en `.cursor/` no es implementación de la fase.
+   harness y configuración como `.agents/`, `.codex/`, `scripts/`, `.github/`, `AGENTS.md`, `CLAUDE.md`, `docs/` y
+   `specs/`: un hook Python en `scripts/hooks/` no es implementación de la fase.
    En una revisión de harness, informá etapa **harness** y verificá coherencia de instrucciones,
    límites de autorización y pruebas de las herramientas modificadas; después pasá al punto 5.
    Si el diff de una fase no trae código de aplicación ni tests, revisá el spec y no pidas tests ni

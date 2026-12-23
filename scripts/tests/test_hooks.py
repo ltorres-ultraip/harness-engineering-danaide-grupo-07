@@ -1,4 +1,4 @@
-"""La misma regla para eventos nativos de Cursor/Codex y rutas Windows/Linux."""
+"""Regla de edición por fase para eventos nativos de Codex sobre Linux."""
 
 import importlib.util
 import json
@@ -23,43 +23,36 @@ class HooksTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         subprocess.run(['git', 'init', '-q', '-b', 'main', str(self.root)], check=True)
 
-    def correr(self, agente, entrada):
-        result = subprocess.run([sys.executable, str(SCRIPT), '--agente', agente],
+    def correr(self, entrada):
+        result = subprocess.run([sys.executable, str(SCRIPT), '--agente', 'codex'],
                                 input=entrada, cwd=self.root, capture_output=True,
                                 text=True, encoding='utf-8', check=True)
         return json.loads(result.stdout)
 
-    def permiso(self, salida, agente):
-        if agente == 'cursor':
-            return salida['permission']
+    def permiso(self, salida):
         return salida.get('hookSpecificOutput', {}).get('permissionDecision', 'allow')
 
-    def evento(self, agente, ruta):
-        if agente == 'cursor':
-            return {'tool_name': 'Write', 'cwd': str(self.root), 'tool_input': {'file_path': ruta}}
+    def evento(self, ruta):
         return {'tool_name': 'apply_patch', 'cwd': str(self.root), 'tool_input': {
             'command': f'*** Begin Patch\n*** Add File: {ruta}\n+ejemplo\n*** End Patch',
         }}
 
-    def test_ambas_ia_bloquean_aplicacion_en_main(self):
-        for agente in ['cursor', 'codex']:
-            for ruta in ['app/main.py', r'app\main.py']:
-                with self.subTest(agente=agente, ruta=ruta):
-                    salida = self.correr(agente, json.dumps(self.evento(agente, ruta)))
-                    self.assertEqual(self.permiso(salida, agente), 'deny')
-                    self.assertFalse((self.root / 'app/main.py').exists())
+    def test_codex_bloquea_aplicacion_en_main(self):
+        for ruta in ['app/main.py', str(self.root / 'app/main.py')]:
+            with self.subTest(ruta=ruta):
+                salida = self.correr(json.dumps(self.evento(ruta)))
+                self.assertEqual(self.permiso(salida), 'deny')
+                self.assertFalse((self.root / 'app/main.py').exists())
 
-    def test_ambas_ia_permiten_fase_con_spec(self):
+    def test_codex_permite_fase_con_spec(self):
         subprocess.run(['git', '-C', str(self.root), 'switch', '-c', 'MDA-1-tickets'], check=True,
                        capture_output=True)
         path = self.root / 'specs/001/spec.md'
         path.parent.mkdir(parents=True)
         path.write_text('# MDA-1\r\n', encoding='utf-8-sig')
-        for agente in ['cursor', 'codex']:
-            with self.subTest(agente=agente):
-                self.assertEqual(self.permiso(self.correr(
-                    agente, json.dumps(self.evento(agente, 'app/main.py')),
-                ), agente), 'allow')
+        self.assertEqual(self.permiso(self.correr(
+            json.dumps(self.evento('app/main.py')),
+        )), 'allow')
 
     def test_no_basta_una_mencion_a_otra_fase(self):
         subprocess.run(['git', '-C', str(self.root), 'switch', '-c', 'MDA-2-respuestas'],
@@ -67,32 +60,20 @@ class HooksTest(unittest.TestCase):
         path = self.root / 'specs/001/spec.md'
         path.parent.mkdir(parents=True)
         path.write_text('# MDA-1\n\n\n\n\nFuera de alcance: MDA-2\n', encoding='utf-8')
-        for agente in ['cursor', 'codex']:
-            with self.subTest(agente=agente):
-                self.assertEqual(self.permiso(self.correr(
-                    agente, json.dumps(self.evento(agente, 'app/main.py')),
-                ), agente), 'deny')
+        self.assertEqual(self.permiso(self.correr(
+            json.dumps(self.evento('app/main.py')),
+        )), 'deny')
 
     def test_harness_y_documentacion_permitidos(self):
-        for agente in ['cursor', 'codex']:
-            for ruta in ['.agents/skills/demo/script.py', r'.codex\hooks.json', 'docs/guía.md',
-                         'scripts/hooks/spec_primero.py', '.cursor/hooks.json']:
-                with self.subTest(agente=agente, ruta=ruta):
-                    self.assertEqual(self.permiso(self.correr(
-                        agente, json.dumps(self.evento(agente, ruta)),
-                    ), agente), 'allow')
+        for ruta in ['.agents/skills/demo/script.py', '.codex/hooks.json', 'docs/guía.md',
+                     'scripts/hooks/spec_primero.py']:
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self.permiso(self.correr(
+                    json.dumps(self.evento(ruta)),
+                )), 'allow')
 
     def test_error_de_entrada_conserva_fallo_abierto(self):
-        for agente in ['cursor', 'codex']:
-            with self.subTest(agente=agente):
-                self.assertEqual(self.permiso(self.correr(agente, '{roto'), agente), 'allow')
-
-    def test_windows_absoluto_y_relativo_sin_depender_del_host(self):
-        for ruta in [r'C:\equipo ñ\repo\app\main.py', r'app\main.py', 'app/main.py']:
-            with self.subTest(ruta=ruta):
-                self.assertEqual(hook.relativa(ruta, r'C:\equipo ñ\repo'), 'app/main.py')
-        self.assertEqual(hook.relativa(r'.agents\skills\demo\..\demo\script.py', r'C:\repo'),
-                         '.agents/skills/demo/script.py')
+        self.assertEqual(self.permiso(self.correr('{roto')), 'allow')
 
     def test_patch_codex_extrae_origen_y_destino_de_renombrado(self):
         entrada = {'tool_input': {'command': '*** Begin Patch\n*** Update File: docs/guía.md\n'
@@ -100,9 +81,17 @@ class HooksTest(unittest.TestCase):
         self.assertEqual(hook.rutas_del_evento(entrada), ['docs/guía.md', 'app/main.py'])
         self.assertFalse(hook.decidir(hook.rutas_del_evento(entrada), self.root, self.root, 'main')[0])
 
-    def test_evento_cursor_con_json_serializado(self):
-        entrada = {'tool_input': json.dumps({'file_path': r'app\main.py'})}
-        self.assertEqual(hook.rutas_del_evento(entrada), [r'app\main.py'])
+    def test_evento_codex_con_json_serializado(self):
+        entrada = self.evento('app/main.py')
+        entrada['tool_input'] = json.dumps(entrada['tool_input'])
+        self.assertEqual(hook.rutas_del_evento(entrada), ['app/main.py'])
+
+    def test_eventos_de_edicion_de_codex_bloquean_aplicacion_en_main(self):
+        for herramienta in ['Edit', 'Write']:
+            with self.subTest(herramienta=herramienta):
+                entrada = {'tool_name': herramienta, 'cwd': str(self.root),
+                           'tool_input': {'file_path': 'app/main.py'}}
+                self.assertEqual(self.permiso(self.correr(json.dumps(entrada))), 'deny')
 
     def test_patch_con_crlf_conserva_la_ruta(self):
         entrada = {'tool_input': {'command': '*** Begin Patch\r\n*** Add File: docs/guía.md\r\n'

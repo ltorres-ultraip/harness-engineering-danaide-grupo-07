@@ -1,15 +1,14 @@
-"""Regla compartida: editar aplicación solo en una fase con spec; adaptadores JSON nativos."""
+"""Hook de Codex: editar aplicación solo en una fase con spec."""
 
 import argparse
 import json
-import ntpath
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 import re
 import subprocess
 import sys
 
 
-LIBRES = ('specs/', 'docs/', '.agents/', '.cursor/', '.codex/', '.github/', 'scripts/')
+LIBRES = ('specs/', 'docs/', '.agents/', '.codex/', '.github/', 'scripts/')
 CLAVE = re.compile(r'(?<![\w-])MDA-\d+(?!\d)', re.I)
 RUTA_PATCH = re.compile(r'^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$', re.M)
 
@@ -41,24 +40,11 @@ def rutas_del_evento(evento):
 
 
 def relativa(ruta, raiz, cwd=None):
-    # PureWindowsPath permite comprobar rutas Windows incluso desde Linux.
-    if PureWindowsPath(str(raiz)).drive:
-        base = PureWindowsPath(ntpath.normpath(str(raiz)))
-        path = PureWindowsPath(ruta)
-        if not path.is_absolute():
-            path = PureWindowsPath(str(cwd or raiz)) / path
-        path = PureWindowsPath(ntpath.normpath(str(path)))
-        if sys.platform == 'win32':
-            # Git y cwd pueden usar nombres largos, alias 8.3 o junctions distintos.
-            # realpath resuelve también los padres existentes de archivos nuevos.
-            base = PureWindowsPath(ntpath.realpath(str(base)))
-            path = PureWindowsPath(ntpath.realpath(str(path)))
-    else:
-        base = Path(raiz).resolve()
-        path = Path(ruta.replace('\\', '/'))
-        if not path.is_absolute():
-            path = Path(cwd or raiz) / path
-        path = path.resolve()
+    base = Path(raiz).resolve()
+    path = Path(ruta)
+    if not path.is_absolute():
+        path = Path(cwd or raiz) / path
+    path = path.resolve()
     try:
         return path.relative_to(base).as_posix()
     except ValueError:
@@ -84,26 +70,20 @@ def decidir(rutas, raiz, cwd, rama):
     return False, f'Hook spec_primero: {clave} todavía no tiene spec en specs/*/spec.md.'
 
 
-def respuesta(permitir, mensaje, agente):
-    if agente == 'codex':
-        if permitir:
-            return {}  # No altera las decisiones del sandbox ni sus permisos.
-        return {'hookSpecificOutput': {
-            'hookEventName': 'PreToolUse',
-            'permissionDecision': 'deny',
-            'permissionDecisionReason': mensaje,
-        }}
-    salida = {'permission': 'allow' if permitir else 'deny'}
-    if mensaje:
-        salida.update(user_message=mensaje, agent_message=mensaje)
-    return salida
+def respuesta(permitir, mensaje):
+    if permitir:
+        return {}  # No altera las decisiones del sandbox ni sus permisos.
+    return {'hookSpecificOutput': {
+        'hookEventName': 'PreToolUse',
+        'permissionDecision': 'deny',
+        'permissionDecisionReason': mensaje,
+    }}
 
 
-def main(agente=None):
-    if agente is None:
-        parser = argparse.ArgumentParser(description=__doc__)
-        parser.add_argument('--agente', choices=('cursor', 'codex'), required=True)
-        agente = parser.parse_args().agente
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--agente', choices=('codex',), required=True)
+    parser.parse_args()
     try:
         evento = json.loads(sys.stdin.read() or '{}')
         cwd = Path(evento.get('cwd') or Path.cwd())
@@ -116,7 +96,7 @@ def main(agente=None):
     except Exception:
         # Conserva el comportamiento original: guía de trabajo, no barrera de seguridad.
         permitir, mensaje = True, ''
-    print(json.dumps(respuesta(permitir, mensaje, agente), ensure_ascii=True))
+    print(json.dumps(respuesta(permitir, mensaje), ensure_ascii=True))
     return 0
 
 

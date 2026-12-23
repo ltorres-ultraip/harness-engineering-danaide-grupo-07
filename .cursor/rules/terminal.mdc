@@ -1,6 +1,0 @@
----
-description: Comandos nativos para Windows/PowerShell y Linux/Bash
-alwaysApply: true
----
-Seguir `AGENTS.md` y `docs/plataformas.md`: Windows usa PowerShell y Linux Bash.
-Los comandos y límites compartidos se mantienen allí, también para Codex.

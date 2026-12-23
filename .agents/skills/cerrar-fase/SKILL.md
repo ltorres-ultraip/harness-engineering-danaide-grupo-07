@@ -1,13 +1,12 @@
 ---
 name: cerrar-fase
 description: Verifica las pruebas de una fase MDA-n sin modificar el backlog y prepara su PR con trazabilidad. Usar cuando el equipo pide verificar o preparar el cierre de una fase. El cierre requiere revisión humana.
-disable-model-invocation: true
 ---
 
 # Cerrar fase
 
-Invocar en Cursor como `/cerrar-fase` y en Codex como `$cerrar-fase`.
-Los comandos Python sirven en PowerShell y Bash con el entorno activo indicado en `docs/plataformas.md`.
+Invocar en Codex como `$cerrar-fase`.
+Ejecutar en Bash sobre Linux con el entorno activo indicado en `docs/plataformas.md`.
 
 Verifica una fase y prepara su revisión. La verificación no marca el backlog, no hace commits,
 no publica el PR y no mergea. Respetar el alcance autorizado por el equipo para cada acción.

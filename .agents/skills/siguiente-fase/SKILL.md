@@ -1,13 +1,12 @@
 ---
 name: siguiente-fase
 description: Prepara o retoma el spec de la primera fase pendiente de specs/backlog.md, con entrevista al equipo y criterios EARS. Usar cuando el equipo pide "¿qué sigue?", "arrancá la próxima fase" o "spec de la fase siguiente".
-disable-model-invocation: true
 ---
 
 # Siguiente fase
 
-Invocar en Cursor como `/siguiente-fase` y en Codex como `$siguiente-fase`.
-Ejecutar Git en PowerShell (Windows) o Bash (Linux), según `docs/plataformas.md`.
+Invocar en Codex como `$siguiente-fase`.
+Ejecutar Git en Bash sobre Linux, según `docs/plataformas.md`.
 
 Prepara o retoma el spec de la primera fase pendiente. **No planifica ni escribe código**:
 termina cuando el spec está escrito y el equipo lo revisó.
