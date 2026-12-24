@@ -7,3 +7,5 @@ build/
 dist/
 .env
 .env.*
+.ruff_cache/
+reports/

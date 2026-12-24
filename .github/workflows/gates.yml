@@ -1,0 +1,97 @@
+# Gates del grupo: corren en cada PR y en cada push a main, para todos, en el servidor.
+# El gate reporta en CI; para bloquear el merge hay que exigir el check en el repositorio.
+# Kit de la clase 4. Ajustar al repo del grupo las variables de env (abajo).
+name: gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # Pruebas del kit; la aplicación se ejecuta aparte con PostgreSQL y Compose.
+  COMANDO_TESTS: "python -m pytest -o addopts= -q evals/tests gates/tests .cursor/hooks/tests"
+  # Reglas de lint (ruff). Errores de sintaxis, nombres sin definir e imports sin usar, para empezar.
+  REGLAS_LINT: "--select E,F,W --ignore E501"
+
+jobs:
+  trazabilidad:
+    name: Trazabilidad (fase tachada = test por criterio)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python gates/trazabilidad.py
+
+  eval-spec:
+    name: Eval de los specs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python evals/eval_spec.py
+
+  secretos:
+    name: Secretos (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # toda la historia: un secreto borrado en un commit posterior sigue ahí
+      - name: Instalar gitleaks
+        run: curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz gitleaks
+      - name: Buscar secretos en la historia
+        # Toda la historia de la rama que se mergea (HEAD), no las otras ramas del repo.
+        run: ./gitleaks git . --log-opts="HEAD" --redact --no-banner -v
+
+  tests-y-lint:
+    name: Tests y lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Instalar herramientas de controles
+        run: python -m pip install pytest==9.2.0 ruff==0.17.7
+      - name: Detectar aplicación
+        id: aplicacion
+        run: |
+          if [ -f pyproject.toml ]; then
+            echo "presente=true" >> "$GITHUB_OUTPUT"
+          elif [ -d app ] || [ -d tests ] || [ -f compose.yaml ]; then
+            echo "::error::Aplicación incompleta: falta pyproject.toml."
+            exit 1
+          else
+            echo "presente=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Rama sin aplicación: se verifican solo los controles."
+          fi
+      - name: Instalar aplicación con versiones fijadas
+        if: steps.aplicacion.outputs.presente == 'true'
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m pip install -c requirements-test.txt -e '.[test]'
+          python -m pip check
+      - name: Lint (ruff)
+        run: ruff check $REGLAS_LINT .
+      - name: Tests de los controles
+        run: ${{ env.COMANDO_TESTS }}
+      - name: Suite completa SQLite, PostgreSQL y Compose
+        if: steps.aplicacion.outputs.presente == 'true'
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python gates/validar_aplicacion.py --report reports/mda1.xml
+      - name: Guardar reporte de la aplicación
+        if: always() && hashFiles('reports/mda1.xml') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: mda1-pytest
+          path: reports/mda1.xml

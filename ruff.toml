@@ -1,0 +1,58 @@
+# Las fixtures se importan para que pytest las registre y las inyecte por nombre.
+# Excepciones para las ocho fixtures existentes; no se excluyen F401/F811 globalmente.
+[lint.pyflakes]
+allowed-unused-imports = [
+    "t06_support.creation_api",
+    "t09_support.pagination_api",
+    "t10_support.field_filter_api",
+    "t11_support.date_filter_api",
+    "t12_support.search_api",
+    "t13_support.combination_api",
+    "t13_support.combined_pagination_api",
+    "t14_support.log_api",
+]
+
+# F811 interpreta el parámetro de inyección como una redefinición del import.
+# Lista explícita de los archivos afectados de MDA-1, sin editar sus pruebas.
+# En estos archivos siguen activas las demás reglas de lint; en archivos nuevos
+# y en el código de aplicación/controles F811 también sigue activa.
+[lint.per-file-ignores]
+"tests/t09_support.py" = ["F811"]
+"tests/t10_support.py" = ["F811"]
+"tests/t11_support.py" = ["F811"]
+"tests/t12_support.py" = ["F811"]
+"tests/t13_support.py" = ["F811"]
+"tests/t14_support.py" = ["F811"]
+"tests/test_r01_t06_creation_access.py" = ["F811"]
+"tests/test_r01_t07_detail_access.py" = ["F811"]
+"tests/test_r01_t08_list_access.py" = ["F811"]
+"tests/test_r01_t09_pagination_access.py" = ["F811"]
+"tests/test_r01_t10_filter_access.py" = ["F811"]
+"tests/test_r01_t11_date_access.py" = ["F811"]
+"tests/test_r01_t12_search_access.py" = ["F811"]
+"tests/test_r01_t13_combined_access.py" = ["F811"]
+"tests/test_r04_t08_list_http.py" = ["F811"]
+"tests/test_r05_t06_creation_http.py" = ["F811"]
+"tests/test_r08_t06_creation_validation.py" = ["F811"]
+"tests/test_r11_t07_detail_http.py" = ["F811"]
+"tests/test_r12_t07_detail_errors.py" = ["F811"]
+"tests/test_r13_r19_r20_t09_pagination.py" = ["F811"]
+"tests/test_r14_t10_field_filters.py" = ["F811"]
+"tests/test_r15_t11_date_filters.py" = ["F811"]
+"tests/test_r16_t12_text_search.py" = ["F811"]
+"tests/test_r17_t13_combined_conditions.py" = ["F811"]
+"tests/test_r18_t08_list_order.py" = ["F811"]
+"tests/test_r21_t13_filtered_pagination.py" = ["F811"]
+"tests/test_r22_t12_search_no_matches.py" = ["F811"]
+"tests/test_r23_t09_pagination_validation.py" = ["F811"]
+"tests/test_r23_t10_filter_validation.py" = ["F811"]
+"tests/test_r23_t11_date_validation.py" = ["F811"]
+"tests/test_r23_t12_search_validation.py" = ["F811"]
+"tests/test_r23_t13_combined_validation.py" = ["F811"]
+"tests/test_r24_t14_denial_logs.py" = ["F811"]
+"tests/test_r24_t14_failure_logs.py" = ["F811"]
+"tests/test_r24_t14_success_logs.py" = ["F811"]
+"tests/test_r24_t14_validation_logs.py" = ["F811"]
+"tests/test_r25_t09_empty_pages.py" = ["F811"]
+"tests/test_t06_creation_transaction.py" = ["F811"]
+"tests/test_r24_database_url_configuration.py" = ["F811"]
