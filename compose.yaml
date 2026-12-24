@@ -1,0 +1,67 @@
+x-postgres: &postgres
+  image: postgres:18.7-bookworm@sha256:d61945156bb80d74caf2b77220d826eca2c1bc4e28fc8d9a4b3b7addd490ad3d
+  environment: &postgres-environment
+    POSTGRES_USER: ${POSTGRES_USER:?Falta POSTGRES_USER sintético}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD externo}
+    POSTGRES_DB: ${POSTGRES_DB:?Falta POSTGRES_DB sintético}
+    POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+  # Evitar valores SQL, parámetros y contexto de errores en logs del servidor.
+  command:
+    - postgres
+    - -c
+    - log_statement=none
+    - -c
+    - log_min_error_statement=panic
+    - -c
+    - log_parameter_max_length=0
+    - -c
+    - log_parameter_max_length_on_error=0
+    - -c
+    - log_error_verbosity=terse
+  healthcheck:
+    test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+    interval: 2s
+    timeout: 5s
+    retries: 30
+    start_period: 5s
+
+services:
+  db:
+    <<: *postgres
+    volumes:
+      - tickets-data:/var/lib/postgresql
+
+  db-test:
+    <<: *postgres
+    environment:
+      <<: *postgres-environment
+      POSTGRES_DB: ${POSTGRES_TEST_DB:?Falta POSTGRES_TEST_DB sintético separado}
+    tmpfs:
+      - /var/lib/postgresql:size=512m
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-0}:5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: ${BUILD_NETWORK:-default}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL:-}
+      AUTH_IDENTITIES_JSON: ${AUTH_IDENTITIES_JSON:-}
+      AUTH_TOKEN_TTL_HOURS: ${AUTH_TOKEN_TTL_HOURS:-24}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  tickets-data:
