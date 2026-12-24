@@ -16,13 +16,16 @@ from pathlib import Path
 
 BACKLOG = Path("specs/backlog.md")
 # Carpetas que no son del proyecto: el kit trae sus propios tests con nombres test_r<n>.
-EXCLUIR = (".cursor", ".git", "gates", "evals", ".venv", "venv", "node_modules")
+EXCLUIR = (".cursor", ".agents", ".codex", ".git", "gates", "evals", ".venv", "venv", "node_modules")
 
 FASE = re.compile(r"^\s*[-*]\s+\[(?P<marca>[ xX])\]\s+(?P<resto>.*)$", re.M)
 CLAVE = re.compile(r"MDA-\d+", re.I)
 LINK_SPEC = re.compile(r"\]\(([^)]*spec\.md)\)")
 CRITERIO = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?R(\d+)(?:\*\*|\s*[.:)–—-])", re.M | re.I)
-TEST_POR_NOMBRE = re.compile(r"^\s*(?:async\s+)?def\s+test_r(\d+)(?:_|\()", re.M | re.I)
+# Solo el prefijo declara requisitos: test_r04_r13_r19_... acredita los tres.
+# Un r<n> dentro de la descripción del test no agrega cobertura.
+TEST_POR_NOMBRE = re.compile(
+    r"^\s*(?:async\s+)?def\s+test_((?:r\d+_)*r\d+)(?:_|\()", re.M | re.I)
 
 
 def anotar(nivel, mensaje):
@@ -61,7 +64,8 @@ def tests_por_criterio():
         if any(parte in EXCLUIR for parte in archivo.parts):
             continue
         texto = archivo.read_text(encoding="utf-8", errors="ignore")
-        cubiertos.update(int(n) for n in TEST_POR_NOMBRE.findall(texto))
+        for prefijo in TEST_POR_NOMBRE.findall(texto):
+            cubiertos.update(int(n) for n in re.findall(r"r(\d+)", prefijo, re.I))
     return cubiertos
 
 

@@ -12,10 +12,8 @@ permissions:
   contents: read
 
 env:
-  # Comando de tests. Vacío = el job avisa y no los corre. Ejemplos:
-  #   python -m pytest -q
-  #   docker compose run --rm api pytest -q
-  COMANDO_TESTS: "python -m pytest -q evals/tests gates/tests .cursor/hooks/tests"
+  # Pruebas del kit; la aplicación se ejecuta aparte con PostgreSQL y Compose.
+  COMANDO_TESTS: "python -m pytest -o addopts= -q evals/tests gates/tests .cursor/hooks/tests"
   # Reglas de lint (ruff). Errores de sintaxis, nombres sin definir e imports sin usar, para empezar.
   REGLAS_LINT: "--select E,F,W --ignore E501"
 
@@ -27,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: python gates/trazabilidad.py
 
   eval-spec:
@@ -37,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: python evals/eval_spec.py
 
   secretos:
@@ -56,22 +54,44 @@ jobs:
   tests-y-lint:
     name: Tests y lint
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Lint (ruff)
+          python-version: "3.14"
+      - name: Instalar herramientas de controles
+        run: python -m pip install pytest==9.2.0 ruff==0.17.7
+      - name: Detectar aplicación
+        id: aplicacion
         run: |
-          pip install --quiet ruff
-          ruff check $REGLAS_LINT .
-      - name: Tests
-        run: |
-          if [ -z "$COMANDO_TESTS" ]; then
-            echo "::notice::Sin COMANDO_TESTS: los tests no corren en el CI. Completarlo en .github/workflows/gates.yml."
-            exit 0
+          if [ -f pyproject.toml ]; then
+            echo "presente=true" >> "$GITHUB_OUTPUT"
+          elif [ -d app ] || [ -d tests ] || [ -f compose.yaml ]; then
+            echo "::error::Aplicación incompleta: falta pyproject.toml."
+            exit 1
+          else
+            echo "presente=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Rama sin aplicación: se verifican solo los controles."
           fi
-          pip install --quiet pytest
-          for f in requirements*.txt; do [ -f "$f" ] && pip install --quiet -r "$f"; done
-          if [ -f pyproject.toml ]; then pip install --quiet -e . 2>/dev/null || true; fi
-          eval "$COMANDO_TESTS"
+      - name: Instalar aplicación con versiones fijadas
+        if: steps.aplicacion.outputs.presente == 'true'
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m pip install -c requirements-test.txt -e '.[test]'
+          python -m pip check
+      - name: Lint (ruff)
+        run: ruff check $REGLAS_LINT .
+      - name: Tests de los controles
+        run: ${{ env.COMANDO_TESTS }}
+      - name: Suite completa SQLite, PostgreSQL y Compose
+        if: steps.aplicacion.outputs.presente == 'true'
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python gates/validar_aplicacion.py --report reports/mda1.xml
+      - name: Guardar reporte de la aplicación
+        if: always() && hashFiles('reports/mda1.xml') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: mda1-pytest
+          path: reports/mda1.xml

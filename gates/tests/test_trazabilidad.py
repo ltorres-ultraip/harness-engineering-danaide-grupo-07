@@ -67,3 +67,38 @@ def test_spec_por_encabezado_sin_link(repo):
 def test_sin_backlog_pasa(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert trazabilidad.main() == 0
+
+
+@pytest.mark.parametrize("prefijo", ["r1_r2", "r01_r02", "R01_R02"])
+def test_criterios_compartidos_en_un_test_cuentan_todos(repo, prefijo):
+    backlog(repo, "x")
+    (repo / "tests/test_tickets.py").write_text(
+        f"def test_{prefijo}_contrato_compartido():\n    pass\n", encoding="utf-8")
+    assert trazabilidad.main() == 0
+
+
+def test_criterio_realmente_ausente_sigue_bloqueando(repo, capsys):
+    backlog(repo, "x")
+    (repo / "specs/001-tickets/spec.md").write_text(
+        SPEC + "- **R3.** When a, the system shall b.\n", encoding="utf-8")
+    (repo / "tests/test_tickets.py").write_text(
+        "async def test_r01_r02_contrato():\n    pass\n", encoding="utf-8")
+    assert trazabilidad.main() == 1
+    salida = capsys.readouterr().out
+    assert "le faltan tests: R3." in salida
+
+
+def test_ids_dentro_de_la_descripcion_no_acreditan_otro_criterio(repo):
+    backlog(repo, "x")
+    (repo / "tests/test_tickets.py").write_text(
+        "def test_r1_rechaza_texto_r2_en_payload():\n    pass\n", encoding="utf-8")
+    assert trazabilidad.main() == 1
+
+
+@pytest.mark.parametrize("carpeta", [".cursor", ".agents", ".codex", "gates", "evals"])
+def test_tests_del_harness_no_acreditan_la_aplicacion(repo, carpeta):
+    backlog(repo, "x")
+    (repo / carpeta).mkdir(exist_ok=True)
+    (repo / carpeta / "test_fixture.py").write_text(
+        "def test_r1_r2_fixture():\n    pass\n", encoding="utf-8")
+    assert trazabilidad.main() == 1
