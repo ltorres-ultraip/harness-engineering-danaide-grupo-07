@@ -7,10 +7,14 @@ Ejecutar sin opciones o con `--check` tiene el mismo efecto. La revisión humana
 cierre de fase siguen el acuerdo de [constitution.md](../constitution.md); un resultado
 automático satisfactorio no los sustituye. No se cambian las casillas desde el script.
 
-Esta rama ya integra la aplicación de MDA-1 y el harness, junto con la constitución
-que establece Python 3.14 para la aplicación. Los gates de aplicación siguen
-pendientes de integración completa en CI: el workflow comprueba el harness y la
-recolección de pytest y T16 dentro de la imagen recién construida.
+MDA-1 está integrada mediante el [PR #2](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/2),
+el Harness mediante el [PR #4](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/4)
+y Gates mediante el [PR #3](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/3).
+Las verificaciones de Gates y Harness Linux aprobaron sobre el merge `ec3bfac`.
+La constitución establece Python 3.14 para la aplicación. El workflow del harness
+comprueba sus herramientas, la recolección de pytest y T16 dentro de la imagen;
+el de Gates ejecuta también la suite funcional SQLite, PostgreSQL y Compose.
+Esta evidencia del merge no acredita la ejecución de CI del diff documental actual.
 
 El harness usa Codex sobre Linux/Bash. Las skills viven en `.agents/skills/`.
 La instalación, los comandos, el hook y los límites de las comprobaciones están
@@ -51,8 +55,8 @@ En el spec también se normalizan los IDs antes de comprobar duplicados: `R1` y
 El código de salida es 0 si la verificación del perfil es satisfactoria y 1 si falla;
 argumentos inválidos devuelven 2. La lectura humana de las aserciones sigue siendo necesaria.
 Los IDs se buscan en `tests/`: antes de agregar otra fase con R1, R2, etc., hay que
-acordar su separación. La regresión funcional completa de la aplicación sigue
-pendiente de integración en CI.
+acordar su separación. La regresión funcional completa de la aplicación está
+integrada en CI mediante [gates.yml](../.github/workflows/gates.yml).
 
 ## Instrucciones y herramientas
 
@@ -102,7 +106,7 @@ Reprodujo el reconocimiento incorrecto de R2 en `test_r1_rechaza_texto_r2_en_pay
 y lo corrigió con `ids_del_test()`, conservando los tests preexistentes. La suite
 de aquella tarea aprobó 46 tests y 39 subtests en Linux/Python 3.14.10, junto con
 Ruff y `git diff --check`. El backlog conservó sus bytes. Esa aprobación corresponde
-a la corrección; la revisión del conjunto del harness por otra integrante sigue pendiente.
+a la corrección; en aquella fecha, la revisión del conjunto del harness por otra integrante seguía pendiente.
 
 Las comprobaciones de Codex CLI y de la extensión de VS Code del 17/12/2026 están
 en [plataformas.md](plataformas.md#comprobación-codex-cli--17122026) y en su
@@ -110,7 +114,7 @@ en [plataformas.md](plataformas.md#comprobación-codex-cli--17122026) y en su
 Acreditaron carga acotada de skills en CLI y bloqueo/permiso del hook de aquella
 definición, después de aprobar su confianza. Tras cambiar la configuración del hook,
 corresponde revisar la definición vigente en el cliente. Las skills dentro de la
-extensión y la regresión funcional de MDA-1 siguen pendientes.
+extensión y la regresión funcional de MDA-1 seguían pendientes en aquella comprobación.
 
 La suite del harness cubre el comando del hook en Bash desde la raíz y un subdirectorio,
 rutas con espacios y acentos, enlaces simbólicos y escapes con `..`. Los tests del
@@ -123,8 +127,9 @@ La validación local del 23/12/2026 sobre Linux/Python 3.12.3 aprobó **52 tests
 42 subtests**, sin omisiones, el diagnóstico de rutas, Ruff y `git diff --check`.
 También se comprobaron enlaces locales, sintaxis Bash y configuración JSON, YAML
 y TOML. El backlog y la suite del verificador de cierre conservaron sus bytes.
-La ejecución de la matriz actual en CI y la activación de la definición actual
-del hook en el cliente quedan pendientes.
+En aquella validación quedaron pendientes la ejecución de la matriz en CI y la
+activación de la definición del hook en el cliente. La matriz ya aprobó sobre
+`ec3bfac`; la activación del hook en el cliente sigue pendiente de comprobar.
 
 La corrección de la dependencia Docker de T16 del **23/12/2026** se validó sobre
 HEAD `8963bad05b792fe13b29f5cadf4139077ced1abf` más el diff local de T16, los
@@ -140,4 +145,5 @@ del contrato del harness conservaron su AST, y el backlog conservó sus bytes.
 Esta evidencia es distinta del GREEN histórico de T16: la ejecución remota del
 workflow y la regresión funcional completa PostgreSQL/Compose no se ejecutaron
 en esta corrección. La revisión final de Codex es propia de quien implementó;
-la revisión humana sigue pendiente.
+en aquella corrección, la revisión humana seguía pendiente. El estado de integración
+vigente se indica al inicio de este documento.
