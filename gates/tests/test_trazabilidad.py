@@ -102,3 +102,33 @@ def test_tests_del_harness_no_acreditan_la_aplicacion(repo, carpeta):
     (repo / carpeta / "test_fixture.py").write_text(
         "def test_r1_r2_fixture():\n    pass\n", encoding="utf-8")
     assert trazabilidad.main() == 1
+
+
+@pytest.mark.parametrize("inicio", ['"""', 'ejemplo = """'])
+def test_definiciones_en_texto_multilinea_no_acreditan_criterios(repo, capsys, inicio):
+    backlog(repo, "x")
+    (repo / "tests/test_tickets.py").write_text(
+        f'{inicio}\ndef test_r1_documentado():\n    pass\n"""\n'
+        '\ndef test_r2_real():\n    pass\n', encoding="utf-8")
+    assert trazabilidad.main() == 1
+    assert trazabilidad.tests_por_criterio() == {2}
+    assert "le faltan tests: R1." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("declaracion", ["def", "async def"])
+def test_funciones_reales_con_bom_acreditan_criterios(repo, declaracion):
+    backlog(repo, "x")
+    (repo / "tests/test_tickets.py").write_text(
+        f"{declaracion} test_R01_R02_contrato():\n    pass\n", encoding="utf-8-sig")
+    assert trazabilidad.main() == 0
+
+
+def test_sintaxis_invalida_falla_sin_acreditar_criterios(repo, capsys):
+    backlog(repo, "x")
+    (repo / "tests/test_tickets.py").write_text(
+        "def test_r1_r2_roto(:\n", encoding="utf-8")
+    assert trazabilidad.main() == 1
+    salida = capsys.readouterr()
+    assert "No se pudieron analizar las pruebas" in salida.out
+    assert "test_tickets.py" in salida.out
+    assert "Traceback" not in salida.out + salida.err

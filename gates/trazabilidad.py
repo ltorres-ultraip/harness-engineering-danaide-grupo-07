@@ -9,6 +9,7 @@ Es el mismo chequeo de nombres que hace cerrar-fase (verificar_cierre.py), corri
 todos y no solo cuando alguien se acuerda de llamar la skill. Vincula por nombre: que el test de
 verdad cubra el criterio lo sigue mirando una persona en el PR.
 """
+import ast
 import os
 import re
 import sys
@@ -24,8 +25,21 @@ LINK_SPEC = re.compile(r"\]\(([^)]*spec\.md)\)")
 CRITERIO = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?R(\d+)(?:\*\*|\s*[.:)–—-])", re.M | re.I)
 # Solo el prefijo declara requisitos: test_r04_r13_r19_... acredita los tres.
 # Un r<n> dentro de la descripción del test no agrega cobertura.
-TEST_POR_NOMBRE = re.compile(
-    r"^\s*(?:async\s+)?def\s+test_((?:r\d+_)*r\d+)(?:_|\()", re.M | re.I)
+ID_EN_NOMBRE = re.compile(r"r(\d+)", re.I)
+
+
+def ids_del_test(nombre):
+    """Mismo contrato de prefijos que verificar_cierre.py, sin dependencias del harness."""
+    funcion = nombre.split("[", 1)[0]
+    if not funcion.startswith("test_"):
+        return set()
+    ids = set()
+    for parte in funcion[5:].split("_"):
+        match = ID_EN_NOMBRE.fullmatch(parte)
+        if match is None:
+            break
+        ids.add(int(match.group(1)))
+    return ids
 
 
 def anotar(nivel, mensaje):
@@ -63,9 +77,10 @@ def tests_por_criterio():
     for archivo in Path(".").rglob("test_*.py"):
         if any(parte in EXCLUIR for parte in archivo.parts):
             continue
-        texto = archivo.read_text(encoding="utf-8", errors="ignore")
-        for prefijo in TEST_POR_NOMBRE.findall(texto):
-            cubiertos.update(int(n) for n in re.findall(r"r(\d+)", prefijo, re.I))
+        tree = ast.parse(archivo.read_text(encoding="utf-8-sig"), filename=str(archivo))
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                cubiertos.update(ids_del_test(node.name))
     return cubiertos
 
 
@@ -77,7 +92,11 @@ def main():
     if not BACKLOG.exists():
         print("Sin specs/backlog.md todavía: nada que verificar.")
         return 0
-    cubiertos = tests_por_criterio()
+    try:
+        cubiertos = tests_por_criterio()
+    except (OSError, UnicodeError, SyntaxError) as exc:
+        anotar("error", f"No se pudieron analizar las pruebas: {exc}")
+        return 1
     rama = os.environ.get("GITHUB_HEAD_REF", "")
     fallas = 0
     for clave, tachada, link in fases(BACKLOG.read_text(encoding="utf-8", errors="ignore")):
