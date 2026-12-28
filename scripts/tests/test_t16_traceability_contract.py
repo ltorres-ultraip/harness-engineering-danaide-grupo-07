@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 @pytest.fixture(params=[
     ('tests/test_t16_traceability.py', 'acceptance_ids'),
     ('.agents/skills/cerrar-fase/verificar_cierre.py', 'ids_del_test'),
-], ids=['t16', 'cierre'])
+    ('gates/trazabilidad.py', 'ids_del_test'),
+], ids=['t16', 'cierre', 'gate'])
 def parser(request):
     path, function = request.param
     spec = importlib.util.spec_from_file_location('parser_contract', ROOT / path)
