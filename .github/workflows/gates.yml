@@ -13,7 +13,7 @@ permissions:
 
 env:
   # Pruebas del kit; la aplicación se ejecuta aparte con PostgreSQL y Compose.
-  COMANDO_TESTS: "python -m pytest -o addopts= -q evals/tests gates/tests .cursor/hooks/tests"
+  COMANDO_TESTS: "python -m pytest -o addopts= -q evals/tests gates/tests"
   # Reglas de lint (ruff). Errores de sintaxis, nombres sin definir e imports sin usar, para empezar.
   REGLAS_LINT: "--select E,F,W --ignore E501"
 

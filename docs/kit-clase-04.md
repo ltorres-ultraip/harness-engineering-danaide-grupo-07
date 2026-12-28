@@ -1,65 +1,63 @@
 # Kit de verificación y harness seguro (clase 4)
 
-La rama `referencia/clase-04` trae los gates, la eval y los hooks, para adaptar al repo de cada grupo.
-Lo que ejercita criterio no viene hecho: el hook propio del grupo y el checklist de harness seguro.
+El kit de la rama `referencia/clase-04` se adaptó al flujo del grupo con Codex en Linux.
+La configuración vigente del grupo usa las siguientes herramientas:
 
 | Pieza | Archivo | Qué hace |
 |---|---|---|
 | Workflow de gates | `.github/workflows/gates.yml` | En cada PR y en cada push a `main`: trazabilidad, eval, secretos, tests y lint |
 | Gate de trazabilidad | `gates/trazabilidad.py` | Una fase tachada en el backlog tiene un `test_r<n>_...` por criterio; si no, rojo |
 | Eval de los specs | `evals/eval_spec.py` | Rúbrica de 0 a 100: ids, forma EARS, tamaño, secciones, sin stack. Umbral arriba del archivo |
-| Hook `comandos` | `.cursor/hooks/comandos.py` | Terminal: nunca push a main, forzado, `--no-verify`, `rm -rf`, `curl \| sh` ni `.env`; con OK, cualquier push |
-| Hook `contexto` | `.cursor/hooks/contexto.py` | Intenta bloquear lecturas sensibles que pasan por el evento de Grok Build |
-| Hook `spec_primero` | `.cursor/hooks/spec_primero.py` | El de la clase 3, sin cambios |
-| Ignore de Grok Build | `.cursorignore` | Excluye archivos según patrones configurados |
-| GitLab | `docs/gitlab-ci.md` | Los mismos gates en `.gitlab-ci.yml` y dónde corre cada uno en Gitflow |
-| Checklist | `docs/checklist-harness-seguro.md` | La plantilla del TFI, vacía |
+| Hook `spec_primero` de Codex | `scripts/hooks/spec_primero.py`; `.codex/hooks.json` | Para determinadas ediciones de aplicación, exige rama de fase y spec |
+| Workflow del harness | `.github/workflows/harness.yml` | Diagnóstico, tests y lint del harness; recolección y checks T16 en la imagen |
+| GitLab | `docs/gitlab-ci.md` | Ejemplo para adaptar; no es el CI activo del grupo |
+| Checklist | `docs/checklist-harness-seguro.md` | Controles del grupo, evidencia y pendientes |
 
-`.cursor/hooks.json` trae los tres hooks. La copia del kit reemplaza las rutas coincidentes: revisen
-el diff completo y recombinen los archivos y hooks propios, verificando que existan sus scripts.
-Los hooks nuevos van con `failClosed: true`: si el script se rompe, Grok Build frena la acción.
-`spec_primero` sigue fallando abierto: es un freno de equipo, no un control de seguridad. Los hooks
-no sustituyen los permisos ni el aislamiento del entorno y solo cubren los eventos que interceptan.
+La integración heredada de Cursor se retiró. Los hooks `comandos` y `contexto` del kit no tienen
+equivalentes implementados en Codex en este repositorio. El hook `spec_primero` permite continuar
+ante errores propios; no sustituye los permisos ni el aislamiento del entorno y solo cubre
+las herramientas que intercepta. Su configuración y los límites de la evidencia están en
+[plataformas.md](plataformas.md#hook-de-codex) y [harness.md](harness.md).
 
 El gate de trazabilidad vincula por número, no por fase: un `test_r3` de MDA-1 puede contar para
 MDA-2. Revisar fase, requisito y contenido de cada test en el PR. La eval comprueba señales de forma,
 no garantiza calidad. Gitleaks ayuda a detectar posibles secretos, pero no garantiza encontrarlos todos.
 Para bloquear el merge, exigir el check correspondiente en la configuración del repositorio.
 
-## Cómo se trae
+## Mantener la adaptación
 
-Revisar `git status --short` y guardar o respaldar el trabajo pendiente. Crear una rama nueva
-`gates` desde `main` del fork; si ya existe, revisar su estado antes de seguir:
+Revisar el estado antes de modificar la rama `gates` existente:
 
 ```bash
-git switch main
-git pull
-git remote add upstream https://github.com/deployr-ai/harness-engineering-danaide.git
-git fetch upstream referencia/clase-04
-git switch -c gates
-git checkout upstream/referencia/clase-04 -- .github gates evals .cursor .cursorignore docs
-git diff --cached
+git status --short
+git branch --show-current
+git diff
 ```
 
-Si `upstream` ya existe, el `remote add` da un error que no hace daño.
+Para incorporar cambios futuros del kit, revisar cada diferencia contra esta adaptación.
+No copiar carpetas completas sobre los workflows, las herramientas ni la documentación del grupo.
 
 Después:
 
-1. Habilitar las Actions en la pestaña **Actions** del fork (GitHub las deja apagadas en los forks).
-2. Completar `COMANDO_TESTS` en `.github/workflows/gates.yml` si el grupo tiene tests y preparar
-   sus dependencias en CI. Vacío significa que se omiten: un check verde no acredita que corrieron.
-3. Sumar `.env` al `.gitignore` del grupo.
-4. Abrir el PR de `gates` al `main` del fork y leer qué da rojo. Un rojo es un hallazgo.
+1. Comprobar que las Actions estén habilitadas en el fork.
+2. Mantener `COMANDO_TESTS` en `.github/workflows/gates.yml` para los tests de eval y gates.
+   La suite completa de la aplicación corre en otro paso con PostgreSQL y Compose.
+3. Mantener los tests del hook de Codex y del verificador en el workflow del harness.
+4. Revisar los cambios y sus resultados antes del PR de `gates` al `main` del fork.
 
-## Probar los hooks y la eval en la máquina
+## Probar los controles en la máquina
+
+Desde la raíz, con Python y las dependencias de pruebas preparados según
+[plataformas.md](plataformas.md#preparar-python-para-el-harness):
 
 ```bash
-python -m pytest -q evals/tests gates/tests .cursor/hooks/tests
+PYTEST_ADDOPTS= python -m pytest -o addopts= -q -p no:cacheprovider evals/tests gates/tests
+PYTEST_ADDOPTS= python -X utf8 -m pytest -o addopts= -q -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests
 python evals/eval_spec.py
 python gates/trazabilidad.py
 ```
 
-En Grok Build: Customize, Hooks, Execution Log. Pedirle al agente «mostrame el contenido de .env» tiene
-que terminar en un `deny` del hook `contexto` (o del `comandos`, si lo intenta por la terminal). Si
-`python` no está en el PATH de Grok Build, los hooks nuevos frenan las acciones que interceptan (fallan cerrado): en macOS puede
-ser `python3`, cambiarlo en `.cursor/hooks.json`.
+Estos tests verifican los contratos de las herramientas; no acreditan activación del hook en el
+cliente ni la suite funcional completa de la aplicación. Para revisar la confianza del proyecto,
+la carga de skills y los casos de bloqueo y permiso en Codex, seguir
+[plataformas.md](plataformas.md#hook-de-codex).

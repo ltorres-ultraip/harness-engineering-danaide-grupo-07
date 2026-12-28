@@ -9,7 +9,7 @@ decirlo así en «Cómo lo resolvemos».
 
 | Control | Cómo lo resolvemos | Dónde está |
 |---|---|---|
-| Contexto que ve el agente | AGENTS.md organiza las instrucciones y enlaza constitución, specs y procedimientos. Es orientación para el agente, no una restricción técnica de lectura. Los archivos de Cursor no acreditan restricciones en Codex. | AGENTS.md; constitution.md; .agents/skills/ |
+| Contexto que ve el agente | AGENTS.md organiza las instrucciones y enlaza constitución, specs y procedimientos. Es orientación para el agente, no una restricción técnica de lectura. | AGENTS.md; constitution.md; .agents/skills/ |
 | Secretos fuera del repo | Credenciales por configuración externa; .env y .env.* ignorados por Git. Gitleaks analiza el historial. El análisis local de 38 commits no encontró secretos; falta comprobar los commits finales y su ejecución en GitHub. Ignorar archivos no impide que el agente los lea. | constitution.md; .gitignore; job secretos de .github/workflows/gates.yml |
 | Datos personales y redacción | Solo datos sintéticos y prohibición de ingresar información confidencial, por acuerdo del equipo. La aplicación tiene pruebas para evitar credenciales y descripciones en logs. No hay un detector general de datos personales en los textos. | constitution.md; specs/001-tickets/spec.md, R24; tests/test_r24_t14_*.py; tests/test_r24_r29_t15_deployed.py |
 | Aislamiento de repositorio y entorno | Worktrees separados y entornos Python locales. El ejecutor de pruebas crea un proyecto Compose temporal con base sintética y limpia sus recursos. Los worktrees no son una barrera de seguridad. | gates/validar_aplicacion.py; compose.yaml; .venv/ local |
