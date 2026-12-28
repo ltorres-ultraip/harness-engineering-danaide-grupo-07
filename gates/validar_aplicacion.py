@@ -22,6 +22,7 @@ def ejecutar(root, reporte):
         return 1
     reporte.parent.mkdir(parents=True, exist_ok=True)
     entorno = dict(os.environ)
+    entorno.pop("PYTEST_ADDOPTS", None)
     for key in ("DATABASE_URL", "TEST_DATABASE_URL", "AUTH_IDENTITIES_JSON", "AUTH_TOKEN_TTL_HOURS",
                 "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME", "COMPOSE_ENV_FILES"):
         entorno.pop(key, None)

@@ -85,6 +85,16 @@ def test_no_hereda_configuracion_de_aplicacion_o_compose(proyecto, monkeypatch):
     assert os.environ["DATABASE_URL"] == "configuracion_ajena"
 
 
+@pytest.mark.parametrize("addopts", ['-m "not postgres and not compose"', "-k test_r1_ok"])
+def test_no_hereda_filtros_de_pytest_y_conserva_el_entorno_original(proyecto, monkeypatch, addopts):
+    monkeypatch.setenv("PYTEST_ADDOPTS", addopts)
+    llamadas = procesos(monkeypatch)
+    assert validar_aplicacion.ejecutar(proyecto, proyecto / "report.xml") == 0
+    for _, opciones in llamadas:
+        assert "PYTEST_ADDOPTS" not in opciones["env"]
+    assert os.environ["PYTEST_ADDOPTS"] == addopts
+
+
 def test_sin_archivos_de_aplicacion_no_declara_suite_aprobada(tmp_path, monkeypatch):
     llamadas = procesos(monkeypatch)
     assert validar_aplicacion.ejecutar(tmp_path, tmp_path / "report.xml") != 0
