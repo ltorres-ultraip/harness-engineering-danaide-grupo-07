@@ -9,37 +9,19 @@ Es el mismo chequeo de nombres que hace cerrar-fase (verificar_cierre.py), corri
 todos y no solo cuando alguien se acuerda de llamar la skill. Vincula por nombre: que el test de
 verdad cubra el criterio lo sigue mirando una persona en el PR.
 """
-import ast
 import os
 import re
 import sys
 from pathlib import Path
 
-BACKLOG = Path("specs/backlog.md")
-# Carpetas que no son del proyecto: el kit trae sus propios tests con nombres test_r<n>.
-EXCLUIR = (".cursor", ".agents", ".codex", ".git", "gates", "evals", ".venv", "venv", "node_modules")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from trazabilidad_historias import cargar, cobertura, ids_del_test  # noqa: E402,F401
 
+BACKLOG = Path("specs/backlog.md")
 FASE = re.compile(r"^\s*[-*]\s+\[(?P<marca>[ xX])\]\s+(?P<resto>.*)$", re.M)
 CLAVE = re.compile(r"MDA-\d+", re.I)
 LINK_SPEC = re.compile(r"\]\(([^)]*spec\.md)\)")
 CRITERIO = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?R(\d+)(?:\*\*|\s*[.:)–—-])", re.M | re.I)
-# Solo el prefijo declara requisitos: test_r04_r13_r19_... acredita los tres.
-# Un r<n> dentro de la descripción del test no agrega cobertura.
-ID_EN_NOMBRE = re.compile(r"r(\d+)", re.I)
-
-
-def ids_del_test(nombre):
-    """Mismo contrato de prefijos que verificar_cierre.py, sin dependencias del harness."""
-    funcion = nombre.split("[", 1)[0]
-    if not funcion.startswith("test_"):
-        return set()
-    ids = set()
-    for parte in funcion[5:].split("_"):
-        match = ID_EN_NOMBRE.fullmatch(parte)
-        if match is None:
-            break
-        ids.add(int(match.group(1)))
-    return ids
 
 
 def anotar(nivel, mensaje):
@@ -73,15 +55,9 @@ def spec_de(clave, link):
 
 
 def tests_por_criterio():
-    cubiertos = set()
-    for archivo in Path(".").rglob("test_*.py"):
-        if any(parte in EXCLUIR for parte in archivo.parts):
-            continue
-        tree = ast.parse(archivo.read_text(encoding="utf-8-sig"), filename=str(archivo))
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                cubiertos.update(ids_del_test(node.name))
-    return cubiertos
+    """Pares (historia, criterio) de los archivos asignados explícitamente."""
+    _, archivos = cargar(Path.cwd())
+    return cobertura(archivos)
 
 
 def lista(numeros):
@@ -93,8 +69,9 @@ def main():
         print("Sin specs/backlog.md todavía: nada que verificar.")
         return 0
     try:
-        cubiertos = tests_por_criterio()
-    except (OSError, UnicodeError, SyntaxError) as exc:
+        specs, archivos = cargar(Path.cwd())
+        cubiertos = cobertura(archivos)
+    except (OSError, UnicodeError, SyntaxError, ValueError) as exc:
         anotar("error", f"No se pudieron analizar las pruebas: {exc}")
         return 1
     rama = os.environ.get("GITHUB_HEAD_REF", "")
@@ -106,8 +83,13 @@ def main():
                 anotar("error", f"{clave} está tachada pero no tiene spec en specs/*/spec.md.")
                 fallas += 1
             continue
-        criterios = {int(n) for n in CRITERIO.findall(spec.read_text(encoding="utf-8", errors="ignore"))}
-        faltan = criterios - cubiertos
+        if clave not in specs or specs[clave][0] != spec.resolve():
+            anotar('error', f'{clave}: el enlace no corresponde a su spec único.')
+            fallas += 1
+            continue
+        criterios = specs[clave][1]
+        propios = {numero for historia, numero in cubiertos if historia == clave}
+        faltan = criterios - propios
         if tachada and faltan:
             anotar("error", f"{clave} está tachada y le faltan tests: {lista(faltan)}.")
             fallas += 1
@@ -118,8 +100,6 @@ def main():
                               "Si este PR cierra la fase, se tacha en el mismo PR.")
         elif criterios:
             anotar("notice", f"{clave} (sin tachar): con test {lista(criterios - faltan)}; sin test {lista(faltan)}.")
-    # Los tests se vinculan por número de criterio, no por fase: con varias fases, un test_r3 de una
-    # cubre el R3 de otra. Alcanza para un gate de nombres; la revisión del PR mira el resto.
     return 1 if fallas else 0
 
 

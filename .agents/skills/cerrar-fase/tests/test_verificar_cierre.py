@@ -23,6 +23,10 @@ class CierreTest(unittest.TestCase):
         self.spec.write_text('# MDA-2\n- **R1.** Uno\n- **R2.** Dos\n', encoding='utf-8')
         self.backlog = self.root / 'specs' / 'backlog.md'
         self.backlog.write_text('- [ ] [MDA-2](x) Ensayo\n', encoding='utf-8')
+        (self.root / 'specs/trazabilidad.toml').write_text(
+            'version = 1\n[historias."MDA-2"]\nrutas = ["tests/test_demo.py"]\n',
+            encoding='utf-8',
+        )
 
     def verificar(self, test_code, expected, *args):
         if test_code is not None:
@@ -252,8 +256,12 @@ class CierreTest(unittest.TestCase):
 
     def test_rutas_con_espacios_y_acentos(self):
         with tempfile.TemporaryDirectory(prefix='harness con espacios ñ-') as tmp:
-            script = Path(tmp) / 'verificador portátil.py'
+            script = Path(tmp) / '.agents/skills/cerrar-fase/verificador portátil.py'
+            script.parent.mkdir(parents=True)
             shutil.copyfile(SCRIPT, script)
+            compartido = Path(tmp) / 'scripts/trazabilidad_historias.py'
+            compartido.parent.mkdir()
+            shutil.copyfile(SCRIPT.parents[3] / 'scripts/trazabilidad_historias.py', compartido)
             with patch.dict(globals(), {'SCRIPT': script}):
                 self.verificar('def test_r1_r2_ok(): assert "descripción" == "descripción"\n', True)
 

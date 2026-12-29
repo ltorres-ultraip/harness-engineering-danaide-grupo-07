@@ -24,6 +24,10 @@ class EntradasTest(unittest.TestCase):
         spec.write_text('# MDA-2\n- **R1.** Uno\n- **R2.** Dos\n', encoding='utf-8')
         self.backlog = self.root / 'specs/backlog.md'
         self.backlog.write_bytes(b'- [ ] MDA-2 Prueba\r\n')
+        (self.root / 'specs/trazabilidad.toml').write_text(
+            'version = 1\n[historias."MDA-2"]\nrutas = ["tests/test_demo.py"]\n',
+            encoding='utf-8',
+        )
 
     def test_entrada_del_verificador_conserva_el_backlog(self):
         (self.root / 'tests').mkdir()

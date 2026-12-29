@@ -91,11 +91,12 @@ en el spec correspondiente antes de implementar cada comportamiento:
 La frecuencia de ejecución, las transacciones y el mecanismo para evitar duplicados
 se justificarán en el plan técnico; este replanning no los define.
 
-Está pendiente asegurar la trazabilidad por historia: el gate actual reconoce los
-números de criterio globalmente. Antes de incorporar la segunda fase, hay que
-garantizar que una prueba de MDA-1 no acredite un criterio de igual número de otra
-historia. Cada PR llevará una tabla explícita de historia, criterio y prueba;
-el ajuste automático se abordará de forma acotada y queda pendiente.
+Se adopta la trazabilidad por pareja historia–criterio y la asignación explícita
+de rutas en [trazabilidad.toml](trazabilidad.toml). MDA-1 conserva sus archivos;
+las historias nuevas usan `tests/mda_<n>/`. El gate y el verificador de cierre
+deben impedir que una prueba acredite un criterio homónimo de otra historia.
+Cada PR llevará una tabla explícita de historia, criterio y prueba. El contrato
+y sus límites están en [la documentación del harness](../docs/harness.md#trazabilidad-por-historia).
 
 ## Cierre de una fase
 
