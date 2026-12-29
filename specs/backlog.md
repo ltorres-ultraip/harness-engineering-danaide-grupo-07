@@ -14,31 +14,43 @@ humana, y sus specs se redactan al abordar cada fase.
   Avance: **T01–T16 completadas y aprobadas; revisión humana de fase
   aprobada e integración en main mediante el PR #2 el 23/12/2026**.
   Evidencias en [tareas](001-tickets/tasks.md).
-- [ ] **002 · MDA-2 — Asignar y responder tickets.**
-  [Historia](../README.md#historias-cargadas-en-jira).
-  Asignar tickets y registrar respuestas. Definir permisos y qué respuesta cuenta
-  como primera respuesta para el posterior cálculo de SLA.
-- [ ] **003 · MDA-3 — Cerrar tickets.**
-  [Historia](../README.md#historias-cargadas-en-jira).
-  Cerrar tickets y registrar el momento de resolución. Definir permisos y
-  condiciones de cierre.
-- [ ] **004 · MDA-5 — Escalar de nivel (1, 2 y 3).**
-  [Historia](../README.md#historias-cargadas-en-jira).
-  Incorporar el escalamiento manual entre los niveles de soporte y definir sus
-  permisos y el comportamiento al llegar al nivel 3.
-- [ ] **005 · MDA-4 — SLA por prioridad.**
+- [ ] **002 · MDA-4 — SLA por prioridad. Próxima fase.**
   [Historia](../README.md#historias-cargadas-en-jira).
   Calcular y determinar los vencimientos de primera respuesta y resolución,
   usando horas corridas desde la creación y los tiempos acordados de la tabla
   siguiente. Detallar los criterios en el spec de esta fase.
-- [ ] **006 · MDA-6 — SLA vencido: marcar el ticket y escalarlo.**
+- [ ] **003 · MDA-5 — Escalar de nivel (1, 2 y 3). Siguiente fase.**
   [Historia](../README.md#historias-cargadas-en-jira).
-  Integrar los vencimientos con el marcado y el escalamiento automático.
-  Definir cómo evitar efectos repetidos y qué ocurre en el nivel 3.
-- [ ] **007 · MDA-7 — Reportes para operaciones.**
+  Incorporar el escalamiento manual entre los niveles de soporte y definir sus
+  permisos y el comportamiento al llegar al nivel 3. MDA-6 reutilizará esta lógica.
+- [ ] **004 · MDA-6 — SLA vencido: marcar el ticket y escalarlo. Objetivo de entrega.**
+  [Historia](../README.md#historias-cargadas-en-jira).
+  Integrar los vencimientos con el marcado persistente y el escalamiento automático.
+  Evitar efectos repetidos y recuperar vencimientos pendientes tras una interrupción.
+  Validar el circuito integrado: crear un ticket, procesar su vencimiento y consultar
+  la marca y el nivel resultante. Objetivo: del spec al merge antes del 8/1/2027.
+- [ ] **005 · MDA-2 — Asignar y responder tickets. Diferida hasta después de MDA-6.**
+  [Historia](../README.md#historias-cargadas-en-jira).
+  Asignar tickets y registrar respuestas. Definir permisos y qué respuesta cuenta
+  como primera respuesta para el cálculo de SLA.
+  Postergación: los casos de primera respuesta a tiempo pueden prepararse con datos
+  sintéticos, sin implementar todavía el flujo completo de atención.
+- [ ] **006 · MDA-3 — Cerrar tickets. Diferida hasta después de MDA-6.**
+  [Historia](../README.md#historias-cargadas-en-jira).
+  Cerrar tickets y registrar el momento de resolución. Definir permisos y
+  condiciones de cierre.
+  Postergación: los casos de resolución a tiempo pueden prepararse con datos
+  sintéticos; el cierre y sus permisos se implementarán después.
+- [ ] **007 · MDA-7 — Reportes para operaciones. Diferida hasta después de MDA-6.**
   [Historia](../README.md#historias-cargadas-en-jira).
   Consultar tickets abiertos por nivel y cumplimiento de SLA. Definir permisos,
   períodos de consulta y significado de las métricas.
+  Postergación: las métricas y reportes exceden la consulta de vencimientos y niveles
+  necesaria para MDA-6.
+
+Se conservan las claves MDA. Los prefijos indican el orden de implementación;
+este replanning no renombra carpetas ni requisitos. Los nuevos specs se prepararán
+al abordar cada fase, según la constitución.
 
 ## Reglas acordadas para MDA-4
 
@@ -54,6 +66,36 @@ fines de semana y feriados.
 
 Estos valores son requisitos de MDA-4 y se incorporarán a su spec antes de
 implementarla. MDA-1 no implementa el cálculo de SLA.
+
+## Limitación aceptada al diferir respuesta y cierre
+
+Mientras MDA-2 y MDA-3 estén pendientes, los tickets creados mediante la API no
+podrán completar los flujos de respuesta y cierre y eventualmente vencerán.
+Los escenarios de primera respuesta o resolución a tiempo se prepararán con datos
+sintéticos en las pruebas. Permiten validar reglas de SLA, pero no acreditan que
+responder y cerrar estén implementados ni validan el circuito completo de atención.
+Esta limitación deberá conservarse en los specs y en la entrega.
+
+## Pendientes de definición y control
+
+Las siguientes decisiones de negocio siguen abiertas: el equipo deberá aprobarlas
+en el spec correspondiente antes de implementar cada comportamiento:
+
+- Qué sucede al vencer un ticket que ya está en nivel 3.
+- Si cada SLA puede provocar un escalamiento y cómo tratar el vencimiento simultáneo.
+- Qué cuenta como cumplimiento exactamente en el instante límite.
+- Si las marcas se conservan tras una respuesta o cierre tardíos.
+- Qué información mostrar si el vencimiento se detecta después de una interrupción.
+- Qué roles pueden escalar manualmente y qué ocurre con la asignación.
+
+La frecuencia de ejecución, las transacciones y el mecanismo para evitar duplicados
+se justificarán en el plan técnico; este replanning no los define.
+
+Está pendiente asegurar la trazabilidad por historia: el gate actual reconoce los
+números de criterio globalmente. Antes de incorporar la segunda fase, hay que
+garantizar que una prueba de MDA-1 no acredite un criterio de igual número de otra
+historia. Cada PR llevará una tabla explícita de historia, criterio y prueba;
+el ajuste automático se abordará de forma acotada y queda pendiente.
 
 ## Cierre de una fase
 

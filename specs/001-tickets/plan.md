@@ -1,7 +1,7 @@
 # Plan técnico · MDA-1
 
-Estado: **T01–T16 completadas y aprobadas; revisión humana de la fase aprobada el 23/12/2026; publicación del MR pendiente**.
-Este documento guía la primera historia pendiente del [backlog](../backlog.md),
+Estado: **T01–T16 completadas y aprobadas; revisión humana de la fase aprobada el 23/12/2026; fase integrada en `main` mediante el PR #2**.
+Este documento registra el plan de MDA-1. El orden vigente está en el [backlog](../backlog.md),
 de acuerdo con la [constitución](../../constitution.md) y el [spec](spec.md).
 El repositorio contiene la aplicación FastAPI mínima, el entorno de pruebas y
 los esquemas de tickets, el modelo, la migración inicial y el resolvedor de
@@ -17,7 +17,10 @@ del servidor desplegado, Docker y PostgreSQL. T16 completó la auditoría R1–R
 la regresión final y la documentación de uso y evidencias. El estado y las
 evidencias por tarea se registran en [tasks.md](tasks.md). El usuario aprobó la
 [revisión humana de la fase](merge-request.md#revisión-humana) el 23/12/2026;
-la publicación del MR y el cierre mediante `cerrar-fase` permanecen pendientes.
+la fase se integró mediante el
+[PR #2](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/2)
+y figura completa en el backlog. Los apartados fechados conservan la evidencia
+y los pendientes de cada momento.
 
 ## Enfoque técnico
 
@@ -100,7 +103,7 @@ y se validó con `host` en Linux. Esta opción solo afecta a la construcción;
 los servicios conservan la red Compose y sus puertos en loopback.
 La comprobación complementaria de Uvicorn nativo queda como evidencia adicional,
 sin sumarse al conteo pytest. El usuario aprobó la implementación y se cerró
-T15; T16 y el cierre de MDA-1 siguen pendientes. No se modifican
+T15; en aquel cierre, T16 y el cierre de MDA-1 seguían pendientes. No se modifican
 requisitos funcionales, pruebas aprobadas ni cierres históricos.
 
 ### Ajuste aprobado para T10 · 10/12/2026

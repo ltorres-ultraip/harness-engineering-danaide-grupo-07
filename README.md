@@ -26,7 +26,11 @@ y 1230 en la imagen. La [auditoría](specs/001-tickets/validation.md) y el
 [borrador del MR](specs/001-tickets/merge-request.md) están preparados.
 El usuario aprobó la implementación y se cerró T16 el 17/12/2026;
 la revisión humana de fase fue aprobada el 23/12/2026 sobre el borrador local.
-La publicación del MR y el cierre mediante `cerrar-fase` permanecen pendientes.
+MDA-1 está integrada en `main` mediante el [PR #2](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/2).
+El Harness está integrado mediante el [PR #4](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/4)
+y Gates mediante el [PR #3](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/3).
+Las verificaciones de Gates y Harness Linux aprobaron sobre el merge `ec3bfac`;
+las evidencias anteriores conservan el alcance y la fecha de cada validación.
 
 ## Stack previsto
 
@@ -75,6 +79,11 @@ se incorporarán según el backlog.
 Las historias identifican el alcance funcional. El orden de implementación y
 su estado se consultan en el [backlog](specs/backlog.md).
 
+El replanning continúa desde MDA-1 integrada con MDA-4 → MDA-5 → MDA-6;
+MDA-2, MDA-3 y MDA-7 quedan diferidas hasta después de MDA-6. Los escenarios
+sintéticos de SLA no acreditan los flujos de respuesta y cierre; el backlog
+detalla esta [limitación aceptada](specs/backlog.md#limitación-aceptada-al-diferir-respuesta-y-cierre).
+
 - **MDA-1** Crear y consultar tickets.
 - **MDA-2** Asignar y responder tickets.
 - **MDA-3** Cerrar tickets.
@@ -91,7 +100,7 @@ su estado se consultan en el [backlog](specs/backlog.md).
 - [Plan técnico de tickets](specs/001-tickets/plan.md): diseño y estrategia de validación.
 - [Tareas de tickets](specs/001-tickets/tasks.md): desglose y seguimiento de implementación.
 - [Validación de MDA-1](specs/001-tickets/validation.md): auditoría R1–R29, evidencias TDD, comandos y uso sintético de T16.
-- [Borrador del MR de MDA-1](specs/001-tickets/merge-request.md): alcance, aprobación humana y publicación pendiente.
+- [Borrador del MR de MDA-1](specs/001-tickets/merge-request.md): documento histórico de alcance y aprobación humana, previo al PR #2 integrado.
 
 El proyecto utiliza exclusivamente datos sintéticos. Las credenciales se
 proporcionan mediante configuración externa y no se incluyen en el repositorio.
@@ -185,9 +194,9 @@ en ambos sentidos, además del casefold en lotes de todos los escalares admitido
 por `text`. Los contratos desplegados verifican versiones, bases separadas,
 reinicios, revocación/reemplazo, errores seguros y logs con rollback. Los
 proyectos temporales se limpiaron al terminar. El usuario aprobó la implementación
-y se cerró T15 el 16/12/2026. T16 se cerró el 17/12/2026; el cierre de MDA-1
-sigue pendiente del flujo `cerrar-fase` y de la publicación del MR; la revisión
-humana fue aprobada por el usuario el 23/12/2026.
+y se cerró T15 el 16/12/2026. T16 se cerró el 17/12/2026; la revisión humana
+de MDA-1 fue aprobada por el usuario el 23/12/2026 y la fase está integrada
+mediante el PR #2.
 
 La instalación de las versiones fijadas y `pip check` se verificaron en un
 entorno limpio. También se comprobó la integración de FastAPI, `TestClient` y

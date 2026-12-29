@@ -4,7 +4,10 @@ Auditoría iniciada el **16/12/2026**; GREEN autorizado el **17/12/2026**.
 T01–T16 están aprobadas; T16 quedó cerrada el **17/12/2026** después de la
 aprobación de su implementación. El usuario aprobó la revisión humana de la
 fase el **23/12/2026** sobre el [borrador local del MR](merge-request.md#revisión-humana).
-Su publicación permanece pendiente.
+La fase está integrada en `main` mediante el
+[PR #2](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/2)
+y figura completa en el [backlog](../backlog.md). Las evidencias siguientes
+conservan la fecha y el alcance de cada validación.
 
 ## Alcance y trazabilidad
 
@@ -258,7 +261,7 @@ el motor de la API deshabilita su logger SQL y PostgreSQL excluye sentencias,
 parámetros y contexto. R24 verifica esos límites con marcadores sintéticos en
 éxitos, errores, validaciones, accesos denegados y rollback.
 
-## Límites y revisión pendiente
+## Límites y estado histórico al cierre de T16 · 17/12/2026
 
 La evidencia corresponde a Linux x86_64, Python 3.14.11, PostgreSQL 18.7 con UTF-8
 y Unicode 16.0, Docker 29.10.2, Compose 5.8.1 y las 31 versiones fijadas.
@@ -266,6 +269,9 @@ No se midió rendimiento ni se verificaron otros sistemas operativos. Los datos
 y credenciales fueron exclusivamente sintéticos; no hay pruebas sobre sistemas
 reales de clientes. No se modificó código productivo, dependencias, configuración,
 spec, plan ni constitución durante T16.
+
+El siguiente registro describe el estado del 17/12/2026, anterior a la aprobación
+humana de fase y al PR #2 indicados al inicio de este documento:
 
 Los cierres T01–T16 registran las revisiones por tarea. El usuario aprobó la
 implementación de T16 y se completó su cierre documental el 17/12/2026; el

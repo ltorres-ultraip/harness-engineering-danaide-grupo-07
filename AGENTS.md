@@ -23,7 +23,7 @@ Mesa de Ayuda: API interna de tickets de soporte con SLA y escalamiento. Acuerdo
 Harness, con Python 3.12+ y pytest en el entorno activo, desde Bash en Linux:
 `python -X utf8 -m pytest -q -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests`.
 
-La aplicación aún vive en `MDA-1-tickets`; al integrarla, usar un entorno activo Python 3.14:
+La aplicación está integrada mediante el PR #2; usar un entorno activo Python 3.14:
 
 ```text
 python -m pip install -r requirements-test.txt
@@ -35,7 +35,9 @@ docker compose up -d --wait api
 ```
 
 Build y configuración externa previa: README de MDA-1. Suite completa: `--check --perfil completo`
-con PostgreSQL de pruebas y Docker preparados. Lint del harness: `docs/plataformas.md`; gates de la app pendientes.
+con PostgreSQL de pruebas y Docker preparados. Lint del harness: `docs/plataformas.md`.
+Harness integrado mediante el PR #4 y Gates mediante el PR #3; las verificaciones
+de Gates y Harness Linux aprobaron sobre el merge `ec3bfac`. Evidencia: `docs/harness.md`.
 
 ## Cómo trabajamos
 
