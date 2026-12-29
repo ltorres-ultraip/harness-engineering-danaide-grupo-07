@@ -15,7 +15,8 @@ humana, y sus specs se redactan al abordar cada fase.
   aprobada e integración en main mediante el PR #2 el 23/12/2026**.
   Evidencias en [tareas](001-tickets/tasks.md).
 - [ ] **002 · MDA-4 — SLA por prioridad. Próxima fase.**
-  [Historia](../README.md#historias-cargadas-en-jira).
+  [Historia](../README.md#historias-cargadas-en-jira) ·
+  [Spec](002-sla-prioridad/spec.md) (borrador para revisión humana).
   Calcular y determinar los vencimientos de primera respuesta y resolución,
   usando horas corridas desde la creación y los tiempos acordados de la tabla
   siguiente. Detallar los criterios en el spec de esta fase.
@@ -64,8 +65,13 @@ fines de semana y feriados.
 | P3 · Media | 4 horas | 24 horas |
 | P4 · Baja | 8 horas | 72 horas |
 
-Estos valores son requisitos de MDA-4 y se incorporarán a su spec antes de
-implementarla. MDA-1 no implementa el cálculo de SLA.
+Estos valores son requisitos de MDA-4 y están incorporados a su spec.
+MDA-1 no implementa el cálculo de SLA.
+
+La entrevista de MDA-4 acordó incluir el minuto límite completo, llevando los
+momentos al inicio del minuto para comparar ambos SLA. Las reglas, situaciones,
+consultas y ejemplos están en el [spec de MDA-4](002-sla-prioridad/spec.md),
+pendiente de revisión humana e implementación.
 
 ## Limitación aceptada al diferir respuesta y cierre
 
@@ -83,7 +89,6 @@ en el spec correspondiente antes de implementar cada comportamiento:
 
 - Qué sucede al vencer un ticket que ya está en nivel 3.
 - Si cada SLA puede provocar un escalamiento y cómo tratar el vencimiento simultáneo.
-- Qué cuenta como cumplimiento exactamente en el instante límite.
 - Si las marcas se conservan tras una respuesta o cierre tardíos.
 - Qué información mostrar si el vencimiento se detecta después de una interrupción.
 - Qué roles pueden escalar manualmente y qué ocurre con la asignación.
