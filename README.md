@@ -32,6 +32,11 @@ y Gates mediante el [PR #3](https://github.com/ltorres-ultraip/harness-engineeri
 Las verificaciones de Gates y Harness Linux aprobaron sobre el merge `ec3bfac`;
 las evidencias anteriores conservan el alcance y la fecha de cada validación.
 
+La trazabilidad por historia y criterio está implementada en la rama
+`MDA-4-prioridad`, commit `ad0d46c`, con validación local registrada en
+[la documentación del harness](docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
+El ajuste aún no está publicado ni integrado en `main`.
+
 ## Stack previsto
 
 - Python 3.14 y FastAPI.

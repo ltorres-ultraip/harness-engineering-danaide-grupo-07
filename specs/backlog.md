@@ -76,7 +76,7 @@ sintéticos en las pruebas. Permiten validar reglas de SLA, pero no acreditan qu
 responder y cerrar estén implementados ni validan el circuito completo de atención.
 Esta limitación deberá conservarse en los specs y en la entrega.
 
-## Pendientes de definición y control
+## Pendientes de definición
 
 Las siguientes decisiones de negocio siguen abiertas: el equipo deberá aprobarlas
 en el spec correspondiente antes de implementar cada comportamiento:
@@ -91,10 +91,17 @@ en el spec correspondiente antes de implementar cada comportamiento:
 La frecuencia de ejecución, las transacciones y el mecanismo para evitar duplicados
 se justificarán en el plan técnico; este replanning no los define.
 
-Se adopta la trazabilidad por pareja historia–criterio y la asignación explícita
-de rutas en [trazabilidad.toml](trazabilidad.toml). MDA-1 conserva sus archivos;
-las historias nuevas usan `tests/mda_<n>/`. El gate y el verificador de cierre
-deben impedir que una prueba acredite un criterio homónimo de otra historia.
+## Trazabilidad implementada
+
+La trazabilidad por pareja historia–criterio está implementada en la rama
+`MDA-4-prioridad`, commit `ad0d46c`, con validación local registrada en
+[la documentación del harness](../docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
+El ajuste aún no está publicado ni integrado en `main`.
+
+La asignación explícita de rutas vive en [trazabilidad.toml](trazabilidad.toml).
+MDA-1 conserva sus archivos; las historias nuevas usan `tests/mda_<n>/`.
+El gate y el verificador de cierre impiden que una prueba acredite un criterio
+homónimo de otra historia.
 Cada PR llevará una tabla explícita de historia, criterio y prueba. El contrato
 y sus límites están en [la documentación del harness](../docs/harness.md#trazabilidad-por-historia).
 

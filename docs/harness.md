@@ -60,6 +60,11 @@ integrada en CI mediante [gates.yml](../.github/workflows/gates.yml).
 
 ## Trazabilidad por historia
 
+Estado: implementada en la rama `MDA-4-prioridad`, commit `ad0d46c`, sobre
+`main` en `37021f6`. La [validación local](#validación-local-de-trazabilidad-por-historia--29122026)
+está registrada; el ajuste aún no está publicado ni integrado en `main`.
+La evidencia de CI de los merges anteriores no acredita este ajuste.
+
 La identidad de un requisito es `(historia, criterio)`: `MDA-1/R1` y `MDA-4/R1`
 son distintos. El spec conserva sus IDs locales y las funciones conservan el
 prefijo `test_r1_r2_...`. La historia se obtiene de la asignación explícita de
@@ -199,9 +204,12 @@ vigente se indica al inicio de este documento.
 
 ## Validación local de trazabilidad por historia · 29/12/2026
 
-Base: `main`, HEAD `37021f6`, más el cambio local del harness. La adopción del
-registro fue acordada por el usuario. No se cambia de rama, no se marcan fases,
-ni se realizan staging, commits, push, PR o merge.
+Registro histórico de la validación, anterior al commit `ad0d46c`.
+Base en aquel momento: `main`, HEAD `37021f6`, más el cambio local del harness.
+La adopción del registro fue acordada por el usuario. Durante esa validación no
+se cambió de rama, no se marcaron fases ni se realizaron staging, commits, push,
+PR o merge. El estado vigente del ajuste se indica en
+[Trazabilidad por historia](#trazabilidad-por-historia).
 
 La suite inicial de herramientas aprobó **155 pruebas y 42 subtests**. Los casos
 nuevos reprodujeron que el gate y el verificador de cierre acreditaban MDA-4/R1
