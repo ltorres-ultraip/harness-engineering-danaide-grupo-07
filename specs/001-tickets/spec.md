@@ -3,9 +3,11 @@
 Historia de origen: [MDA-1 — Crear y consultar tickets](../../README.md#historias-cargadas-en-jira).
 
 Acuerdos aplicables: [constitución](../../constitution.md).
-Orden de trabajo: [primera fase pendiente del backlog](../backlog.md).
+Orden y estado de las fases: [backlog](../backlog.md).
 Estado: T01–T16 completadas y aprobadas; revisión humana de la fase aprobada
-por el usuario el 23/12/2026. Publicación del MR pendiente. Evidencias en
+por el usuario el 23/12/2026. Fase integrada en `main` mediante el
+[PR #2](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/2).
+Evidencias en
 [tareas](tasks.md) y [revisión humana](merge-request.md#revisión-humana).
 
 ## Contexto
@@ -284,8 +286,9 @@ implementación, según la constitución.
 - Asignar responsables y registrar respuestas: MDA-2.
 - Cerrar tickets: MDA-3.
 - Escalar manualmente a los niveles 2 y 3: MDA-5.
-- Calcular SLA, determinar sus vencimientos o marcar incumplimientos: MDA-4.
-- Escalar automáticamente por SLA vencido: MDA-6.
+- Calcular SLA y determinar sus vencimientos: MDA-4.
+- Marcar incumplimientos de SLA de forma persistente y escalar automáticamente
+  por SLA vencido: MDA-6.
 - Reportes de abiertos por nivel y cumplimiento de SLA: MDA-7.
 - Editar o eliminar tickets y administrar catálogos de clientes o categorías.
 - Administrar usuarios o roles mediante funcionalidades propias de esta fase.

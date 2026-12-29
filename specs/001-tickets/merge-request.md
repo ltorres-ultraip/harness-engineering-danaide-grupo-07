@@ -1,8 +1,11 @@
 # Borrador de merge request · MDA-1
 
-Estado: revisión humana de la fase aprobada por el usuario el 23/12/2026 sobre
-el borrador local. La implementación de T16 fue aprobada y la tarea cerrada
-el 17/12/2026. La publicación del MR permanece pendiente.
+Estado vigente: fase integrada en `main` mediante el
+[PR #2](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/2),
+con revisión humana aprobada el 23/12/2026. Este documento conserva el borrador
+local previo a la publicación, incluido el checklist y los pendientes de ese
+momento. La implementación de T16 fue aprobada y la tarea cerrada el 17/12/2026.
+
 Rama de origen: `MDA-1-tickets`. Rama de destino: `main` del fork (`origin`),
 según el flujo acordado en AGENTS y `cerrar-fase`.
 
@@ -76,6 +79,9 @@ las dependencias fijadas. No se midió rendimiento ni se verificaron otros
 sistemas operativos. Solo se usaron datos sintéticos.
 
 ## Revisión humana
+
+Registro histórico del borrador local del 23/12/2026, anterior a su publicación
+e integración mediante el PR #2:
 
 - [ ] Publicar el MR contra `main` del fork (`origin`) y enlazarlo aquí.
 - [x] Revisar los contratos R1–R29, la matriz de permisos y las evidencias.

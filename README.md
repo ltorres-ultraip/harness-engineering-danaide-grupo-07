@@ -79,6 +79,11 @@ se incorporarán según el backlog.
 Las historias identifican el alcance funcional. El orden de implementación y
 su estado se consultan en el [backlog](specs/backlog.md).
 
+El replanning continúa desde MDA-1 integrada con MDA-4 → MDA-5 → MDA-6;
+MDA-2, MDA-3 y MDA-7 quedan diferidas hasta después de MDA-6. Los escenarios
+sintéticos de SLA no acreditan los flujos de respuesta y cierre; el backlog
+detalla esta [limitación aceptada](specs/backlog.md#limitación-aceptada-al-diferir-respuesta-y-cierre).
+
 - **MDA-1** Crear y consultar tickets.
 - **MDA-2** Asignar y responder tickets.
 - **MDA-3** Cerrar tickets.

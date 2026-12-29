@@ -128,7 +128,8 @@ El primero no existía en disco y se verificó el contenido del segundo.
 
 La prueba acreditó bloqueo y permiso del hook de aquella definición sobre Linux.
 No acreditó invocación de las tres skills desde la extensión ni regresión funcional
-de MDA-1. La revisión humana del PR sigue pendiente.
+de MDA-1. En aquella comprobación, la revisión humana del PR seguía pendiente.
+El estado de integración vigente se registra en [harness.md](harness.md).
 
 ## Referencias
 

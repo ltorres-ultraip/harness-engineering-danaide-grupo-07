@@ -1,6 +1,6 @@
 # Tareas · MDA-1
 
-Estado: **T01–T16 completadas y aprobadas; revisión humana de MDA-1 aprobada el 23/12/2026; publicación del MR pendiente**. Alcance y
+Estado: **T01–T16 completadas y aprobadas; revisión humana de MDA-1 aprobada el 23/12/2026; fase integrada en `main` mediante el PR #2**. Alcance y
 decisiones: [spec](spec.md), [plan](plan.md) y
 [constitución](../../constitution.md). Los cierres de T01–T14 comprenden la
 infraestructura inicial, los esquemas, el modelo, la migración inicial y el
@@ -22,8 +22,10 @@ de los cierres históricos. T16 completó la auditoría de R1–R29, la regresi�
 final y el borrador local del MR; su implementación fue aprobada y su cierre
 se registra al final de este documento el 17/12/2026.
 Las tareas de implementación de MDA-1 están completadas; el usuario aprobó
-la revisión humana de la fase el 23/12/2026 sobre el borrador local. La publicación
-del MR y el cierre de fase/backlog mediante `cerrar-fase` permanecen pendientes.
+la revisión humana de la fase el 23/12/2026 sobre el borrador local. La fase se
+integró mediante el [PR #2](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/2)
+y figura completa en el [backlog](../backlog.md). Los registros fechados conservan
+las evidencias y los pendientes de cada momento; no describen el estado vigente.
 
 ## Puerta funcional y estimaciones
 
@@ -88,7 +90,7 @@ hasta el final.
 - [x] **T13:** combinaciones, conteo común y paginación conjunta verificados sobre el comportamiento existente, sin cambios productivos ni RED funcional nuevo; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias y límites registrados en el cierre.
 - [x] **T14:** marcadores en logs rojos por filas sensibles en DEBUG → logger SQL propio deshabilitado y suite verde; pruebas y GREEN aprobados, y cierre autorizado por el usuario el 14/12/2026. Evidencias, sincronización documental y límites registrados en el cierre.
 - [x] **T15:** migración autorizada a Python 3.14, contratos PostgreSQL/Docker, migración, logs y ciclo de credenciales verificados; pruebas y GREEN aprobados e implementación aprobada para cierre el 16/12/2026. Evidencias RED/GREEN, decisiones y límites registrados en su cierre.
-- [x] **T16:** auditoría R1–R29, regresión final verde y evidencias disponibles; implementación revisada y aprobada por el usuario el 17/12/2026. Revisión humana de fase aprobada el 23/12/2026 sobre el borrador local; publicación del MR pendiente.
+- [x] **T16:** auditoría R1–R29, regresión final verde y evidencias disponibles; implementación revisada y aprobada por el usuario el 17/12/2026. Revisión humana de fase aprobada el 23/12/2026 sobre el borrador local; fase integrada mediante el PR #2.
 
 En T02–T13, cada comportamiento nuevo comienza con un fallo que demuestre su
 ausencia y termina con refactorización manteniendo verde la suite existente.
