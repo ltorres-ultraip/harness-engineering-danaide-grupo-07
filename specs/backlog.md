@@ -3,7 +3,7 @@
 Orden de implementación acordado según la [constitución](../constitution.md).
 Cada casilla representa una historia completa. El avance de MDA-1 se detalla
 abajo; las fases posteriores están pendientes de implementación y revisión
-humana, y sus specs se redactan al abordar cada fase.
+humana de cierre, y sus specs se redactan al abordar cada fase.
 
 - [x] **001 · MDA-1 — Crear y consultar tickets.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
@@ -16,7 +16,8 @@ humana, y sus specs se redactan al abordar cada fase.
   Evidencias en [tareas](001-tickets/tasks.md).
 - [ ] **002 · MDA-4 — SLA por prioridad. Próxima fase.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
-  [Spec](002-sla-prioridad/spec.md) (borrador para revisión humana).
+  [Spec](002-sla-prioridad/spec.md) (aprobado el 29/12/2026) ·
+  [Plan técnico](002-sla-prioridad/plan.md) (en revisión).
   Calcular y determinar los vencimientos de primera respuesta y resolución,
   usando horas corridas desde la creación y los tiempos acordados de la tabla
   siguiente. Detallar los criterios en el spec de esta fase.
@@ -33,13 +34,16 @@ humana, y sus specs se redactan al abordar cada fase.
 - [ ] **005 · MDA-2 — Asignar y responder tickets. Diferida hasta después de MDA-6.**
   [Historia](../README.md#historias-cargadas-en-jira).
   Asignar tickets y registrar respuestas. Definir permisos y qué respuesta cuenta
-  como primera respuesta para el cálculo de SLA.
+  como primera respuesta para el cálculo de SLA. Responder requiere asignación
+  previa y no asigna automáticamente.
   Postergación: los casos de primera respuesta a tiempo pueden prepararse con datos
   sintéticos, sin implementar todavía el flujo completo de atención.
 - [ ] **006 · MDA-3 — Cerrar tickets. Diferida hasta después de MDA-6.**
   [Historia](../README.md#historias-cargadas-en-jira).
-  Cerrar tickets y registrar el momento de resolución. Definir permisos y
-  condiciones de cierre.
+  Resolver equivale a cerrar con confirmación de la persona que creó el ticket;
+  registrar el momento de ese cierre válido. Definir el procedimiento de
+  confirmación, los permisos y las condiciones restantes. Una propuesta de
+  solución sin cierre confirmado no constituye un hito de resolución para SLA.
   Postergación: los casos de resolución a tiempo pueden prepararse con datos
   sintéticos; el cierre y sus permisos se implementarán después.
 - [ ] **007 · MDA-7 — Reportes para operaciones. Diferida hasta después de MDA-6.**
@@ -68,10 +72,18 @@ fines de semana y feriados.
 Estos valores son requisitos de MDA-4 y están incorporados a su spec.
 MDA-1 no implementa el cálculo de SLA.
 
-La entrevista de MDA-4 acordó incluir el minuto límite completo, llevando los
-momentos al inicio del minuto para comparar ambos SLA. Las reglas, situaciones,
-consultas y ejemplos están en el [spec de MDA-4](002-sla-prioridad/spec.md),
-pendiente de revisión humana e implementación.
+El spec de MDA-4 recoge la inclusión del minuto límite completo atribuida
+a la entrevista, cuyas respuestas originales no están disponibles para contraste.
+Se llevan los momentos al inicio del minuto para comparar ambos SLA. En la
+revisión del 29/12/2026 el usuario aceptó usar un único momento por petición,
+el de su recepción, conservar la respuesta de creación sin SLA y explicitar
+las reglas sobre hitos, tickets existentes y consultas sin efectos persistentes.
+Las reglas, situaciones, consultas y ejemplos están en el
+[spec de MDA-4](002-sla-prioridad/spec.md). El usuario aprobó después el spec
+completo al solicitar su plan técnico, el 29/12/2026. En la revisión del plan
+aprobó explicitar la compatibilidad de las consultas y usar redacción funcional,
+conservando los trece criterios y sus IDs. El plan general sigue en revisión;
+la implementación y el cierre de la fase continúan pendientes.
 
 ## Limitación aceptada al diferir respuesta y cierre
 
