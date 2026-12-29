@@ -1,12 +1,13 @@
-# MDA-4 — Plan técnico propuesto: SLA por prioridad
+# MDA-4 — Plan técnico aprobado: SLA por prioridad
 
-Estado: propuesta para revisión humana, 29/12/2026. No genera tareas ni autoriza
-implementación. El usuario aprobó el [spec](spec.md) en el pedido de este plan.
-El 29/12/2026 aprobó los tratamientos C1/D9 y C2/D10 descritos abajo; se
-actualizan el spec y el backlog para reflejar esos acuerdos. Las demás
-decisiones del plan continúan propuestas. La fase continúa sin cerrar.
+Estado: aprobado por el usuario el 29/12/2026 al solicitar el desglose de
+[tareas](tasks.md), incluida la totalidad de D1–D10. El [spec](spec.md) ya
+estaba aprobado; los tratamientos C1/D9 y C2/D10 se aprobaron en la revisión
+previa del plan. Las tareas están desglosadas para revisión y pendientes de
+ejecución. La aprobación del diseño no significa implementación ni cierre
+de fase; esta actualización documental no inicia tests ni código.
 
-Base inspeccionada: rama `MDA-4-prioridad`, HEAD `27ea09b`, más las modificaciones
+Base inspeccionada al preparar el plan: rama `MDA-4-prioridad`, HEAD `27ea09b`, más las modificaciones
 locales existentes de `spec.md` y `specs/backlog.md`. `docs/prueba_hook_extension.md`
 ya estaba sin seguimiento. Se preservan esos cambios.
 
@@ -37,20 +38,20 @@ evaluador, pero sus acciones, frecuencia, deduplicación y permisos quedan fuera
 La cobertura de diseño abarca R1–R13. El tratamiento contractual de C1 está
 acordado; su adaptación acotada de pruebas queda para la implementación.
 
-## Tabla de decisiones propuestas
+## Tabla de decisiones aprobadas
 
-Todos los criterios de esta tabla son de **MDA-4**. D1–D8 están propuestas para
-revisión; los tratamientos D9 y D10 fueron aprobados por el usuario el 29/12/2026.
+Todos los criterios de esta tabla son de **MDA-4**. D1–D10 fueron aprobadas
+por el usuario el 29/12/2026 al solicitar el desglose de tareas.
 Las reglas funcionales citadas provienen del spec aprobado.
 
-| ID | Decisión propuesta | Justificación | Alternativa descartada | Criterios cubiertos |
+| ID | Decisión aprobada | Justificación | Alternativa descartada | Criterios cubiertos |
 | --- | --- | --- | --- | --- |
 | D1 | Evaluador puro en `app/sla.py`; tabla fija de duraciones indexada por los valores actuales de prioridad. Resultado inmutable con vencimientos y situaciones de ambos SLA. | Una única implementación de las reglas, reutilizable y comprobable sin infraestructura. El nivel no es entrada del cálculo. | Calcular en SQL, duplicar reglas entre detalle/listado o crear un servicio externo. | R1–R6, R10–R12 |
 | D2 | Usar `datetime` con zona, `zoneinfo`, `timedelta` y UTC para aritmética de tiempo transcurrido y comparaciones; convertir a Buenos Aires para normalizar al minuto y representar vencimientos. | Respeta horas corridas, la precisión y la fecha original de MDA-1; evita depender de la zona del host y sumar horas de calendario local. | Fechas sin zona, reloj local del sistema, días hábiles o redondeo al minuto siguiente. | R1, R3–R6, R10–R11 |
 | D3 | Middleware ASGI de entrada con reloj inyectable: una lectura por petición HTTP, guardada en `request.state`; las consultas reciben esa referencia normalizada. | Una dependencia o un reloj dentro del handler se ejecutaría después de parte del procesamiento. Capturar al entrar evita resultados distintos por cambio de minuto. | Leer `now()` por ticket/SLA, usar `CURRENT_TIMESTAMP` del motor o cachear un instante entre peticiones. | R3–R6, R10 |
 | D4 | DTO interno `HitosSLA(primera_respuesta, resolucion)` y adaptador actual que devuelve explícitamente `(None, None)`. Seleccionar el menor instante disponible para respuesta; resolución usa solo su propio hito. | Separa evaluación de la futura captura de eventos válidos; no inventa hitos ni anticipa el esquema de MDA-2/3. | Agregar endpoints, columnas o cierres ficticios; inferir hitos de estado, nivel o asignación. | R2, R5–R6, R10–R11 |
 | D5 | Evaluar al consultar, sin nuevas tablas, columnas, migraciones, índices, backfill ni caché de estados SLA. | Todos los tickets ya tienen prioridad y creación; un estado derivado persistido envejecería y se superpondría con MDA-6. | Guardar vencimientos/situaciones o reiniciar plazos de tickets antiguos al desplegar. | R1, R3–R8, R10–R12 |
-| D6 | Incorporar un objeto `sla` con dos ramas, `primera_respuesta` y `resolucion`; detalle incluye `vencimiento` y `situacion` en cada rama; listado solo `situacion`. Códigos estables en español, propuestos abajo. | Agrupa datos derivados y permite contratos distintos sin exponer vencimientos en el listado. Conserva todos los campos previos. | Campos de SLA en creación, vencimientos nulos en listado o un único estado que mezcle los dos plazos. | R7–R8, R10, R13 |
+| D6 | Incorporar un objeto `sla` con dos ramas, `primera_respuesta` y `resolucion`; detalle incluye `vencimiento` y `situacion` en cada rama; listado solo `situacion`. Códigos estables en español, definidos abajo. | Agrupa datos derivados y permite contratos distintos sin exponer vencimientos en el listado. Conserva todos los campos previos. | Campos de SLA en creación, vencimientos nulos en listado o un único estado que mezcle los dos plazos. | R7–R8, R10, R13 |
 | D7 | Mantener `TicketDetail` y `TicketList` actuales como contratos base; agregar modelos de lectura con SLA y cambiar solo los `response_model` de los GET. Conservar autorización, errores y contrato POST. | `TicketDetail` hoy se comparte entre POST, GET y snapshots de pruebas. Ampliarlo directamente contaminaría creación y persistencia. La adaptación de comparaciones HTTP seguirá el acuerdo C1. | Agregar campos opcionales al modelo compartido o variar la respuesta por cliente, cabecera o modo de prueba. | R7–R9, R13 |
 | D8 | Pruebas propias bajo `tests/mda_4/`, con `__init__.py`; registrar esa ruta al crear las primeras pruebas y conservar el registro cerrado de MDA-1. | El aislamiento historia–criterio ya existe localmente: corresponde adoptarlo y comprobarlo, sin rehacer los gates. | Acreditar por IDs globales, asignar todo `tests/`, renumerar criterios o mover pruebas históricas. | R1–R13; garantía transversal de evidencia |
 | D9 | **Tratamiento aprobado:** conservar campos y comportamientos de MDA-1; agregar SLA solo en GET. Durante la implementación adaptar únicamente las comparaciones históricas incompatibles con esa evolución, según C1, manteniendo POST y las demás garantías. | MDA-1 exige devolver los campos registrados, sin fijar igualdad total perpetua entre GET y POST. El acuerdo explícito delimita la adaptación de pruebas aprobadas por evolución del contrato. | Omitir regresiones, marcar fallos esperados, alterar fixtures para esconder campos o prometer compatibilidad total. | R7–R8, R13; regresión MDA-1 |
@@ -58,7 +59,7 @@ Las reglas funcionales citadas provienen del spec aprobado.
 
 ## Tiempo y resultados reproducibles
 
-Interfaces internas propuestas, sin constituir endpoints nuevos:
+Interfaces internas previstas por el diseño aprobado, sin constituir endpoints nuevos:
 
 ```text
 evaluar_sla(*, prioridad, fecha_creacion, hitos: HitosSLA,
@@ -99,7 +100,7 @@ extender la expiración de tokens. En pruebas se inyecta un callable controlado
 en la construcción del middleware; no se expone una cabecera, parámetro o
 variable de entorno para que el cliente elija la hora.
 
-Códigos de salida propuestos, para aprobación de D6:
+Códigos de salida aprobados en D6:
 
 | Código técnico | Situación del spec |
 | --- | --- |
@@ -188,7 +189,7 @@ comportamientos de MDA-1, agregando exclusivamente el SLA previsto en las
 consultas y conservando el contrato anterior de creación. No se reescribe el
 spec histórico de MDA-1.
 
-La estructura propuesta en D7 protege el POST y los esquemas base, pero requiere
+La estructura aprobada en D7 protege el POST y los esquemas base, pero requiere
 adaptar las comparaciones HTTP que presuponen un cuerpo idéntico al de creación.
 El acuerdo aprobado el 29/12/2026 delimita esa adaptación para la implementación:
 
@@ -263,10 +264,11 @@ separado con credenciales sintéticas; no se cambia su regla temporal.
 
 ## Tratamiento acotado de trazabilidad por historia
 
-El pendiente histórico de IDs globales ya tiene implementación local en este
+El pendiente histórico de IDs globales ya tiene implementación en este
 checkout: `scripts/trazabilidad_historias.py`, `specs/trazabilidad.toml`, el gate
 y el verificador de cierre. `docs/harness.md` registra el ajuste en `ad0d46c`
-como pendiente de publicación/integración; no se consultó el remoto en este plan.
+como publicado en `origin/MDA-4-prioridad` y pendiente de integración en `main`
+(referencias remotas comprobadas el 29/12/2026; CI no consultado).
 No se propone reimplementarlo ni ampliar la plataforma de trazabilidad.
 
 Al existir las primeras pruebas de MDA-4, agregar únicamente:
@@ -311,7 +313,7 @@ La eval mide forma del spec, no aprobación humana ni calidad del plan; tras C2
 se conserva la penalización por tamaño. La suite acotada del harness acredita
 aislamiento de evidencia, no SLA.
 
-### Después de aprobar el diseño general: TDD y contratos propios
+### Implementación prevista: TDD y contratos propios
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
@@ -374,7 +376,7 @@ los resultados históricos de otros commits no lo acreditan. Antes de PR se
 ejecutará `$revisar-cambios`; revisión automática, aprobación humana y cierre
 siguen siendo pasos distintos. No se prepara PR ni se cambia Git en este plan.
 
-## Comprobaciones realizadas al preparar esta propuesta
+## Comprobaciones históricas realizadas al preparar el plan
 
 - Inspección de constitución, spec aprobado R1–R13, plan/contratos de MDA-1,
   modelos, rutas, autenticación, fixtures, trazabilidad, Docker, CI y comandos.
@@ -400,15 +402,12 @@ siguen siendo pasos distintos. No se prepara PR ni se cambia Git en este plan.
   tienen tratamiento aprobado y registrado. Los asuntos diferidos de
   MDA-2/3/5/6/7 siguen en sus fases.
 
-## Decisiones a revisar antes de generar tareas
+## Aprobación y próximos pasos
 
-Revisar D1–D8, especialmente: reloj en recepción y separación de autenticación
-(D2/D3); hitos internos sin nueva persistencia ni flujos de atención (D4/D5);
-objeto `sla`, códigos y modelos separados (D6/D7); adopción de la trazabilidad
-local ya implementada (D8). Los tratamientos de compatibilidad C1 (D9) y de
-evaluación formal C2 (D10) fueron aprobados y se registran en esta actualización.
+El spec y el plan completo, D1–D10, están aprobados. El desglose está en
+[tasks.md](tasks.md), para revisión y con todas las tareas pendientes.
+No quedan decisiones del diseño general pendientes de aprobación.
 
-No existe `tasks.md` de MDA-4 en esta propuesta. Esperar aprobación del plan
-general antes de generar tareas. Esta actualización no inicia tests/código,
-no aplica la adaptación de pruebas acordada en C1, no crea migraciones ni
-marca el backlog.
+La primera tarea prevista es T01, conforme a sus condiciones de ejecución.
+Esta actualización documental no inicia tests/código, no aplica la adaptación
+de pruebas acordada en C1, no crea migraciones ni marca el backlog.

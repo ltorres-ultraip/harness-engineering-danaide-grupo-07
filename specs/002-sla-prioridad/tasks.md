@@ -1,9 +1,9 @@
 # MDA-4 — Tareas: SLA por prioridad
 
 Estado: desglose para revisión, 29/12/2026. El usuario confirmó la aprobación
-del [spec](spec.md) y del [plan](plan.md) al solicitar estas tareas, aunque el
-plan conserva el encabezado de propuesta de su preparación. Esa aprobación
-abarca D1–D10; no significa implementación ni cierre de fase.
+del [spec](spec.md) y del [plan](plan.md) al solicitar estas tareas. Esa
+aprobación abarca D1–D10; no significa aprobación de este desglose,
+implementación ni cierre de fase.
 
 Base de este desglose: rama `MDA-4-prioridad`, HEAD `a596af9`. Todas las tareas
 están pendientes. Esta entrega solo crea este documento; no crea pruebas,

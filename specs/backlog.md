@@ -17,7 +17,8 @@ humana de cierre, y sus specs se redactan al abordar cada fase.
 - [ ] **002 · MDA-4 — SLA por prioridad. Próxima fase.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
   [Spec](002-sla-prioridad/spec.md) (aprobado el 29/12/2026) ·
-  [Plan técnico](002-sla-prioridad/plan.md) (en revisión).
+  [Plan técnico](002-sla-prioridad/plan.md) (aprobado el 29/12/2026) ·
+  [Tareas](002-sla-prioridad/tasks.md) (desglose para revisión; ejecución pendiente).
   Calcular y determinar los vencimientos de primera respuesta y resolución,
   usando horas corridas desde la creación y los tiempos acordados de la tabla
   siguiente. Detallar los criterios en el spec de esta fase.
@@ -82,8 +83,10 @@ Las reglas, situaciones, consultas y ejemplos están en el
 [spec de MDA-4](002-sla-prioridad/spec.md). El usuario aprobó después el spec
 completo al solicitar su plan técnico, el 29/12/2026. En la revisión del plan
 aprobó explicitar la compatibilidad de las consultas y usar redacción funcional,
-conservando los trece criterios y sus IDs. El plan general sigue en revisión;
-la implementación y el cierre de la fase continúan pendientes.
+conservando los trece criterios y sus IDs. Al solicitar el desglose de tareas,
+confirmó la aprobación del spec y del plan completo, D1–D10, el 29/12/2026.
+Las tareas están desglosadas para revisión; la implementación y el cierre
+de la fase continúan pendientes.
 
 ## Limitación aceptada al diferir respuesta y cierre
 
@@ -113,7 +116,9 @@ se justificarán en el plan técnico; este replanning no los define.
 La trazabilidad por pareja historia–criterio está implementada en la rama
 `MDA-4-prioridad`, commit `ad0d46c`, con validación local registrada en
 [la documentación del harness](../docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
-El ajuste aún no está publicado ni integrado en `main`.
+El ajuste está publicado en `origin/MDA-4-prioridad`, pero aún no está integrado
+en `main` (referencias remotas comprobadas el 29/12/2026). No se consultó el CI
+de este ajuste en esa comprobación.
 
 La asignación explícita de rutas vive en [trazabilidad.toml](trazabilidad.toml).
 MDA-1 conserva sus archivos; las historias nuevas usan `tests/mda_<n>/`.

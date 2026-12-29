@@ -35,7 +35,9 @@ las evidencias anteriores conservan el alcance y la fecha de cada validación.
 La trazabilidad por historia y criterio está implementada en la rama
 `MDA-4-prioridad`, commit `ad0d46c`, con validación local registrada en
 [la documentación del harness](docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
-El ajuste aún no está publicado ni integrado en `main`.
+El ajuste está publicado en `origin/MDA-4-prioridad`, pero aún no está integrado
+en `main` (referencias remotas comprobadas el 29/12/2026). No se consultó el CI
+de este ajuste en esa comprobación.
 
 ## Stack previsto
 

@@ -62,7 +62,9 @@ integrada en CI mediante [gates.yml](../.github/workflows/gates.yml).
 
 Estado: implementada en la rama `MDA-4-prioridad`, commit `ad0d46c`, sobre
 `main` en `37021f6`. La [validación local](#validación-local-de-trazabilidad-por-historia--29122026)
-está registrada; el ajuste aún no está publicado ni integrado en `main`.
+está registrada. El ajuste está publicado en `origin/MDA-4-prioridad`, pero aún
+no está integrado en `main` (referencias remotas comprobadas el 29/12/2026).
+No se consultó el CI de este ajuste en esa comprobación.
 La evidencia de CI de los merges anteriores no acredita este ajuste.
 
 La identidad de un requisito es `(historia, criterio)`: `MDA-1/R1` y `MDA-4/R1`
