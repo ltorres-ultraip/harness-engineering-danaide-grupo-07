@@ -1166,3 +1166,150 @@ los trece archivos quedan agregados al índice, sin commit, push ni PR.
 Mensaje de commit propuesto:
 `MDA-4 T05: enriquecer detalle con SLA y conservar contrato de creación`.
 El commit queda a cargo del usuario; cerrar T05 no cierra la fase MDA-4.
+
+## T06 · Inspección y RED · 30/12/2026
+
+Alcance exclusivo: listado enriquecido según R8 e integración parcial de R10.
+El usuario invocó `implementar-tarea-sdd-tdd`, autorizó continuar cuando la
+pausa fuera solo de aprobación de paso y pidió agregar los archivos al índice.
+Esto permite RED → GREEN → cierre y staging de T06, sin commit, push ni PR.
+
+Base: rama `MDA-4-prioridad`, HEAD `922790d`, árbol e índice limpios.
+Se leyeron instrucciones, constitución, README, backlog, spec, plan y tareas;
+se comprobaron T01–T05 y sus dependencias en implementación, pruebas y commits.
+Entorno reutilizado: `/tmp/mda4-t01/venv/bin/python`, Python 3.14.11,
+`pip check` sin incompatibilidades; sin instalar ni cambiar dependencias.
+
+La suite SQLite inicial agotó 45 s dentro del sandbox (salida 124, sin resultado
+funcional); repetida fuera de él dio **1323 passed, 174 deselected**, salida 0,
+27.75 s. Como en T05, los contratos TestClient requieren ese contexto. No se
+usó el bloqueo como RED. Las 174 exclusiones corresponden a PostgreSQL/Compose.
+
+Se agregó únicamente `tests/mda_4/test_listado.py` antes de implementar.
+El diff RED y el contraste posterior confirman que sus bytes se conservaron
+durante GREEN. Las expectativas no invocan el evaluador ni los filtros SQL.
+Autenticación, permisos, selección y persistencia son reales; solo se controlan
+el reloj SLA y, en los casos explícitos, la fuente interna de hitos sintéticos.
+
+| Función | Casos | Resultado RED y comportamiento |
+| --- | ---: | --- |
+| `test_r8_listado_ajeno_conserva_campos_y_solo_agrega_situaciones` | 3 | Falta SLA en igualdad exacta: tres identidades lectoras ajenas, cuatro prioridades, todos los campos persistidos y situaciones explícitas por ticket. |
+| `test_r8_filtros_unicode_orden_y_navegacion_sin_duplicados` | 3 | Falta SLA en primera página. Prueba los tres roles, seis filtros combinados, seis distractores que incumplen una condición, casefold Unicode y literales, búsqueda en título/descripción/ambos, empate UUID, páginas 1/2/final/fuera de rango y enorme, total, repetición y ningún ID duplicado u omitido. Cuenta la fuente de hitos para exigir enriquecimiento solo de la página. |
+| `test_r8_r10_listado_usa_referencia_para_ambos_plazos` | 4 | Falta SLA: último microsegundo del minuto incluido y minuto siguiente de ambos plazos, manteniendo separado el reloj de autenticación. |
+| `test_r8_listado_presenta_hitos_validos_sinteticos` | 1 | Falta SLA: cinco tickets en una página presentan respuesta/cierre a tiempo o tardíos y cierre alternativo, sin vencimientos. No acredita los flujos MDA-2/3. |
+| `test_r8_coleccion_vacia_conserva_sobre_exacto` | 3 | Pasa como regresión: `items=[]`, `total=0`, tres roles. No se fabrica RED. |
+| `test_r8_openapi_listado_sin_vencimientos_y_modelos_base_intactos` | 1 | OpenAPI aún describe elementos sin SLA. Exige claves/requeridos exactos, cuatro códigos y únicamente `situacion` en cada rama; conserva modelos base. |
+
+Comando RED, desde la raíz y con el intérprete anterior:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 timeout 60 python -X utf8 -m pytest tests/mda_4/test_listado.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+```
+
+Resultado: **12 failed, 3 passed**, salida 1, 0.68 s. Fallos por ausencia de
+SLA en respuesta/OpenAPI, sin errores de importación, configuración o sintaxis.
+Log y diff RED en `/tmp/mda4-t06/`; no forman parte de la entrega versionada.
+
+## T06 · GREEN · 30/12/2026
+
+`app/schemas.py` agrega modelos de lectura separados: `PlazoSLAResumen`,
+`ResumenSLA`, `TicketListItemSLA` y `TicketListSLA`. Cada rama del resumen
+serializa exclusivamente `situacion`; no hay vencimientos, siquiera nulos.
+`TicketCreate`, `TicketDetail`, `TicketList` y el POST conservan sus contratos.
+
+`app/tickets.py` cambia solo la salida del listado. Tras seleccionar la página,
+evalúa cada ticket con prioridad/creación persistidas, el adaptador de hitos
+existente y `request.state.sla_referencia`. No cambia condiciones SQL, conteo,
+orden, búsqueda, offset, límite, permisos ni errores. La página vacía conserva
+el total. No hay nuevos relojes, consultas, escrituras, dependencias o migraciones.
+El evaluador, middleware, detalle, modelo, autenticación y filtros no se modifican.
+
+Se completó el inventario C1 de listado de T05: `test_r04_t08_list_http.py`,
+`test_r01_t08_list_access.py`, `test_r18_t08_list_order.py`, ramas de listado
+de `test_r24_t14_success_logs.py`, `t09_support.assert_page` y
+`t15_support.assert_page`. El helper nuevo `t06_support.assert_list_fields`
+exige sobre exacto, total, cantidad y todos los campos anteriores por elemento
+en su orden; reutiliza la comprobación que admite solo `sla` como campo adicional.
+Snapshots, expectativas POST, permisos, errores, filtros, orden, paginación y
+logs se conservan. Las pruebas históricas mantienen su identidad MDA-1.
+La utilidad PostgreSQL también cubre búsqueda Unicode; se ejecutó toda la
+selección `postgres`, no solo los ejemplos del inventario.
+
+Comandos GREEN y regresión, desde la raíz con Python 3.14.11. Los contratos
+HTTP y las herramientas con subprocesos se ejecutaron fuera del sandbox:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 timeout 60 python -X utf8 -m pytest tests/mda_4/test_listado.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout 90 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout 90 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -p no:cacheprovider -W error
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -B gates/trazabilidad.py
+git diff --check
+```
+
+| Validación | Resultado observado |
+| --- | --- |
+| Nuevas T06 | **15 passed**, salida 0, 0.74 s |
+| Regresión SQLite completa | **1338 passed, 174 deselected**, salida 0, 18.17 s |
+| Herramientas y trazabilidad por historia | **200 passed, 42 subtests passed**, salida 0, 18.95 s |
+| MDA-4 con `TZ=UTC` | **193 passed**, salida 0, 1.84 s |
+| MDA-4 con `TZ=America/Argentina/Buenos_Aires` | **193 passed**, salida 0, 2.23 s |
+| Regresión PostgreSQL completa | **167 passed, 1345 deselected**, salida 0, 11.64 s |
+| Contrato Compose de listado, acceso y confidencialidad | **1 passed**, salida 0, 50.72 s |
+| Gate de trazabilidad | Salida 0: pruebas propias R1–R8, R10 y R13; R9/R11/R12 siguen pendientes. Acredita existencia, no ejecución. |
+| Diff y conservación de pruebas RED | `git diff --check` y `cmp` de los diffs RED/GREEN sin errores |
+
+Para PostgreSQL se reutilizaron las fixtures `compose_settings`/`Compose` y el
+lanzador temporal `/tmp/mda4-t06/validar_pg.py`: proyecto sintético nuevo,
+solo `db-test`, puerto local obtenido tras salud, `TEST_DATABASE_URL` separada
+y sin `DATABASE_URL` heredada. Cada caso creó/limpió su esquema temporal con
+las migraciones vigentes; el lanzador ejecutó `down --volumes --remove-orphans`
+únicamente sobre su proyecto al terminar. Comando efectivo:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests -q -o addopts= -m postgres -p no:cacheprovider -W error --tb=short
+```
+
+Esta regresión no reemplaza las pruebas propias PostgreSQL de T10.
+
+El contrato Compose existente ejecutó construcción de imagen, migración,
+servidor y transporte HTTP reales, con consultas de listado/búsqueda/filtros,
+validación, permisos y confidencialidad de logs. Usó su fixture sintética con
+proyecto propio y limpieza automática. Comando efectivo:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 timeout 240 python -X utf8 -m pytest tests/test_r24_r29_t15_deployed.py::test_r24_deployed_http_and_postgresql_logs_omit_markers_on_success_and_errors -q -o addopts= -p no:cacheprovider -W error --tb=short
+```
+
+Se ejecutó ese contrato Compose, no toda la selección de siete casos ni las
+pruebas propias futuras de T12. No acredita fronteras temporales remotas.
+T07 verificará el avance del reloj durante autenticación/procesamiento; T09
+completará snapshots y coste de lectura. Los hitos presentados siguen siendo
+sintéticos: no se implementan respuesta/cierre ni marcado/escalamiento.
+No se ejecutaron CI, PR ni perfil completo de cierre; Ruff no está instalado.
+No se atribuye cierre de fase a estos resultados.
+
+## T06 · Cierre autorizado · 30/12/2026
+
+Se marca exclusivamente T06 y se actualizan los resúmenes de `tasks.md`,
+conforme a la autorización inicial para continuar entre pasos. T07–T13 y la
+casilla del backlog siguen pendientes. No hay decisiones nuevas ni desviaciones
+del spec/plan; las adaptaciones históricas se limitan al acuerdo C1 aprobado.
+No había cambios preexistentes y no se modificaron otras tareas.
+
+Archivos de esta tarea, preparados para agregar al índice según el pedido
+expreso del usuario:
+
+- Nuevo: `tests/mda_4/test_listado.py`.
+- Producción: `app/schemas.py` y `app/tickets.py`.
+- Adaptación C1: `tests/t06_support.py`, `tests/t09_support.py`,
+  `tests/t15_support.py`, `tests/test_r01_t08_list_access.py`,
+  `tests/test_r04_t08_list_http.py`, `tests/test_r18_t08_list_order.py`
+  y `tests/test_r24_t14_success_logs.py`.
+- Evidencia y estado: `specs/002-sla-prioridad/validation.md` y `tasks.md`.
+
+Diff completo, incluido el archivo nuevo, en `/tmp/mda4-t06/final.diff`.
+El staging autorizado es la única operación Git de escritura de esta tarea;
+no se crea commit, push ni PR. Mensaje propuesto:
+`MDA-4 T06: enriquecer listado con situaciones de SLA`.

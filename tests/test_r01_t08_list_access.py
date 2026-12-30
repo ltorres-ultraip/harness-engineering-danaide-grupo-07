@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 
 from t04_support import EXPIRES_AT, ROLES, configure
-from t06_support import assert_error, creation_api, headers
+from t06_support import assert_error, assert_list_fields, creation_api, headers
 
 
 def assert_denied_without_storage(api, response, statements, before, *tokens):
@@ -49,7 +49,7 @@ def test_r01_r26_list_respects_exact_expiration_boundary(creation_api, role, off
 
     if status == 200:
         assert response.status_code == 200, response.text
-        assert response.json() == {"items": list(before.values()), "total": len(before)}
+        assert_list_fields(response.json(), list(before.values()))
         assert statements
         assert api.snapshot() == before
     else:

@@ -1,8 +1,8 @@
 # MDA-4 — Tareas: SLA por prioridad
 
 Estado actual: **T01–T04 completadas y aprobadas por el usuario el 30/12/2026**.
-**T05 completada el 30/12/2026**, con continuidad entre fases y cierre
-autorizados de antemano por el usuario. T06–T13 permanecen pendientes;
+**T05 y T06 completadas el 30/12/2026**, con continuidad entre fases y cierre
+autorizados de antemano por el usuario. T07–T13 permanecen pendientes;
 la fase sigue abierta. Evidencia de RED, GREEN
 y cierre en [validation.md](validation.md).
 
@@ -72,7 +72,7 @@ aparte. Los detalles siguientes delimitan el resultado verificable de cada tarea
 | T11 | Construir imagen y comprobar recolección y suite propia sin montar el checkout. | Empaquetado transversal; no acredita un R por sí solo | T10 | 1 | No |
 | T12 | Agregar contrato contra el servidor Compose: GET enriquecidos y POST conservado. | Integración desplegada de R7, R8, R13 | T11 | 2 | Sí |
 | T13 | Auditar evidencia por historia, regresión final y entrega para revisión humana. | Auditoría R1–R13, sin cobertura funcional nueva por sí sola | T01–T12 | 2 | Sí |
-| **Total** | **Implementación y validación previstas; T01–T05 completadas, T06–T13 pendientes.** | | | **28** | |
+| **Total** | **Implementación y validación previstas; T01–T06 completadas, T07–T13 pendientes.** | | | **28** | |
 
 ### T01 — Vencimientos y primeras pruebas propias
 
@@ -158,6 +158,10 @@ arbitrarios ni relajar permisos, errores o expectativas del POST. Las pruebas
 históricas adaptadas siguen acreditando MDA-1, nunca MDA-4.
 
 ### T06 — Listado enriquecido
+
+- [x] **T06 completada:** RED, GREEN y cierre ejecutados el 30/12/2026,
+  con continuidad de pasos y staging autorizados de antemano por el usuario.
+  Evidencia y límites en [validation.md](validation.md).
 
 Probar tres roles, contrato exacto `items`/`total` y solo `situacion` en cada
 rama SLA, sin vencimientos siquiera nulos. Cubrir filtros combinados con
