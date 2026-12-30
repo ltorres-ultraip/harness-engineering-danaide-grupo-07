@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Ticket
 from t04_support import ROLES
-from t06_support import creation_api, headers
+from t06_support import assert_detail_fields, creation_api, headers
 from t14_support import LEVELS, assert_private_logs, invoke, log_api, service_logs
 
 
@@ -22,7 +22,7 @@ def test_r24_successful_reads_do_not_log_descriptions_credentials_or_search(
         response = invoke(api, client, operation, auth_headers=headers(api.records[role]))
     assert response.status_code == 200, response.text
     if operation == "detail":
-        assert response.json() == api.ticket
+        assert_detail_fields(response.json(), api.ticket)
     else:
         assert response.json() == {"items": [api.ticket], "total": 1}
     assert statements, "La operación debe consultar persistencia real"

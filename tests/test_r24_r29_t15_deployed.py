@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 
+from t06_support import assert_detail_fields
 from t15_support import headers, payload
 
 
@@ -46,7 +47,8 @@ def test_r11_r27_r28_r29_restart_revocation_and_replacement_from_external_enviro
     assert stack.request("GET", "/tickets", headers=headers(expired)).status_code == 401
     assert stack.request("POST", "/tickets", json=sent, headers=headers(expired)).status_code == 401
     detail = stack.request("GET", f"/tickets/{ticket['id']}", headers=headers(records[0]))
-    assert detail.status_code == 200 and detail.json() == ticket
+    assert detail.status_code == 200
+    assert_detail_fields(detail.json(), ticket)
 
     now = datetime.now(timezone.utc)
     replacement = dict(identity=records[0]["identity"], role="operaciones",

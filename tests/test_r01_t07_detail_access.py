@@ -6,7 +6,7 @@ from uuid import UUID
 import pytest
 
 from t04_support import EXPIRES_AT, ROLES, configure
-from t06_support import assert_error, creation_api, headers
+from t06_support import assert_detail_fields, assert_error, creation_api, headers
 
 
 def ticket_path(api, kind):
@@ -65,7 +65,7 @@ def test_r01_r26_detail_respects_exact_expiration_boundary(creation_api, role, o
 
     if status == 200:
         assert response.status_code == 200, response.text
-        assert response.json() == before[ticket_id]
+        assert_detail_fields(response.json(), before[ticket_id])
         assert statements
     else:
         assert_error(response, 401)
