@@ -1,8 +1,8 @@
 # MDA-4 — Tareas: SLA por prioridad
 
 Estado actual: **T01–T04 completadas y aprobadas por el usuario el 30/12/2026**.
-**T05–T10 completadas el 30/12/2026**, con continuidad entre fases y cierre
-autorizados de antemano por el usuario. T11–T13 permanecen pendientes;
+**T05–T11 completadas el 30/12/2026**, con continuidad entre fases y cierre
+autorizados de antemano por el usuario. T12–T13 permanecen pendientes;
 la fase sigue abierta. Evidencia de RED, GREEN
 y cierre en [validation.md](validation.md).
 
@@ -72,7 +72,7 @@ aparte. Los detalles siguientes delimitan el resultado verificable de cada tarea
 | T11 | Construir imagen y comprobar recolección y suite propia sin montar el checkout. | Empaquetado transversal; no acredita un R por sí solo | T10 | 1 | No |
 | T12 | Agregar contrato contra el servidor Compose: GET enriquecidos y POST conservado. | Integración desplegada de R7, R8, R13 | T11 | 2 | Sí |
 | T13 | Auditar evidencia por historia, regresión final y entrega para revisión humana. | Auditoría R1–R13, sin cobertura funcional nueva por sí sola | T01–T12 | 2 | Sí |
-| **Total** | **Implementación y validación previstas; T01–T10 completadas, T11–T13 pendientes.** | | | **28** | |
+| **Total** | **Implementación y validación previstas; T01–T11 completadas, T12–T13 pendientes.** | | | **28** | |
 
 ### T01 — Vencimientos y primeras pruebas propias
 
@@ -236,6 +236,12 @@ diferencia observada dentro del alcance y repetir la regresión de ambos motores
 No cambiar migraciones ni versiones para conseguir verde.
 
 ### T11 — Imagen reproducible
+
+- [x] **T11 completada:** imagen construida, recolección completa y suite propia
+  SQLite ejecutadas el 30/12/2026, sin red ni checkout montado; empaquetado
+  existente conservado sin fallos funcionales nuevos. Continuidad de pasos,
+  cierre y staging autorizados de antemano por el usuario.
+  Evidencia y límites en [validation.md](validation.md).
 
 Construir y ejecutar los comandos de imagen del plan: recolección completa de
 `tests/` y suite propia SQLite, sin montar checkout y con `--network none`.

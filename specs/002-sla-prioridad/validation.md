@@ -1770,3 +1770,107 @@ sin commit, push ni PR. Mensaje propuesto:
 Al finalizar, `python3 /tmp/mda4-t10/run.py cleanup` terminó con salida 0:
 retiró el contenedor `db-test` y la red del proyecto temporal, y eliminó el
 archivo externo con su configuración sintética. No quedaron servicios de T10.
+
+## T11 · Inspección y estado inicial · 30/12/2026
+
+Rama `MDA-4-prioridad`, HEAD inicial `4c51647`; árbol e índice limpios.
+Se leyeron instrucciones, constitución, README, backlog, spec, plan y tareas.
+T10 y sus dependencias transitivas T01–T09 comprobadas en implementación,
+pruebas y evidencia. Se inspeccionaron Dockerfile, `.dockerignore`, el job
+`image-tests` de Harness Linux, fixtures compartidas y paquete `tests/mda_4`.
+No se encontraron dependencias incumplidas ni decisiones nuevas.
+
+Se reutilizó `/tmp/mda4-t01/venv/bin/python`, **CPython 3.14.11**;
+`python -m pip check` dio salida 0. Docker cliente/servidor **29.8.1**.
+El sandbox no permite acceder al socket Docker; los comandos Docker y la suite
+HTTP del host se ejecutaron con la ampliación de permisos correspondiente,
+como en las tareas anteriores. No se instalaron dependencias.
+
+Suite inicial SQLite del host: **1421 passed, 203 deselected**, salida 0,
+35.76 s. Las exclusiones son contratos PostgreSQL y Compose, no omisiones.
+La evidencia PostgreSQL de T10 se conserva como histórica; no se reejecutó
+en T11, que no cambia comportamiento ni contratos de motor/despliegue.
+
+## T11 · Imagen y ausencia de RED funcional · 30/12/2026
+
+Antes de modificar archivos se construyó `mesa-mda4-plan-validation` con el
+Dockerfile existente y la base Python fijada por digest. Construcción con
+salida 0 y reutilización de capas de dependencias de Docker; no fue una
+instalación desde cero sin caché. ID de la imagen validada:
+`sha256:0119ed6ff203e4a72c5b71e30addfc8ecf80b379ef8929a1e422a374a37d15e5`.
+
+Comandos desde la raíz; `python` representa el intérprete temporal del host:
+
+```bash
+python --version
+python -m pip check
+docker version --format '{{.Client.Version}} {{.Server.Version}}'
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 120 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error --tb=short
+docker build --tag mesa-mda4-plan-validation .
+docker run --rm --network none -e PYTEST_ADDOPTS= mesa-mda4-plan-validation python -m pytest tests --collect-only -q -o addopts= -p no:cacheprovider -W error
+docker run --rm --network none -e PYTEST_ADDOPTS= mesa-mda4-plan-validation python -m pytest tests/mda_4 -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+docker image inspect mesa-mda4-plan-validation --format '{{.Id}} {{.Config.WorkingDir}} {{.Config.User}}'
+```
+
+La salida completa de recolección se guardó fuera del repositorio en
+`/tmp/mda4-t11-collect.log`: **1624 tests collected**, salida 0, 0.38 s.
+`rg -c '^tests/mda_4/' /tmp/mda4-t11-collect.log` contó **305** casos propios,
+incluidos los 29 PostgreSQL de T10; recolectarlos no acredita su ejecución.
+La suite propia SQLite en la imagen dio **276 passed, 29 deselected**,
+salida 0, 56.74 s, con advertencias tratadas como errores y sin skips.
+
+Una comprobación adicional mediante `docker run --rm --network none` y
+`python -c` importó realmente `app.main`, `app.sla` y `app.sla_http`, y exigió
+con aserciones: directorio `/srv/mesa`, UID 10001, presencia de `__init__.py`,
+`conftest.py` y los once módulos `test_*.py` de `tests/mda_4`, y ausencia de
+`/srv/mesa/.agents` y `/srv/mesa/scripts`. Salida 0; Python interno **3.14.11**,
+usuario configurado `10001:10001`. La inspección de `app/` y `tests/mda_4/`
+tampoco encontró referencias a `.agents` o `scripts`.
+
+Todos estos contenedores se ejecutaron sin montajes, sin pasar configuración
+de bases o credenciales del host y con `--network none`; las pruebas usaron
+únicamente datos sintéticos y SQLite temporal de sus fixtures. La recolección
+completa acredita importaciones y empaquetado; la ejecución propia acredita
+además sus aserciones dentro de la imagen sin depender del harness del host.
+
+No hubo RED funcional ni fallo de empaquetado que corregir. Se conserva la
+configuración existente conforme a T11 y las condiciones comunes de integración;
+no se fabricaron fallos ni se agregaron pruebas redundantes. La continuidad
+entre pasos, el cierre de esta tarea y el staging fueron autorizados por el
+usuario desde el inicio. No se modificaron Dockerfile, `.dockerignore`, código,
+tests aprobados, migraciones, dependencias, constitución, spec ni plan.
+
+## T11 · Regresión y cierre autorizado · 30/12/2026
+
+Después de la suite propia se ejecutó toda la regresión SQLite dentro de la
+misma imagen, también sin red ni montajes:
+
+```bash
+docker run --rm --network none -e PYTEST_ADDOPTS= mesa-mda4-plan-validation python -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+```
+
+Resultado: **1421 passed, 203 deselected**, salida 0, 348.41 s; sin skips.
+Incluye las pruebas anteriores y T16 autocontenido, además de MDA-4. Coincide
+con la selección y el resultado del host. No se ejecutaron contratos PostgreSQL
+ni Compose, verificador de cierre, perfil completo, CI ni PR en esta tarea.
+T11 comprueba empaquetado transversal; no acredita por sí sola un R funcional
+ni el contrato del servidor desplegado que corresponde a T12. Los hitos siguen
+siendo sintéticos: no acredita respuesta/cierre reales ni acciones de MDA-5/6.
+
+Se marca exclusivamente T11 y se actualizan los resúmenes de `tasks.md`.
+T12–T13 y el backlog permanecen pendientes; la fase continúa abierta.
+No hubo decisiones nuevas ni desviaciones del plan. Los contenedores de
+validación se eliminaron con `--rm`; la imagen queda disponible localmente.
+
+Controles finales: `git diff --check`, sin errores; el gate
+`python -B gates/trazabilidad.py`, salida 0, reconoce pruebas propias de R1–R13 de MDA-4
+sin atribuirle las de MDA-1. El gate no sustituye la ejecución funcional.
+
+Archivos modificados para staging conforme al pedido expreso del usuario:
+
+- `specs/002-sla-prioridad/tasks.md`: estado de T11.
+- `specs/002-sla-prioridad/validation.md`: comandos, resultados y límites.
+
+El staging autorizado es la única operación Git de escritura de esta tarea;
+sin commit, push ni PR. Mensaje propuesto:
+`MDA-4 T11: verificar empaquetado y suite SLA en la imagen`.
