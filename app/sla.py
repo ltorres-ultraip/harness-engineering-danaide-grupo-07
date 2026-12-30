@@ -1,4 +1,4 @@
-"""Cálculo puro de vencimientos de SLA por prioridad para MDA-4."""
+"""Evaluación pura de vencimientos y situaciones de SLA por prioridad para MDA-4."""
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -52,4 +52,68 @@ def calcular_vencimientos(
     return (
         (creacion_utc + respuesta).astimezone(_ARGENTINA),
         (creacion_utc + resolucion).astimezone(_ARGENTINA),
+    )
+
+
+@dataclass(frozen=True)
+class ResultadoPlazoSLA:
+    """Vencimiento y situación derivados de un único plazo."""
+
+    vencimiento: datetime
+    situacion: str
+
+
+@dataclass(frozen=True)
+class ResultadoSLA:
+    """Resultados independientes e inmutables de ambos SLA."""
+
+    primera_respuesta: ResultadoPlazoSLA
+    resolucion: ResultadoPlazoSLA
+
+
+def _minuto_utc(momento: datetime) -> datetime:
+    """Truncar al minuto argentino y devolver su instante UTC para comparar."""
+    if momento.tzinfo is None or momento.utcoffset() is None:
+        raise ValueError("Los momentos de SLA deben incluir zona horaria.")
+    return (
+        momento.astimezone(_ARGENTINA)
+        .replace(second=0, microsecond=0)
+        .astimezone(timezone.utc)
+    )
+
+
+def _evaluar_plazo(
+    vencimiento: datetime, hito: datetime | None, referencia_utc: datetime
+) -> ResultadoPlazoSLA:
+    vencimiento_utc = vencimiento.astimezone(timezone.utc)
+    if hito is None:
+        situacion = (
+            "pendiente_en_plazo" if referencia_utc <= vencimiento_utc
+            else "vencido_sin_completar"
+        )
+    else:
+        situacion = (
+            "completado_a_tiempo" if _minuto_utc(hito) <= vencimiento_utc
+            else "completado_fuera_de_plazo"
+        )
+    return ResultadoPlazoSLA(vencimiento=vencimiento, situacion=situacion)
+
+
+def evaluar_sla(
+    *, prioridad: str, fecha_creacion: datetime, hitos: HitosSLA, referencia: datetime
+) -> ResultadoSLA:
+    """Evaluar ambos SLA con eventos ya válidos y una referencia explícita.
+
+    El minuto límite completo está incluido. Con hito se compara su instante,
+    sin filtrarlo por la consulta; sin hito se usa la referencia recibida.
+    """
+    referencia_utc = _minuto_utc(referencia)
+    respuesta, resolucion = calcular_vencimientos(
+        prioridad=prioridad, fecha_creacion=fecha_creacion
+    )
+    return ResultadoSLA(
+        primera_respuesta=_evaluar_plazo(
+            respuesta, hitos.primera_respuesta_efectiva, referencia_utc
+        ),
+        resolucion=_evaluar_plazo(resolucion, hitos.resolucion, referencia_utc),
     )
