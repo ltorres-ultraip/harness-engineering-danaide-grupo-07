@@ -1413,3 +1413,105 @@ Archivos de esta tarea, para staging según el pedido expreso del usuario:
 El staging autorizado es la única operación Git de escritura; no se crea commit,
 push ni PR. Mensaje propuesto:
 `MDA-4 T07: verificar integración temporal y seguridad de SLA`.
+
+## T08 · Inspección y comprobación inicial · 30/12/2026
+
+Rama `MDA-4-prioridad`, HEAD inicial `e98de7b`; árbol e índice limpios.
+Se leyeron instrucciones, constitución, README, backlog, spec, plan y tareas.
+T05/T06 y transitivas T01–T04 comprobadas en evaluador, adaptador, middleware,
+modelos de salida, handlers y pruebas; T07 también está completada.
+Sin dependencias incumplidas, defectos previos ni decisiones nuevas detectadas.
+
+Se reutilizó `/tmp/mda4-t01/venv/bin/python`, **CPython 3.14.11**;
+`python -m pip check` terminó con salida 0, sin requisitos incompatibles.
+No se instalaron dependencias ni se cambiaron versiones. La suite SQLite
+inicial dentro del sandbox agotó `timeout -k 5 45`, salida 124, sin resultado
+funcional. Repetida fuera de él con límite de 90 s: **1404 passed,
+174 deselected**, salida 0, 30.87 s. El bloqueo de TestClient no se usa como RED.
+
+## T08 · Pruebas y ausencia de RED funcional · 30/12/2026
+
+Se agregó únicamente `tests/mda_4/test_existentes.py` antes de validar.
+La función `test_r1_r3_r4_r11_existentes_sin_extension_ni_hitos_inferidos`
+aporta **8 casos**: cuatro prioridades × detalle/listado. La ruta ya pertenece
+a MDA-4 en `specs/trazabilidad.toml`, que no requiere cambios.
+
+Cada caso crea una SQLite vacía mediante Alembic y comprueba la revisión
+`0001_create_tickets`, vigente desde MDA-1. No usa `metadata.create_all`,
+backfill ni migraciones nuevas. Antes del primer lifespan inserta doce tickets
+con creación original `2026-12-04T10:00:00-03:00`: producto de niveles 1/2/3,
+estado abierto/cerrado y asignación ausente/presente. Son datos sintéticos;
+un estado cerrado sin hito registrado no acredita un cierre válido de MDA-3.
+
+Con el servicio ya iniciado se inserta un decimotercer ticket desde otra sesión,
+idéntico al primero salvo su UUID, incluida creación/prioridad. Ambos grupos
+deben presentar exactamente los mismos plazos y situaciones, independientemente
+de su inserción anterior o posterior al inicio. Se consultan el minuto anterior,
+el último microsegundo del minuto límite y el minuto siguiente de **cada** SLA.
+En detalle se exigen vencimientos ISO exactos desde la creación; en listado,
+solo las situaciones, junto con todos los campos previos y el sobre exacto.
+Una segunda instancia con nuevo motor/lifespan consulta el 30/12: ambos plazos
+siguen vencidos, sin reinicio ni extensión. La simulación local de despliegue
+consiste en iniciar/reiniciar la aplicación; no ejecuta un servidor remoto.
+
+Las lecturas ORM previas y posteriores usan sesiones nuevas y comprueban
+todos los valores insertados. También invocan el adaptador productivo intacto
+y exigen ambos hitos ausentes, incluso para cerrado/asignado/nivel 3.
+Autenticación, permisos, selección y persistencia son reales; solo se controlan
+el reloj SLA y el de autenticación, separados. Los oráculos usan fechas y
+situaciones explícitas; no llaman al evaluador para construir expectativas.
+
+Primera ejecución de las pruebas nuevas: **8 passed**, salida 0, 1.27 s.
+No hubo RED funcional ni cambios productivos: se conserva como regresión ya
+verde según las condiciones comunes de ejecución. El usuario autorizó al
+inicio continuar cuando la pausa fuera solo de aprobación de paso y agregar
+los archivos al índice. No se fabricaron fallos ni se editaron tests aprobados.
+
+## T08 · Regresión y cierre autorizado · 30/12/2026
+
+Comandos desde la raíz; en esta lista `python` representa el ejecutable
+`/tmp/mda4-t01/venv/bin/python` utilizado. HTTP y herramientas con subprocesos
+ejecutados fuera del sandbox:
+
+```bash
+python --version
+python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 60 python -X utf8 -m pytest tests/mda_4/test_existentes.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 timeout -k 5 60 python -X utf8 -m pytest tests/mda_4/test_existentes.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 timeout -k 5 60 python -X utf8 -m pytest tests/mda_4/test_existentes.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 python -B gates/trazabilidad.py
+git diff --check
+git diff --no-index --check -- /dev/null tests/mda_4/test_existentes.py
+```
+
+| Validación | Resultado observado |
+| --- | --- |
+| Nuevas T08 | **8 passed**, salida 0, 1.27 s |
+| Regresión SQLite completa | **1412 passed, 174 deselected**, salida 0, 21.72 s |
+| Harness, gates, evals y trazabilidad | **200 passed, 42 subtests passed**, salida 0, 19.25 s |
+| T08 con `TZ=UTC` | **8 passed**, salida 0, 1.23 s |
+| T08 con `TZ=America/Argentina/Buenos_Aires` | **8 passed**, salida 0, 1.17 s |
+| Gate de trazabilidad | Salida 0: reconoce R1–R11 y R13 de MDA-4; R12 sigue pendiente. Existencia de nombres no acredita ejecución. |
+| Espacios | Sin errores en diff seguido y contraste del archivo nuevo. `diff --no-index` devuelve 1 por existir diferencias. |
+
+No se ejecutaron PostgreSQL, imagen, Compose, Ruff, perfil completo, CI ni PR.
+No hay contratos C1 ni cambios productivos afectados; los 174 casos excluidos
+no se presentan como aprobados. PostgreSQL propio corresponde a T10;
+captura SQL y coste de lecturas, a T09. Esta evidencia no acredita respuesta,
+cierre, marcado ni escalamiento reales ni conservación de marcas MDA-6 futuras.
+
+Se marca exclusivamente T08 y se actualizan los resúmenes de `tasks.md`.
+T09–T13 y la casilla del backlog siguen pendientes; la fase continúa abierta.
+Sin cambios en producción, pruebas aprobadas, constitución, spec, plan,
+migraciones ni dependencias; sin decisiones nuevas ni desviaciones.
+
+Archivos para staging conforme al pedido expreso del usuario:
+
+- Nuevo: `tests/mda_4/test_existentes.py`.
+- Estado y evidencia: `specs/002-sla-prioridad/tasks.md` y `validation.md`.
+
+El staging autorizado es la única operación Git de escritura de esta tarea;
+no se crea commit, push ni PR. Mensaje propuesto:
+`MDA-4 T08: verificar SLA de tickets existentes sin reiniciar plazos`.
