@@ -225,3 +225,293 @@ completo, incluidos los archivos nuevos, mediante operaciones de solo lectura.
 
 Mensaje de commit propuesto: `MDA-4 T01: calcular vencimientos de SLA por prioridad`.
 El commit queda a cargo del usuario; cerrar T01 no cierra la fase MDA-4.
+
+## T02 · Preparación de RED · 30/12/2026
+
+Estado: pruebas escritas; falta observar RED funcional. No se ejecutaron GREEN
+ni cierre. T02 permanece pendiente. No se atribuye aprobación funcional a R2
+ni a R10 por la existencia o recolección de estas pruebas.
+
+### Inspección y estado inicial
+
+- Rama `MDA-4-prioridad`, HEAD `62a1fe0`; árbol e índice limpios al empezar.
+  T01, única dependencia de T02, está implementada, aprobada y registrada como
+  completada. Se inspeccionaron el cálculo y sus 38 pruebas propias.
+- Leídos constitución, backlog, spec, plan y tareas de MDA-4, contratos vigentes,
+  configuración de pruebas y evidencia anterior. No hay instrucciones anidadas
+  `AGENTS.md`. Se conserva el registro existente `tests/mda_4` de trazabilidad.
+- Se reutilizó `/tmp/mda4-t01/venv/bin/python`, CPython 3.14.11.
+  `pip check`: salida 0, `No broken requirements found`.
+- Suite inicial SQLite: primer intento en el sandbox detenido tras 47 casos,
+  terminado por `timeout 45`, salida 124; no se considera una regresión ni RED.
+  Repetición autorizada por el control de ejecución en el host, con límite de
+  60 segundos: **1183 passed, 174 deselected**, salida 0, 26.95 s.
+  PostgreSQL y Compose están excluidos del perfil y no fueron ejecutados.
+- Herramientas: **200 passed, 42 subtests passed**, salida 0, 18.73 s.
+
+### Pruebas propuestas de T02
+
+Nuevo archivo: `tests/mda_4/test_hitos.py`, 18 casos, cuatro funciones.
+Contrato interno propuesto: `HitosSLA(primera_respuesta=..., resolucion=...)`
+conserva los dos eventos y expone `primera_respuesta_efectiva` como el menor
+instante disponible, sin descartar segundos ni microsegundos. `resolucion`
+conserva exclusivamente el cierre válido recibido. No recibe fecha de consulta.
+La normalización al minuto y la clasificación de situaciones quedan para T03.
+
+| Función | Casos | Comportamiento exigido |
+| --- | ---: | --- |
+| `test_r2_r10_selecciona_respuesta_mas_temprana_y_resolucion_solo_cierre` | 13 | Ningún hito, solo respuesta, solo cierre, ambos órdenes, igualdad, diferencias de segundos/microsegundos y offsets diferentes/equivalentes; preservar ambos eventos y no completar resolución con una respuesta. |
+| `test_r2_compara_instantes_utc_durante_hora_argentina_repetida` | 2 | Durante el atraso histórico argentino, elegir el instante UTC menor aunque tenga una hora de pared mayor; probar ambos órdenes. |
+| `test_r2_no_descarta_hitos_por_el_reloj_actual` | 1 | Aceptar eventos sintéticos futuros sin filtrarlos según el reloj global; la selección no recibe una consulta. |
+| `test_rechaza_hitos_sin_zona_horaria` | 2 | Rechazo técnico de cualquiera de los hitos sin zona conforme a D2; no es un criterio HTTP nuevo. |
+
+Los eventos suministrados representan respuestas/cierres ya válidos. Una
+propuesta sin confirmar ni respuesta válida se representa con ambos ausentes;
+esto no acredita validación ni registro de eventos de MDA-2/3. R10 se comprueba
+solo en cuanto al uso exclusivo del cierre como hito de resolución; referencia
+única por petición e integración HTTP siguen pendientes de sus tareas.
+
+### Comandos y resultados
+
+Desde la raíz; `python` designa el intérprete temporal indicado arriba:
+
+```bash
+python --version
+python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout 45 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+# Repetición en el host tras el timeout del sandbox:
+PYTHONDONTWRITEBYTECODE=1 timeout 60 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_hitos.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+git diff --no-index -- /dev/null tests/mda_4/test_hitos.py
+git diff --check
+git diff --cached --exit-code
+```
+
+La ejecución de las nuevas pruebas termina con salida 2 durante recolección:
+`ImportError: cannot import name 'HitosSLA' from 'app.sla'`.
+El DTO todavía no existe en producción; **esto no es RED funcional**, según
+las condiciones comunes de `tasks.md`. No se observaron aún las aserciones de
+los 18 casos. Se comprobaron separadamente sintaxis mediante `ast.parse` y
+los dos offsets/fold del escenario histórico (0 y 1), sin sustituir esos
+controles por evidencia de ejecución de las pruebas.
+
+Se solicitó autorización específica para una interfaz mínima exclusivamente
+en `/tmp`, como en T01: `tasks.md` pide interfaz para RED funcional, mientras
+que la skill prohíbe scaffolding de producción durante RED. Esa autorización
+de T01 no se extiende a T02. Hasta recibir respuesta no se creó ninguna interfaz
+temporal ni se modificó `app/sla.py`. Luego de observar RED y presentar sus
+causas también será necesaria la aprobación específica para pasar a GREEN.
+
+Cambios de esta etapa: únicamente el nuevo archivo de pruebas y esta evidencia.
+Sin cambios productivos, pruebas aprobadas, spec, plan, tareas, backlog,
+migraciones, dependencias ni trazabilidad. Índice vacío; sin staging ni commit.
+
+## T02 · RED con interfaz temporal autorizada · 30/12/2026
+
+El usuario respondió «sí» a la solicitud de usar una interfaz mínima solo en
+`/tmp`. La autorización permite completar RED de T02; no habilita GREEN.
+Estado: RED presentado, implementación productiva pendiente de aprobación.
+
+### Interfaz y aislamiento
+
+Se crearon exclusivamente estos archivos temporales; no forman parte del repo.
+Contenido completo de `/tmp/mda4-t02/interfaz_hitos.py`:
+
+```python
+"""Interfaz temporal de T02 autorizada para observar RED, sin selección."""
+
+from dataclasses import dataclass
+from datetime import datetime
+
+
+@dataclass(frozen=True)
+class HitosSLA:
+    primera_respuesta: datetime | None
+    resolucion: datetime | None
+
+    @property
+    def primera_respuesta_efectiva(self) -> datetime | None:
+        """Pendiente: seleccionar el menor instante y rechazar hitos sin zona."""
+        return None
+```
+
+Contenido completo de `/tmp/mda4-t02/ejecutar_red.py`:
+
+```python
+"""Agregar solo el DTO ausente en memoria; no reemplazar el módulo de T01."""
+
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path.cwd()))
+import app.sla
+from interfaz_hitos import HitosSLA
+import pytest
+
+if hasattr(app.sla, 'HitosSLA'):
+    raise SystemExit('Ya existe HitosSLA en producción: ejecutar pytest sin interfaz temporal.')
+app.sla.HitosSLA = HitosSLA
+print(f'Módulo productivo T01 sin sustituir: {app.sla.__file__}', flush=True)
+print(f'DTO temporal RED: {sys.modules[HitosSLA.__module__].__file__}', flush=True)
+raise SystemExit(pytest.main(sys.argv[1:]))
+```
+
+El lanzador incorpora en memoria únicamente el símbolo ausente. El cálculo
+de T01 se importa del `app/sla.py` original, sin reemplazar el módulo ni escribir
+producción. Se niega a sustituir una implementación productiva de `HitosSLA`
+si ya existe. GREEN deberá ejecutarse con pytest directamente, sin este lanzador.
+
+En la prueba nueva de hora repetida se explicitó `assert efectiva is not None`
+antes de examinar su representación ISO. Así, la ausencia del resultado genera
+una aserción clara, en lugar de un `AttributeError` incidental. No se modificaron
+las expectativas temporales ni ninguna prueba aprobada de tareas anteriores.
+
+### Resultados y causas de RED
+
+| Prueba | Resultado temporal | Causa observada |
+| --- | --- | --- |
+| Selección de respuesta y conservación exclusiva del cierre | 12 fallos, 1 aprobado | Con eventos, devuelve `None` en lugar del instante esperado. El caso sin eventos ya devuelve el `None` esperado y pasa; no se fuerza su fallo. |
+| Comparación UTC durante hora argentina repetida | 2 fallos | Falta el hito efectivo: falla `assert efectiva is not None`; los fixtures históricos tienen offsets y `fold` correctos. |
+| Eventos sintéticos futuros | 1 fallo | Falta el evento esperado de 2099: devuelve `None`. |
+| Rechazo de hitos sin zona | 2 fallos | `DID NOT RAISE ValueError` en cualquiera de los dos campos. |
+
+Resultado principal: **17 failed, 1 passed**, salida 1, 0.04 s. No hay errores
+de recolección, sintaxis ni infraestructura. Los fallos son aserciones sobre
+comportamiento aún ausente de la interfaz mínima; no son observaciones de una
+implementación productiva de T02. Las aserciones de conservación posteriores
+a la selección fallida todavía no se alcanzan en esos casos.
+
+Con `TZ=UTC` y `TZ=America/Argentina/Buenos_Aires`: **17 failed, 1 passed**
+en cada ejecución, salida 1, 0.02 s. Solo acredita ejecución equivalente de RED
+en ambas zonas, no independencia temporal de una implementación aún ausente.
+
+Pruebas T01 y T02 en el mismo proceso temporal: **17 failed, 39 passed**,
+salida 1, 0.14 s. Pasan los 38 casos originales de T01 y el caso sin eventos
+de T02; fallan exclusivamente los mismos 17 casos nuevos.
+
+### Comandos y diff
+
+Desde la raíz, mismo Python 3.14.11 de la inspección inicial:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 /tmp/mda4-t02/ejecutar_red.py tests/mda_4/test_hitos.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 python -X utf8 /tmp/mda4-t02/ejecutar_red.py tests/mda_4/test_hitos.py -q -o addopts= -p no:cacheprovider -W error --tb=no
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 python -X utf8 /tmp/mda4-t02/ejecutar_red.py tests/mda_4/test_hitos.py -q -o addopts= -p no:cacheprovider -W error --tb=no
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 /tmp/mda4-t02/ejecutar_red.py tests/mda_4/test_plazos.py tests/mda_4/test_hitos.py -q -o addopts= -p no:cacheprovider -W error --tb=no
+git diff --no-index -- /dev/null tests/mda_4/test_hitos.py
+git diff -- specs/002-sla-prioridad/validation.md
+git diff --check
+git diff --cached --exit-code
+git diff --exit-code -- app/sla.py tests/mda_4/test_plazos.py specs/trazabilidad.toml specs/002-sla-prioridad/tasks.md
+```
+
+Logs completos en `/tmp/mda4-t02/`: `red.log`, `red-utc.log`,
+`red-argentina.log` y `red-con-t01.log`. Los temporales pueden desaparecer;
+los archivos necesarios para reproducir esta ejecución quedan transcritos arriba.
+
+Cambios del repo siguen limitados a `tests/mda_4/test_hitos.py` y este documento.
+La preparación previa de RED de esta misma tarea ya estaba sin staging al
+retomar. No había cambios ajenos adicionales. Producción, T01, spec, plan,
+tareas, backlog y trazabilidad permanecen intactos; índice vacío, sin commits.
+No se repitió la suite completa ya validada: no hubo cambios productivos.
+PostgreSQL, Compose, lint y CI no se ejecutaron. T02 no está marcada completada.
+
+## T02 · GREEN · 30/12/2026
+
+El usuario aprobó expresamente las pruebas presentadas y el paso a GREEN.
+Estado: implementación verificada, pendiente de aprobación explícita antes
+del cierre. T02 permanece pendiente en `tasks.md`.
+
+### Implementación y alcance
+
+- Se agregó `HitosSLA` a `app/sla.py`, con los dos eventos explícitos y una
+  propiedad `primera_respuesta_efectiva`. El DTO inmutable conserva los eventos
+  originales, incluidos zona, segundos y microsegundos.
+- La propiedad selecciona el menor instante disponible comparando en UTC,
+  también durante la hora argentina repetida. Sin ambos eventos devuelve
+  `None`. El hito de resolución conserva exclusivamente el cierre recibido.
+- Al construir el DTO se rechaza con `ValueError` cualquier evento sin zona.
+  No se usa reloj global ni fecha de consulta para filtrar eventos.
+- Solo se usa la biblioteca estándar. No se agregó ORM, persistencia, red,
+  endpoints, adaptador HTTP ni situaciones de SLA de T03. Los eventos sintéticos
+  de las pruebas se presuponen válidos; no acreditan flujos de MDA-2/3.
+- No se modificó el cálculo de vencimientos de T01 ni sus pruebas. Las huellas
+  SHA256 de `test_hitos.py`, `test_plazos.py` y `specs/trazabilidad.toml`
+  coinciden antes y después de GREEN: las pruebas aprobadas conservan sus bytes.
+- Todas las ejecuciones GREEN usan pytest directamente, sin el lanzador ni
+  la interfaz temporal. Se importa el módulo productivo del checkout.
+
+### Comandos y resultados
+
+Desde la raíz, `python` designa `/tmp/mda4-t01/venv/bin/python`, CPython 3.14.11:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_hitos.py -q -o addopts= -p no:cacheprovider -W error
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -p no:cacheprovider -W error
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -p no:cacheprovider -W error
+# Regresión en el host: el sandbox bloqueó contratos HTTP en la inspección inicial.
+PYTHONDONTWRITEBYTECODE=1 timeout 60 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+python -B gates/trazabilidad.py
+git diff --check
+git diff --cached --exit-code
+```
+
+| Validación | Resultado observado |
+| --- | --- |
+| T02 contra producción | 18 passed, salida 0, 0.02 s |
+| MDA-4 completa con `TZ=UTC` | 56 passed, salida 0, 0.19 s |
+| MDA-4 completa con `TZ=America/Argentina/Buenos_Aires` | 56 passed, salida 0, 0.19 s |
+| Regresión SQLite completa en el host | 1201 passed, 174 deselected, salida 0, 16.55 s |
+| Harness, scripts, gates y evals | 200 passed, 42 subtests passed, salida 0, 19.20 s |
+| Gate de trazabilidad | Salida 0; MDA-1 conserva R1–R29 y MDA-4 declara pruebas de R1, R2 y R10 |
+| Espacios e índice | Sin errores de espacios; índice vacío |
+
+Las aserciones de selección y conservación se alcanzan y pasan. R2 queda
+verificado en dominio; R10 solo en cuanto al uso exclusivo del cierre para
+resolución. El gate comprueba presencia de IDs: no acredita por sí solo R10
+completo, que aún necesita referencia única e integración HTTP de sus tareas.
+Los otros criterios y el cierre de la fase continúan pendientes.
+
+Logs de regresión: `/tmp/mda4-t02/green-sqlite.log` y
+`/tmp/mda4-t02/green-herramientas.log`. Diff completo para revisión, incluidos
+archivos nuevos: `/tmp/mda4-t02/green.diff`.
+
+Al comenzar GREEN ya existían las pruebas y la evidencia de RED de esta misma
+tarea, sin staging. GREEN agrega únicamente el DTO productivo y esta evidencia.
+No se encontraron cambios ajenos superpuestos. Sin cambios de spec, plan,
+tareas, backlog, migraciones, modelos ni dependencias; sin staging ni commit.
+PostgreSQL y Compose se excluyeron del perfil, como en la base; no se ejecutaron
+Docker, lint, CI ni verificación de cierre de fase.
+
+## T02 · Cierre aprobado · 30/12/2026
+
+El usuario aprobó explícitamente la implementación GREEN y autorizó cerrar T02.
+Se marcó exclusivamente T02 como completada en `tasks.md` y se actualizaron
+sus resúmenes de avance; T03–T13 permanecen pendientes. El backlog no se modificó
+y la fase MDA-4 sigue abierta.
+
+El cierre solo cambia `tasks.md` y este registro. Se conservaron el código y
+las pruebas aprobados en GREEN, verificados mediante SHA256. No se repitieron
+las suites porque no hubo cambios de código, pruebas ni configuración.
+
+Resultados de GREEN conservados: 18 pruebas propias de T02; 56 de MDA-4
+en cada una de las dos zonas del host; 1201 pruebas SQLite aprobadas, con
+174 contratos PostgreSQL/Compose excluidos; 200 pruebas de herramientas y
+42 subtests aprobados. R2 está verificado en dominio y R10 solo en su regla
+de hito de resolución. No se acreditan los flujos de MDA-2/3 ni el cierre de
+fase; se mantienen los límites registrados en GREEN.
+
+Archivos finales de T02:
+
+- Nuevo: `tests/mda_4/test_hitos.py`.
+- Modificados: `app/sla.py`, `specs/002-sla-prioridad/tasks.md` y este
+  `specs/002-sla-prioridad/validation.md`.
+
+No surgieron decisiones ni desviaciones adicionales. La inspección final de
+Git confirma índice vacío y cambios sin staging ni commit. Se revisaron los
+espacios y el diff de cierre mediante operaciones de solo lectura.
+
+Mensaje de commit propuesto: `MDA-4 T02: seleccionar hitos efectivos de SLA`.
+El commit queda a cargo del usuario.
