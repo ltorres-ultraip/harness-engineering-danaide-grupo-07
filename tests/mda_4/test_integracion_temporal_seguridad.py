@@ -13,7 +13,12 @@ from sqlalchemy.engine import Engine
 from app.sla import HitosSLA
 from t04_support import ROLES, configure, identity_record
 from t06_support import assert_detail_fields, headers, payload
-from t14_support import LEVELS, assert_private_logs, log_api, service_logs
+import t14_support
+from t14_support import LEVELS, assert_private_logs, service_logs
+
+
+# Conservar el registro de pytest y todas las aserciones, sin suprimir F811.
+log_api = t14_support.log_api
 
 
 def instante(hora):

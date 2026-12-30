@@ -8,8 +8,12 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 import pytest
 
+import t06_support
 from t04_support import ControlledClock
-from t06_support import creation_api
+
+
+# Registrar la misma fixture sin sombrear un nombre importado al inyectarla.
+creation_api = t06_support.creation_api
 
 
 @pytest.fixture

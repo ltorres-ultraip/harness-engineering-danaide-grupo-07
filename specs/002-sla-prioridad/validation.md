@@ -1986,3 +1986,233 @@ Archivos para staging conforme al pedido expreso del usuario:
 El staging autorizado es la única operación Git de escritura de esta tarea;
 sin commit, push ni PR. Mensaje propuesto:
 `MDA-4 T12: verificar contratos SLA del servidor Compose`.
+
+## T13 · Auditoría, regresión y entrega · 30/12/2026
+
+### Inspección, RED de lint y corrección autorizada
+
+Rama `MDA-4-prioridad`, HEAD inicial `45c9e7afd2ec779a022a08f42cc79a6e09925c73`;
+árbol e índice inicialmente limpios. Se leyeron constitución, backlog, README,
+spec R1–R13, plan D1–D10 y tareas completas. Se comprobaron las dependencias
+T01–T12 en código, fixtures, aserciones, historial y evidencia anterior.
+T13 audita esas garantías y prepara la revisión; no agrega cobertura funcional.
+
+Se reutilizó `/tmp/mda4-t01/venv/bin/python`, **CPython 3.14.11**;
+`pip check` aprobó. Se contrastaron las distribuciones instaladas con las
+versiones fijadas sin editar requisitos. Se instaló únicamente la herramienta
+Ruff **0.17.7**, versión del CI, en ese entorno temporal. Docker cliente/servidor
+**29.8.1**. Las pruebas usan exclusivamente datos sintéticos, esquemas
+temporales y proyectos Compose aislados; la configuración queda fuera de Git.
+
+Antes de la corrección, Ruff devolvió salida 1 por **dos F811 previos**:
+el parámetro `creation_api` sombreaba su import en `tests/mda_4/conftest.py`,
+y `log_api` hacía lo mismo en `test_integracion_temporal_seguridad.py`.
+Se detuvo el avance y el usuario autorizó expresamente corregir únicamente
+esas importaciones y documentarlo. Ahora se importan los módulos y se
+reexportan los mismos objetos fixture; pytest conserva nombres e inyección.
+No se agregaron excepciones de lint ni se cambiaron funciones o aserciones:
+una comparación AST de las definiciones y su texto contra HEAD comprobó
+que todas se conservan literalmente. Ruff pasó después, salida 0.
+Este es RED/GREEN estático real; no se presenta como RED funcional de SLA.
+Las garantías funcionales existentes se comprueban como regresión, conforme a T13.
+
+La suite inicial dentro del sandbox agotó 45 s (salida 124, sin resultado
+funcional). Dos solicitudes de ejecución directa fuera del sandbox vencieron
+el plazo de revisión automática de permisos; no ejecutaron pruebas ni
+constituyen RED. Tras la autorización del cambio y usando el verificador
+oficial en el host, SQLite aprobó **1421 casos, 204 deseleccionados,
+0 omitidos**, 35.01 s, acreditando R1–R13 propios. Esta comprobación ocurrió
+después de corregir las importaciones: no se declara una suite funcional
+inicial previa validada. Un primer intento del lanzador externo PostgreSQL
+falló por usar `Path.open(opener=...)`; se corrigió solo en `/tmp` antes
+de crear servicios. Es un error del lanzador, no del producto ni RED.
+
+### Matriz auditada por historia y criterio
+
+Las rutas de esta tabla son relativas a `tests/mda_4/`; cada función declara
+IDs consecutivos tras `test_`. Todas las filas pertenecen a **MDA-4**,
+según `[historias."MDA-4"]` de `specs/trazabilidad.toml`. MDA-1 conserva su
+lista cerrada de archivos y se ejecuta como regresión; sus IDs homónimos
+no acreditan esta tabla. La selección de una función no acredita por sí sola
+el criterio: se revisaron las aserciones y sus oráculos explícitos.
+
+| Historia | Criterio | Archivo | Función representativa | Capa y aserción revisada | Resultado / evidencia |
+| --- | --- | --- | --- | --- | --- |
+| MDA-4 | R1 | `test_plazos.py` | `test_r1_plazos_desde_minuto_persistido_independientes_del_nivel` | SQLite/dominio: cuatro prioridades × niveles 1/2/3, creación persistida al minuto y ambos vencimientos exactos. Casos adicionales cubren noches, feriados, calendarios y offsets. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R2 | `test_hitos.py` | `test_r2_r10_selecciona_respuesta_mas_temprana_y_resolucion_solo_cierre` | Dominio: ausentes, solo uno, ambos órdenes, igualdad, segundos y offsets; respuesta usa el menor y resolución conserva exclusivamente cierre. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R3 | `test_situaciones.py` | `test_r3_r4_minuto_limite_completo_sin_hito_en_cada_sla` | Dominio: ambos plazos pendientes antes y durante todo el minuto límite, incluido `:59.999999`. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R4 | `test_situaciones.py` | `test_r3_r4_minuto_limite_completo_sin_hito_en_cada_sla` | Dominio: sin hito, primer instante del minuto siguiente y consulta posterior vencen cada SLA por separado. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R5 | `test_situaciones.py` | `test_r5_r6_hito_en_frontera_de_cada_sla_conserva_situacion_al_consultar_despues` | Dominio: hitos antes/en el límite completo de cada plazo, con consultas posteriores, conservan cumplimiento a tiempo. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R6 | `test_situaciones.py` | `test_r5_r6_hito_en_frontera_de_cada_sla_conserva_situacion_al_consultar_despues` | Dominio: hito desde el minuto siguiente es tardío en ambos plazos y conserva esa clasificación después. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R7 | `test_consultas.py` | `test_r7_detalle_de_ticket_ajeno_conserva_datos_y_agrega_sla` | HTTP/SQLite: tres roles, cuatro prioridades, cuerpo exacto con campos persistidos, dos vencimientos con zona y situaciones. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R8 | `test_listado.py` | `test_r8_listado_ajeno_conserva_campos_y_solo_agrega_situaciones`; `test_r8_filtros_unicode_orden_y_navegacion_sin_duplicados` | HTTP/SQLite: tres roles, ramas exactas sin vencimientos, filtros conjuntos, Unicode, empate, navegación, total y vacíos sin omitir/duplicar IDs. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R9 | `test_integracion_temporal_seguridad.py` | `test_r9_rechazo_exacto_sin_revelar_tickets_ni_sla` | HTTP: token ausente/inválido/vencido/retirado, detalle/listado y entradas inválidas; error exacto 401, Bearer y ningún SQL. Otro caso verifica expiración al microsegundo. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R10 | `test_integracion_temporal_seguridad.py` | `test_r7_r8_r10_referencia_unica_aunque_el_procesamiento_cambie_de_minuto` | HTTP: ambos límites, detalle/listado, avance en autenticación/selección/presentación, dos P1 y una lectura por petición; la siguiente usa su referencia. Dominio comprueba resolución solo por cierre. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R11 | `test_existentes.py` | `test_r1_r3_r4_r11_existentes_sin_extension_ni_hitos_inferidos` | Alembic/SQLite/HTTP: creación original, ambas fronteras, prioridades, niveles/estados/asignaciones, sesiones nuevas y tickets anteriores/posteriores al lifespan sin inferir hitos. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R12 | `test_sin_efectos.py` | `test_r7_r10_r12_detalle_repetido_conserva_todas_las_columnas_sin_escribir`; `test_r8_r10_r12_listado_repetido_conserva_todas_las_columnas_sin_escribir` | HTTP/SQL: snapshots Core de todas las columnas en sesiones distintas, solo SELECT al repetir lecturas a ambos lados de cada límite. Otro caso exige coste SQL constante por página. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+| MDA-4 | R13 | `test_contratos.py` | `test_r13_post_conserva_status_campos_tipos_y_persistencia` | HTTP/SQLite: cuatro prioridades × dos creadores, 201, claves/tipos/UUID/fecha y persistencia exactos sin SLA. Casos adicionales rechazan campos SLA y contrastan OpenAPI separado. | **Aprobado**; JUnit xunit1 `/tmp/mda4-t13/propia.xml`, archivo/función de origen comprobados. |
+
+La presentación de hitos sintéticos también se comprueba en `test_consultas.py`
+y `test_listado.py`. `test_postgres.py` contrasta resultados explícitos iguales
+entre SQLite y PostgreSQL, conversión UTC real, tickets antiguos, GET/POST,
+filtros/paginación, referencia única y ausencia de escrituras. El contrato
+`test_compose.py::test_r7_r8_r13_contratos_http_y_persistencia_desplegados`
+acredita transporte real y persistencia desplegada, sin reloj remoto simulado.
+Los resultados de ejecución se consolidan abajo; los nombres de módulo,
+los parámetros o las pruebas históricas de MDA-1 no sustituyen esas aserciones.
+
+### Comandos y resultados actuales
+
+Desde la raíz, `python` representa `/tmp/mda4-t01/venv/bin/python`.
+Para PostgreSQL se preparó un proyecto exclusivo `mda4-t13-*`, solo `db-test`,
+puerto efímero y base separada de desarrollo. El lanzador temporal
+`/tmp/mda4-t13/run.py` suministra `TEST_DATABASE_URL` sin imprimir credenciales;
+`prepare` valida Compose y prepara la base, `pytest`/`check` conservan ese
+entorno y `cleanup` retira únicamente sus recursos. No forma parte del commit.
+Con configuración externa equivalente, los comandos públicos son:
+
+```bash
+python --version
+python -m pip check
+python -B gates/trazabilidad.py
+python -B evals/eval_spec.py specs/002-sla-prioridad/spec.md
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest scripts/tests/test_trazabilidad_historias.py -q -o addopts= -p no:cacheprovider
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+python -m ruff check --select E,F,W --ignore E501 .
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -o junit_family=xunit1 -m 'not compose' -p no:cacheprovider -W error --junitxml=/tmp/mda4-t13/propia.xml
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazos.py tests/mda_4/test_situaciones.py tests/mda_4/test_referencia_temporal.py -q -o addopts= -p no:cacheprovider -W error
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazos.py tests/mda_4/test_situaciones.py tests/mda_4/test_referencia_temporal.py -q -o addopts= -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil sqlite
+docker compose config --quiet
+docker build --tag mesa-mda4-plan-validation .
+docker run --rm --network none -e PYTEST_ADDOPTS= mesa-mda4-plan-validation python -m pytest tests --collect-only -q -o addopts= -p no:cacheprovider -W error
+docker run --rm --network none -e PYTEST_ADDOPTS= mesa-mda4-plan-validation python -m pytest tests/mda_4 -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil completo
+git diff --check
+```
+
+En la ejecución de imagen se sumó `tests/test_t16_traceability.py` a la suite
+propia para reproducir también el contrato del job Harness. La recolección
+se guardó en `/tmp/mda4-t13/imagen-collect.log`; el build en `imagen-build.log`.
+Las ejecuciones PostgreSQL y el perfil completo usaron el lanzador externo:
+`python3 /tmp/mda4-t13/run.py pytest ...` y `python3 /tmp/mda4-t13/run.py check completo`.
+Los reportes temporales sirven para inspección local, no se versionan.
+
+| Validación ejecutada en T13 | Resultado actual |
+| --- | --- |
+| Dependencias fijadas y `pip check` | **31 versiones coincidentes**; salida 0, sin requisitos incompatibles. |
+| Aislamiento por historia | **45 passed**, 5.28 s: homónimos, fallidas/omitidas, regresión sin asignar y JUnit sin origen. |
+| Eval del spec aprobado | **80/100**, salida 0; se conserva la penalización acordada por trece criterios. |
+| Gate de trazabilidad | Salida 0; MDA-1/R1–R29 y MDA-4/R1–R13 separados; backlog sin marcar. |
+| Herramientas completas, repetidas tras los cambios | **200 passed, 42 subtests passed**, salida 0, 18.84 s. |
+| Ruff E/F/W sin E501 | Antes: dos F811, salida 1. Tras la corrección autorizada: **sin hallazgos**, salida 0. |
+| Suite propia SQLite + PostgreSQL del host | **305 passed, 1 deselected**, salida 0, 16.13 s: 276 SQLite + 29 PostgreSQL; solo Compose deseleccionado aquí. |
+| Origen de JUnit y matrices | **305 casos aprobados**, sin fallos/errores/omitidos, archivo/función válidos; **13/13 filas en cada matriz** contrastadas con funciones propias aprobadas e IDs consecutivos. |
+| Zona del host UTC | **123 passed**, salida 0, 0.21 s. |
+| Zona del host Buenos Aires | **123 passed**, salida 0, 0.17 s. |
+| Verificador oficial SQLite, host | **1421 passed, 204 deselected**, salida 0, 35.01 s; R1–R13 acreditados, **0 omitidos**; perfil parcial. |
+| Configuración Compose y PostgreSQL separado | `config --quiet` y preparación de `db-test`: salida 0; solo datos sintéticos. |
+| Build de imagen | Salida 0; dependencias e imágenes fijadas conservadas. |
+| Recolección completa en imagen sin red/montajes | **1625 tests collected**, salida 0, 0.39 s. |
+| Suite propia SQLite + T16 en imagen sin red/montajes | **305 passed, 30 deselected**, salida 0, 59.45 s: 276 propios SQLite + 29 T16; 29 propios PostgreSQL y 1 Compose excluidos aquí. |
+| Verificador oficial completo, host | **1625 passed**, salida 0, 240.14 s, **0 omitidos y sin deselecciones**; R1–R13 propios acreditados, backlog sin modificar. |
+
+El perfil completo reúne **1421 SQLite, 196 PostgreSQL y 8 Compose**;
+incluye el contrato propio desplegado de T12 y toda la regresión de MDA-1.
+Los 306 casos propios totales (276 SQLite, 29 PostgreSQL y 1 Compose) conservan
+su recolección después del cambio de imports. Las exclusiones explícitas de
+perfiles parciales son deselecciones, no skips, y no se suman como ejecuciones.
+El verificador completo exige y comprobó JUnit `xunit1`, origen archivo/función,
+resultados aprobados propios y cero omisiones; no acredita por nombres solos.
+
+Se contrastaron también enlaces locales, espacios y la conservación literal
+de definiciones de las dos pruebas/fixtures corregidas. No se modificaron
+aplicación, constitución, spec, plan, backlog, migraciones, requisitos,
+trazabilidad ni configuración de lint. La única corrección adicional al
+alcance documental es la de importaciones autorizada por el usuario.
+
+### Publicación y condiciones de cierre de fase
+
+Consulta de solo lectura a la API de GitHub el 30/12/2026: la rama publicada
+`origin/MDA-4-prioridad` apunta a `495e6fc88503813f7e5250bc0a3a7c4ab409a114`.
+Se comprobó mediante `git merge-base --is-ancestor ad0d46c 495e6fc` (salida 0)
+que incluye el ajuste de trazabilidad. Sobre ese SHA aprobaron
+[Gates](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52608869180)
+y [Harness Linux](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52608869055).
+Esto actualiza la comprobación remota histórica del 29/12; no acredita las
+tareas locales T01–T13: el HEAD inicial local `45c9e7a` está doce commits
+por delante, más el diff de esta entrega. Los workflows actuales corren en PR
+y en las ramas push declaradas, no en cada push de esta rama de fase.
+
+Quedan pendientes commit/publicación final, PR a `origin/main`, Gates y Harness
+sobre esa revisión, aprobación humana y `$cerrar-fase`. No se autorizó ni se
+ejecutó push, creación de PR, merge o modificación de `upstream`/backlog.
+El borrador local de entrega está en [merge-request.md](merge-request.md).
+La revisión automática de esta entrega debe leerse con su HEAD y diff local;
+no es independiente ni sustituye la aprobación humana de la fase.
+
+### Límites conservados
+
+MDA-2/3 siguen diferidas: la API entrega ambos hitos ausentes y los tickets
+eventualmente vencen. Los cumplimientos se acreditan solo con hitos sintéticos,
+sin validar registro, permisos o circuito real de respuesta/cierre. MDA-4 no
+marca ni escala, ni acredita conservación de marcas futuras de MDA-6.
+El reloj controlado de T07 acredita fronteras exactas; Compose acredita
+servidor/transporte/persistencia lejos del límite. Las dos zonas del host no
+son una comprobación exhaustiva de zonas. Los resultados locales no acreditan
+CI final ni aprobación humana. Solo se verificó Linux x86_64.
+
+### Revisión automática propia y cierre local de T13
+
+Se aplicó `$revisar-cambios` sobre la fase contra `main`, incluyendo cambios
+sin commit y el borrador nuevo. Se revisaron evaluador, frontera de hitos,
+middleware y handlers, contratos DTO/POST, adaptación histórica C1, fixtures,
+aserciones propias, origen JUnit, aislamiento por historia, Docker y CI.
+El código de aplicación y sus pruebas determinan etapa implementación;
+los cambios previos del harness se revisaron con sus propios contratos.
+Los únicos hallazgos demostrados fueron los F811, corregidos con autorización
+y verificados por regresión; no se atribuye independencia a esta revisión.
+
+```text
+Base: main (ancestro común 37021f6c0291e7bc4e8c319dff5834c273e062b8)
+Etapa: implementación
+Bloquea el merge
+- nada adicional en el código revisado; CI final y aprobación humana siguen pendientes.
+Conviene arreglar
+- nada.
+Lo que tiene que decidir el equipo
+- nada nuevo del diseño aprobado; publicación y cierre humano son pasos posteriores.
+Validación realizada y pendiente
+- HEAD 45c9e7afd2ec779a022a08f42cc79a6e09925c73 más el diff local de T13 en seis archivos; revisión propia, no independiente.
+- verificar_cierre.py --check --perfil completo: 1625 passed, 0 omitidos; --perfil sqlite: 1421 passed, 204 deselected, 0 omitidos.
+- Suite propia SQLite/PostgreSQL: 305 passed; origen JUnit xunit1 y 13/13 criterios propios comprobados.
+- Herramientas: 200 passed y 42 subtests; Ruff, gate y eval aprobados. Zonas: 123 passed por zona.
+- Imagen sin red/montajes: 1625 recolectados, 276 propios SQLite + 29 T16 aprobados.
+- Pendientes: publicar revisión final y comprobar Gates/Harness sobre su SHA; revisión humana y cierre de fase mediante cerrar-fase. No se abrió PR ni se presume aprobación.
+```
+
+Se marca únicamente T13 y se actualiza el resumen de `tasks.md`; la casilla
+de MDA-4 en el backlog conserva sus bytes. **T13 queda completada localmente;
+MDA-4 sigue abierta.** No se implementaron otras tareas ni hubo decisiones
+nuevas de negocio, cambios de spec/plan o funcionalidades anticipadas.
+La modificación de importaciones de T05/T07 fue la excepción autorizada y
+documentada; no se alteraron sus funciones, aserciones ni objetos fixture.
+
+`python3 /tmp/mda4-t13/run.py cleanup` terminó con salida 0: retiró `db-test`,
+su red y la configuración sintética externa protegida. Las consultas finales
+de contenedores, redes y volúmenes `mda4-t13-*`/`mda1-t15-*` no encontraron
+recursos remanentes. Se conserva la imagen local de validación.
+
+Archivos de esta tarea preparados para el índice, según autorización expresa:
+
+- `README.md`: contrato, códigos, comandos, resultados y límites de MDA-4.
+- `specs/002-sla-prioridad/validation.md`: auditoría, evidencia y revisión propia.
+- `specs/002-sla-prioridad/merge-request.md` (nuevo): borrador local a `origin/main`.
+- `specs/002-sla-prioridad/tasks.md`: estado exclusivo de T13 y resúmenes.
+- `tests/mda_4/conftest.py`: registro de la misma fixture sin F811.
+- `tests/mda_4/test_integracion_temporal_seguridad.py`: import de la misma fixture sin F811.
+
+No había cambios preexistentes ni staged. El pedido del usuario autoriza
+agregar estos archivos al índice, excepción a la restricción de la skill;
+no autoriza commit, push ni PR. El staging es la única escritura Git prevista.
+Mensaje propuesto: `MDA-4 T13: auditar evidencia SLA y preparar entrega para revisión`.

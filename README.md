@@ -108,9 +108,94 @@ detalla esta [limitación aceptada](specs/backlog.md#limitación-aceptada-al-dif
 - [Tareas de tickets](specs/001-tickets/tasks.md): desglose y seguimiento de implementación.
 - [Validación de MDA-1](specs/001-tickets/validation.md): auditoría R1–R29, evidencias TDD, comandos y uso sintético de T16.
 - [Borrador del MR de MDA-1](specs/001-tickets/merge-request.md): documento histórico de alcance y aprobación humana, previo al PR #2 integrado.
+- [Spec de SLA por prioridad](specs/002-sla-prioridad/spec.md),
+  [plan](specs/002-sla-prioridad/plan.md) y [tareas de MDA-4](specs/002-sla-prioridad/tasks.md).
+- [Auditoría R1–R13 y validación de MDA-4](specs/002-sla-prioridad/validation.md#t13--auditoría-regresión-y-entrega--30122026)
+  y [borrador local del PR](specs/002-sla-prioridad/merge-request.md).
 
 El proyecto utiliza exclusivamente datos sintéticos. Las credenciales se
 proporcionan mediante configuración externa y no se incluyen en el repositorio.
+
+## SLA por prioridad · MDA-4
+
+La rama `MDA-4-prioridad` incorpora el cálculo de SLA y su consulta; la fase
+sigue abierta hasta completar CI sobre la entrega publicada, revisión humana
+y el cierre mediante `$cerrar-fase`. El borrador del PR tiene como destino
+`origin/main`. La validación local y sus límites se registran en la auditoría
+enlazada arriba; los resultados históricos de MDA-1 conservan su alcance.
+
+Validación local de T13 (30/12/2026): **1625 pruebas aprobadas** en el perfil
+completo, sin omisiones; **200 pruebas y 42 subtests** de herramientas,
+Ruff y trazabilidad aprobados. La imagen recolectó 1625 casos y ejecutó
+276 pruebas propias SQLite y 29 de T16 sin red ni checkout montado.
+
+Ambos vencimientos parten de la creación persistida, en horas corridas,
+incluyendo noches, fines de semana y feriados, independientemente del nivel:
+
+| Prioridad | Primera respuesta | Resolución |
+| --- | --- | --- |
+| crítica (P1) | 15 minutos | 2 horas |
+| alta (P2) | 1 hora | 4 horas |
+| media (P3) | 4 horas | 24 horas |
+| baja (P4) | 8 horas | 72 horas |
+
+`GET /tickets/{id}` conserva todos los campos anteriores y agrega `sla`, con
+las ramas `primera_respuesta` y `resolucion`, cada una con `vencimiento` ISO 8601
+con zona argentina y `situacion`. `GET /tickets` conserva `items`, `total`, los
+campos anteriores, filtros, búsqueda, orden y paginación; cada elemento agrega
+las dos ramas con **solo `situacion`**, sin vencimientos siquiera nulos.
+`POST /tickets` conserva su respuesta 201 anterior, sin SLA, y rechaza campos
+SLA enviados con 422. Clientes con esquemas cerrados deben admitir el nuevo
+campo de los GET. Los tres roles conservan acceso autenticado a todos los
+tickets; permisos, errores y expiración de credenciales siguen vigentes.
+
+| Código de `situacion` | Significado |
+| --- | --- |
+| `pendiente_en_plazo` | Sin hito; el minuto de consulta no supera el vencimiento. |
+| `vencido_sin_completar` | Sin hito; el minuto de consulta supera el vencimiento. |
+| `completado_a_tiempo` | Hito efectivo dentro del minuto límite o antes. |
+| `completado_fuera_de_plazo` | Hito efectivo desde el minuto siguiente al límite. |
+
+Por ejemplo, un P1 creado a las 10:00 vence a las 10:15 y a las 12:00.
+Una consulta sin hitos a las 10:15:59 aún informa ambos pendientes; a las
+10:16 informa primera respuesta vencida y resolución pendiente. Se usa un
+único instante de recepción por petición para todos los tickets y ambos SLA,
+aunque el procesamiento cruce de minuto. El minuto límite completo está
+incluido; la vigencia de credenciales mantiene su precisión independiente.
+Las consultas no escriben ni marcan o escalan tickets; los anteriores a MDA-4
+se evalúan desde su creación original, sin extensión ni inferencia de hitos.
+
+El hito efectivo de respuesta es el menor entre respuesta válida y cierre
+válido; resolución usa exclusivamente el cierre confirmado por el creador.
+**MDA-2 y MDA-3 siguen diferidas:** la API todavía no registra esos eventos,
+el adaptador entrega ambos hitos ausentes y los tickets eventualmente vencen.
+Los cumplimientos a tiempo/tardíos se prueban con hitos sintéticos y no
+acreditan los flujos reales de atención. Tampoco se implementan acciones de
+MDA-5/6 ni conservación de marcas futuras de MDA-6.
+
+Desde la raíz, con Python 3.14 y las versiones fijadas instaladas como se indica
+abajo, ejecutar las comprobaciones de la entrega:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazos.py tests/mda_4/test_situaciones.py tests/mda_4/test_referencia_temporal.py -q -o addopts= -p no:cacheprovider -W error
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazos.py tests/mda_4/test_situaciones.py tests/mda_4/test_referencia_temporal.py -q -o addopts= -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil sqlite
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+python -B gates/trazabilidad.py
+python -m ruff check --select E,F,W --ignore E501 .
+# Requiere TEST_DATABASE_URL de PostgreSQL sintético separado y Docker operativo.
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -m postgres -p no:cacheprovider -W error
+docker build --tag mesa-mda4-plan-validation .
+docker run --rm --network none -e PYTEST_ADDOPTS= mesa-mda4-plan-validation python -m pytest tests --collect-only -q -o addopts= -p no:cacheprovider -W error
+docker run --rm --network none -e PYTEST_ADDOPTS= mesa-mda4-plan-validation python -m pytest tests/mda_4 -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil completo
+```
+
+El perfil SQLite es parcial. El completo corre desde el host e incluye todos
+los contratos PostgreSQL y Compose, sin omisiones permitidas. La imagen no
+incluye el verificador del harness. Ruff se instala como herramienta de
+desarrollo; el CI fija `ruff==0.17.7`, sin cambiar dependencias de la API.
 
 ## Dependencias y versiones
 
