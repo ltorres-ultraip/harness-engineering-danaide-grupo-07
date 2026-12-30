@@ -1313,3 +1313,103 @@ Diff completo, incluido el archivo nuevo, en `/tmp/mda4-t06/final.diff`.
 El staging autorizado es la única operación Git de escritura de esta tarea;
 no se crea commit, push ni PR. Mensaje propuesto:
 `MDA-4 T06: enriquecer listado con situaciones de SLA`.
+
+## T07 · Inspección y comprobación inicial · 30/12/2026
+
+Rama `MDA-4-prioridad`, HEAD inicial `ef716ed`; árbol e índice limpios.
+Se leyeron constitución, backlog, spec R1–R13, plan D1–D10 y tareas completas.
+Dependencias T05/T06 y transitivas T01–T04 comprobadas en evaluador, middleware,
+modelos de lectura, handlers y pruebas existentes. No se encontraron dependencias
+incumplidas, decisiones nuevas ni defectos previos.
+
+Se reutilizó `/tmp/mda4-t01/venv/bin/python`, **CPython 3.14.11**, con versiones
+fijadas; `python -m pip check` devolvió salida 0, sin requisitos incompatibles.
+`python` no estaba en PATH. El primer intento SQLite dentro del sandbox quedó
+bloqueado en TestClient y terminó por `timeout` con salida 124, sin resultado
+funcional. Se repitió fuera del sandbox con el mismo intérprete: **1338 passed,
+174 deselected**, salida 0, 26.28 s. Ese bloqueo de entorno no es RED.
+
+Comando de la suite inicial y final (desde la raíz, fuera del sandbox):
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 /tmp/mda4-t01/venv/bin/python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error --tb=short
+```
+
+El intento inicial fuera del sandbox usó `timeout 90`; la ejecución final agregó
+`-k 5`. No se instalaron dependencias ni se cambiaron versiones.
+
+## T07 · Pruebas y ausencia de RED funcional · 30/12/2026
+
+Archivo nuevo: `tests/mda_4/test_integracion_temporal_seguridad.py`. Sus cuatro
+funciones aportan **66 casos**, propios de MDA-4; la ruta ya está asignada en
+`specs/trazabilidad.toml`, que conserva sus bytes.
+
+| Función | Casos | Comportamiento verificado |
+| --- | ---: | --- |
+| `test_r7_r8_r10_referencia_unica_aunque_el_procesamiento_cambie_de_minuto` | 12 | Dos P1 creados por POST a las 10:00; detalle y listado, cambios de reloj durante autenticación, selección SQL real y presentación. Recepción 10:15:59 → procesamiento 10:16:01; ambos SLA conservan referencia inicial y la siguiente petición informa respuesta vencida. Repite en 12:00:59 → 12:01:01 para acreditar también la frontera de resolución. Cuenta una lectura por petición, exige IDs/campos previos y contratos SLA exactos. |
+| `test_r9_rechazo_exacto_sin_revelar_tickets_ni_sla` | 16 | Detalle/listado con token ausente, inválido, vencido o retirado; entradas válidas e inválidas. Exige 401, Bearer, cuerpo exacto vigente por caso y ausencia de SQL. La revocación comprueba primero acceso en la instancia vigente y luego rechazo tras reconstruir aplicación/lifespan. |
+| `test_r9_r10_expiracion_del_token_no_se_trunca_ni_se_extiende_por_sla` | 2 | P1 con respuesta pendiente durante el minuto límite. Token válido un microsegundo antes de 10:15:37.123456 y rechazado exactamente al vencer y un microsegundo después, sin SQL. Recepción SLA fija a las 10:15:00; el reloj independiente de autenticación avanza, sin truncar ni prorrogar vigencia. |
+| `test_r7_r8_r9_consultas_con_sla_conservan_permisos_y_logs_privados` | 36 | Tres roles × detalle/listado × éxito/validación/rechazo × INFO/DEBUG. Exige campos persistidos y ramas SLA exactos en éxito, errores sin datos de ticket/SLA ni entrada sensible, sin SQL en rechazo/validación y sin descripción, búsqueda ni credenciales en logs del servicio. Referencia SLA controlada, sin depender del reloj del host. |
+
+Comando de las pruebas nuevas, fuera del sandbox:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 60 /tmp/mda4-t01/venv/bin/python -X utf8 -m pytest tests/mda_4/test_integracion_temporal_seguridad.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+```
+
+Primera ejecución: **66 passed**, salida 0, 2.48 s. Al revisar las aserciones se
+explicitó el P1 del caso de expiración, se separó su recepción del reloj de
+autenticación y se fijó la referencia SLA de los casos de logs. La versión final
+dio **66 passed**, salida 0, 2.21 s. No hubo fallos funcionales nuevos, errores
+de importación ni de configuración. Conforme a las condiciones comunes y T07,
+se registra regresión ya verde: no se fabrica RED ni se modifica producción.
+El usuario autorizó al inicio continuar entre pasos y realizar el cierre.
+
+Se usan autenticación, permisos, validación, sesiones y consultas reales. Solo
+se controlan relojes y la fuente interna de hitos ausentes autorizada por D4;
+el listener SQL únicamente observa y adelanta el reloj de prueba. No hay sleeps,
+dependencias nuevas ni sustitución del evaluador o de las salidas productivas.
+
+## T07 · Regresión y cierre autorizado · 30/12/2026
+
+Además de la suite SQLite completa anterior, se ejecutaron:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 /tmp/mda4-t01/venv/bin/python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 timeout -k 5 60 /tmp/mda4-t01/venv/bin/python -X utf8 -m pytest tests/mda_4/test_integracion_temporal_seguridad.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 timeout -k 5 60 /tmp/mda4-t01/venv/bin/python -X utf8 -m pytest tests/mda_4/test_integracion_temporal_seguridad.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 /tmp/mda4-t01/venv/bin/python -B gates/trazabilidad.py
+/tmp/mda4-t01/venv/bin/python -m pip check
+git diff --check
+git diff --no-index --check -- /dev/null tests/mda_4/test_integracion_temporal_seguridad.py
+```
+
+| Validación | Resultado observado |
+| --- | --- |
+| Nuevas T07 finales | **66 passed**, salida 0, 2.21 s |
+| Regresión SQLite completa | **1404 passed, 174 deselected**, salida 0, 20.86 s |
+| Harness, gates, evals y trazabilidad | **200 passed, 42 subtests passed**, salida 0, 19.65 s |
+| T07 con `TZ=UTC` | **66 passed**, salida 0, 1.67 s |
+| T07 con `TZ=America/Argentina/Buenos_Aires` | **66 passed**, salida 0, 1.59 s |
+| Gate de trazabilidad | Salida 0: MDA-4 incorpora R9; reconoce R1–R10 y R13. R11/R12 permanecen pendientes. La existencia de nombres no acredita ejecución. |
+| Dependencias y espacios | `pip check` sin incompatibilidades; diff de archivos seguidos y archivo nuevo sin errores de espacios. |
+
+Los contratos HTTP y las herramientas con subprocesos se ejecutaron fuera del
+sandbox. PostgreSQL/Compose no se ejecutaron en T07: no hubo cambios productivos
+ni contratos C1 afectados; los 174 casos excluidos no se presentan como aprobados.
+No se ejecutaron imagen, perfil completo, CI ni PR. Los hitos siguen siendo
+sintéticos: no se acreditan respuesta, cierre, marcado o escalamiento reales.
+
+Se marca exclusivamente T07 y se actualizan los resúmenes de `tasks.md`.
+T08–T13 y la casilla del backlog siguen pendientes; no se declara cierre de fase.
+Sin cambios a producción, pruebas aprobadas, constitución, spec, plan,
+migraciones ni dependencias. No hay decisiones nuevas ni desviaciones.
+
+Archivos de esta tarea, para staging según el pedido expreso del usuario:
+
+- Nuevo: `tests/mda_4/test_integracion_temporal_seguridad.py`.
+- Estado y evidencia: `specs/002-sla-prioridad/tasks.md` y `validation.md`.
+
+El staging autorizado es la única operación Git de escritura; no se crea commit,
+push ni PR. Mensaje propuesto:
+`MDA-4 T07: verificar integración temporal y seguridad de SLA`.
