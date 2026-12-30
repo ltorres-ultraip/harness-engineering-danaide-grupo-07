@@ -1515,3 +1515,112 @@ Archivos para staging conforme al pedido expreso del usuario:
 El staging autorizado es la única operación Git de escritura de esta tarea;
 no se crea commit, push ni PR. Mensaje propuesto:
 `MDA-4 T08: verificar SLA de tickets existentes sin reiniciar plazos`.
+
+## T09 · Inspección y estado inicial · 30/12/2026
+
+Rama `MDA-4-prioridad`, HEAD inicial `223f8ab`; árbol e índice limpios.
+Se leyeron instrucciones, constitución, README, backlog, spec, plan y tareas.
+T07/T08 y sus dependencias T01–T06 comprobadas en evaluador puro, adaptador de
+hitos ausentes, middleware, contratos, handlers y pruebas. No se encontraron
+dependencias incumplidas, defectos previos ni decisiones nuevas.
+
+Se reutilizó `/tmp/mda4-t01/venv/bin/python`, **CPython 3.14.11**;
+`python -m pip check` terminó con salida 0, sin requisitos incompatibles.
+No se instalaron dependencias ni se cambiaron versiones. Por los bloqueos de
+TestClient documentados en tareas anteriores, las ejecuciones HTTP y las
+herramientas con subprocesos se hicieron fuera del sandbox. Suite SQLite
+inicial: **1412 passed, 174 deselected**, salida 0, 33.07 s.
+
+## T09 · Pruebas y ausencia de RED funcional · 30/12/2026
+
+Antes de validar se agregó únicamente `tests/mda_4/test_sin_efectos.py`.
+La asignación existente de `tests/mda_4` en `specs/trazabilidad.toml` ya incluye
+el archivo nuevo y no requiere modificaciones. Tres funciones parametrizadas
+por los tres roles aportan **9 casos**:
+
+- `test_r7_r10_r12_detalle_repetido_conserva_todas_las_columnas_sin_escribir`:
+  consulta cada ticket dos veces en cuatro referencias, a ambos lados del
+  límite de respuesta y del de resolución. Exige los campos previos y SLA
+  exactos, una sola sentencia SELECT por GET y snapshots sin cambios.
+- `test_r8_r10_r12_listado_repetido_conserva_todas_las_columnas_sin_escribir`:
+  repite el listado completo en esas referencias; exige situaciones correctas
+  para todos los tickets, sin vencimientos en listado, orden y total exactos,
+  dos SELECT por GET y snapshots sin cambios.
+- `test_r8_r12_coste_sql_constante_con_paginas_de_distinto_tamano`:
+  compara tamaños solicitados 1/5/12/100 y la segunda página de tamaño 5,
+  repitiendo antes y después de ambos vencimientos. Devolver 1, 5 o 12 tickets
+  mantiene dos SELECT: conteo y selección, sin consultas por fila. Página fuera
+  de rango y filtro sin coincidencias requieren solo el conteo. Comprueba IDs,
+  contratos, SLA y snapshots también para esas salidas.
+
+La fixture inserta doce P1 sintéticos: niveles 1/2/3, estado abierto/cerrado
+y asignación ausente/presente, con creación original a las 10:00. Conserva
+también el ticket previo de otra prioridad y cliente para detectar cambios
+sobre filas no seleccionadas. Un estado cerrado sintético no acredita un
+cierre válido de MDA-3; el adaptador productivo sigue entregando hitos ausentes.
+Autenticación, permisos, consultas, sesiones y transacciones son reales.
+Se reutilizan únicamente los controles separados de reloj SLA y autenticación.
+
+Los snapshots usan `select(Ticket.__table__)` desde una sesión nueva cada vez,
+sin DTO ni caché de identidad HTTP; comparan todas las filas y columnas con
+sus valores iniciales. El conjunto de columnas se contrasta con el esquema
+SQLite real. Así se conservan también prioridad, nivel, estado, asignación,
+creación y textos, después de cada ronda y al finalizar el cliente.
+La captura SQL abarca solo cada GET y exige exclusivamente SELECT: detectaría
+INSERT/UPDATE/DELETE o DDL incluso si luego se revirtieran. Las consultas de
+snapshots y la preparación quedan fuera del conteo del handler.
+
+Primera ejecución: **9 passed**, salida 0, 1.47 s. No hubo RED funcional ni
+necesidad de implementación productiva; se registra regresión ya verde según
+las condiciones comunes aprobadas de ejecución de tareas de integración.
+No se fabricaron fallos ni se editaron pruebas aprobadas. El usuario autorizó
+al inicio continuar cuando la pausa fuera solo de aprobación de paso y agregar
+los archivos al índice.
+
+## T09 · Regresión y cierre autorizado · 30/12/2026
+
+Desde la raíz; `python` representa `/tmp/mda4-t01/venv/bin/python`:
+
+```bash
+python --version
+python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 python -X utf8 -m pytest tests/mda_4/test_sin_efectos.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+PYTHONDONTWRITEBYTECODE=1 python -B gates/trazabilidad.py
+git diff --check
+git diff --no-index --check -- /dev/null tests/mda_4/test_sin_efectos.py
+```
+
+La suite completa se ejecutó antes y después de agregar las pruebas nuevas.
+
+| Validación | Resultado observado |
+| --- | --- |
+| Nuevas T09 | **9 passed**, salida 0, 1.47 s |
+| Regresión SQLite completa final | **1421 passed, 174 deselected**, salida 0, 22.68 s |
+| Harness, gates, evals y trazabilidad | **200 passed, 42 subtests passed**, salida 0, 19.33 s |
+| Gate de trazabilidad | Salida 0: reconoce pruebas propias para R1–R13 de MDA-4, incluido R12; no sustituye su ejecución ni revisión. |
+| Espacios | Sin errores en diff seguido y contraste del archivo nuevo. |
+
+No se ejecutaron PostgreSQL, imagen, Compose, perfil completo, CI ni PR.
+Los 174 contratos excluidos no se presentan como aprobados. No se ejecutó lint:
+`python -m ruff --version` devolvió salida 1 por módulo no instalado y no se
+agregaron dependencias. No hay cambios productivos ni contratos C1 afectados.
+La equivalencia PostgreSQL propia corresponde a T10. Esta evidencia SQLite
+comprueba ausencia de escrituras y de cambios de nivel/estado/asignación en las
+consultas actuales; no acredita servicios futuros de marcado/escalamiento ni
+conservación de marcas MDA-6, que todavía no existen.
+
+Se marca exclusivamente T09 y se actualizan los resúmenes de `tasks.md`.
+T10–T13 y el backlog siguen pendientes; la fase permanece abierta.
+Sin cambios en producción, pruebas aprobadas, constitución, spec, plan,
+migraciones ni dependencias; sin decisiones nuevas ni desviaciones.
+
+Archivos para staging conforme al pedido expreso del usuario:
+
+- Nuevo: `tests/mda_4/test_sin_efectos.py`.
+- Estado y evidencia: `specs/002-sla-prioridad/tasks.md` y `validation.md`.
+
+El staging autorizado es la única operación Git de escritura de esta tarea;
+sin commit, push ni PR. Mensaje propuesto:
+`MDA-4 T09: verificar consultas SLA sin efectos ni accesos por fila`.
