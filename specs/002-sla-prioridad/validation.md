@@ -1874,3 +1874,115 @@ Archivos modificados para staging conforme al pedido expreso del usuario:
 El staging autorizado es la única operación Git de escritura de esta tarea;
 sin commit, push ni PR. Mensaje propuesto:
 `MDA-4 T11: verificar empaquetado y suite SLA en la imagen`.
+
+## T12 · Inspección y estado inicial · 30/12/2026
+
+Rama `MDA-4-prioridad`, HEAD inicial `8998305`; árbol e índice limpios.
+Se leyeron instrucciones, constitución, README, backlog, spec, plan y tareas.
+T11 y sus dependencias transitivas T01–T10 comprobadas en implementación,
+pruebas y evidencia previa. Se inspeccionaron modelos, contratos HTTP,
+fixtures compartidas, Dockerfile y Compose. No surgieron decisiones nuevas
+ni dependencias incumplidas.
+
+Se reutilizó `/tmp/mda4-t01/venv/bin/python`, **CPython 3.14.11**;
+`python -m pip check` dio salida 0. Docker cliente/servidor **29.8.1**.
+El acceso al socket Docker fue rechazado dentro del sandbox; se ejecutaron
+Docker y las suites HTTP del host con ampliación de permisos, como en T11.
+No se instalaron dependencias ni se modificó configuración del entorno.
+
+Suite inicial SQLite: **1421 passed, 203 deselected**, salida 0, 33.96 s.
+Se inició también la regresión de los siete contratos Compose anteriores,
+que terminó sin fallos; su resultado figura abajo. Las exclusiones SQLite
+corresponden a PostgreSQL y Compose, no a skips. La validación PostgreSQL
+de T10 y el empaquetado de T11 se conservan como evidencia histórica.
+
+## T12 · Prueba de integración y ausencia de RED funcional · 30/12/2026
+
+Se agregó exclusivamente `tests/mda_4/test_compose.py`, marcado `compose`,
+reutilizando `compose_stack` y su proyecto con UUID, configuración sintética,
+puertos efímeros y limpieza mediante `down --volumes --remove-orphans`.
+No se crearon fixtures alternativas ni se sustituyeron autenticación,
+servidor, transporte HTTP, consultas, persistencia o reloj remoto.
+
+La función `test_r7_r8_r13_contratos_http_y_persistencia_desplegados` comprueba:
+
+- **MDA-4/R13:** POST real con las cuatro prioridades y ambos roles creadores;
+  status 201, claves y tipos anteriores exactos, UUID v4, creación con zona
+  argentina y precisión de minuto, valores iniciales y ausencia de SLA.
+  Después de cada creación, una conexión SQL independiente contrasta todas
+  las columnas de PostgreSQL con el cuerpo devuelto, sin usar DTOs como oráculo.
+- **MDA-4/R7:** los tres roles consultan los cuatro tickets; igualdad completa
+  de campos persistidos más exclusivamente las dos ramas SLA con vencimientos
+  exactos desde creación y situaciones `pendiente_en_plazo`.
+- **MDA-4/R8:** los tres roles consultan dos páginas de dos elementos y una
+  página fuera de rango; sobre, campos previos, orden y total exactos. Cada
+  rama SLA contiene solo `situacion`, sin vencimientos siquiera nulos.
+- `docker compose config --quiet` con la configuración sintética de la fixture
+  y snapshot completo sin cambios después de todas las consultas.
+
+Los vencimientos esperados se calculan en la prueba con las duraciones
+explícitas del spec, sin invocar el evaluador productivo. Los tickets se crean
+durante la prueba y se consultan de inmediato: el plazo menor es 15 minutos.
+No se inyecta hora remota ni se espera un vencimiento; T07 conserva la evidencia
+de fronteras exactas. El snapshot lee todas las columnas y normaliza únicamente
+la representación de creación UTC de PostgreSQL a Buenos Aires para comparar.
+
+Primera ejecución del contrato nuevo: **1 passed**, salida 0, 38.35 s,
+con advertencias como errores y sin skips. No hubo RED funcional ni cambios
+productivos justificados; se registra como regresión conforme a las condiciones
+comunes de las tareas de integración. No se fabricaron fallos ni se modificaron
+pruebas aprobadas. El usuario autorizó continuar las pausas de aprobación de
+paso, cerrar T12 y agregar sus archivos al índice desde el pedido inicial.
+
+## T12 · Regresión y cierre autorizado · 30/12/2026
+
+Comandos desde la raíz; `python` representa el intérprete temporal indicado:
+
+```bash
+python --version
+python -m pip check
+docker version --format '{{.Client.Version}} {{.Server.Version}}'
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 120 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 1200 python -X utf8 -m pytest tests -q -o addopts= -m compose -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 300 python -X utf8 -m pytest tests/mda_4/test_compose.py -q -o addopts= -m compose -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_compose.py --collect-only -q -o addopts= -m compose -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -B gates/trazabilidad.py
+git diff --check
+git diff --no-index --check -- /dev/null tests/mda_4/test_compose.py
+```
+
+| Validación | Resultado observado |
+| --- | --- |
+| Siete contratos Compose anteriores, iniciados antes de agregar T12 | **7 passed, 1617 deselected**, salida 0, 162.12 s |
+| Contrato propio T12 desplegado | **1 passed**, salida 0, 38.35 s |
+| Regresión SQLite posterior a agregar T12 | **1421 passed, 204 deselected**, salida 0, 31.76 s |
+| Recolección propia T12 | **1 test collected**, salida 0, 0.01 s |
+| Gate de trazabilidad | Salida 0; reconoce pruebas propias para R1–R13 de MDA-4, sin atribuirle las de MDA-1. No sustituye ejecución funcional. |
+| Espacios | Sin errores en diff seguido y contraste del archivo nuevo. |
+
+Las dos ejecuciones Compose reúnen los ocho contratos del checkout final.
+Cada proyecto de integración construyó y arrancó su API con las migraciones
+vigentes sobre PostgreSQL y retiró sus recursos al terminar. La consulta final
+de contenedores, volúmenes y redes `mda1-t15-*` no encontró recursos remanentes.
+No se modificaron producción,
+tests aprobados, Dockerfile, Compose, migraciones, dependencias, constitución,
+spec ni plan. No fue necesaria ninguna adaptación C1 adicional.
+
+No se reejecutaron en T12 los contratos `postgres` del host, la suite dentro de
+la imagen sin red, herramientas completas, Ruff, verificador de cierre, perfil
+completo ni CI. La ejecución desplegada usa PostgreSQL real, pero no sustituye
+esas selecciones. No acredita fronteras temporales exactas, respuesta/cierre
+reales, acciones MDA-5/6 ni conservación de marcas futuras de MDA-6.
+
+Se marca exclusivamente T12 y se actualizan los resúmenes de `tasks.md`.
+T13 y el backlog permanecen pendientes; la fase continúa abierta. No hubo
+decisiones nuevas ni desviaciones del plan.
+
+Archivos para staging conforme al pedido expreso del usuario:
+
+- Nuevo: `tests/mda_4/test_compose.py`.
+- Estado y evidencia: `specs/002-sla-prioridad/tasks.md` y `validation.md`.
+
+El staging autorizado es la única operación Git de escritura de esta tarea;
+sin commit, push ni PR. Mensaje propuesto:
+`MDA-4 T12: verificar contratos SLA del servidor Compose`.
