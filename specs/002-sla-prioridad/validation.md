@@ -1624,3 +1624,149 @@ Archivos para staging conforme al pedido expreso del usuario:
 El staging autorizado es la única operación Git de escritura de esta tarea;
 sin commit, push ni PR. Mensaje propuesto:
 `MDA-4 T09: verificar consultas SLA sin efectos ni accesos por fila`.
+
+## T10 · Inspección y estado inicial · 30/12/2026
+
+Rama `MDA-4-prioridad`, HEAD inicial `6614630`; árbol e índice limpios.
+Se leyeron instrucciones, constitución, README, backlog, spec, plan y tareas.
+T09 y sus dependencias transitivas T01–T08 comprobadas en implementación,
+pruebas y evidencia. Se inspeccionaron también `pg_database`, `Database`,
+contratos PostgreSQL vigentes, migración y conversión `TicketDateTime`.
+No se encontraron defectos previos, dependencias incumplidas ni decisiones nuevas.
+
+Se reutilizó `/tmp/mda4-t01/venv/bin/python`, **CPython 3.14.11**;
+`python -m pip check` terminó con salida 0, sin requisitos incompatibles.
+No se instalaron dependencias ni se cambiaron versiones. Suite inicial SQLite:
+**1421 passed, 174 deselected**, salida 0, 32.81 s. Antes de agregar pruebas,
+la regresión PostgreSQL existente dio **167 passed, 1428 deselected**,
+salida 0, 19.53 s.
+
+No había variables de base ni `.env` local. Se preparó únicamente `db-test`
+mediante el Compose existente, en el proyecto temporal `mda4-t10-5c6037a6fc`:
+imagen PostgreSQL fijada por el repositorio, almacenamiento tmpfs y puerto
+aleatorio publicado en loopback. Configuración y credenciales sintéticas
+generadas fuera del repositorio, sin imprimir sus valores; base de pruebas
+distinta de la de desarrollo. `docker compose config --quiet` y
+`docker compose up -d --wait db-test` terminaron con salida 0.
+Las fixtures existentes crean y eliminan un esquema temporal por caso a través
+de `TEST_DATABASE_URL`. No se modificó ningún servicio ajeno ni configuración
+del proyecto. Las pruebas HTTP, PostgreSQL y herramientas con subprocesos se
+ejecutaron fuera del sandbox, como en las tareas anteriores.
+
+## T10 · Pruebas y ausencia de RED funcional · 30/12/2026
+
+Se agregó únicamente `tests/mda_4/test_postgres.py`, con marcador `postgres`;
+la asignación existente de `tests/mda_4` en `specs/trazabilidad.toml` ya lo incluye.
+Cada caso ejecuta el mismo contrato sobre PostgreSQL real y SQLite temporal,
+ambos creados con la migración vigente `0001_create_tickets`, sin `create_all`.
+Las expectativas usan fechas y situaciones explícitas, sin invocar al evaluador
+productivo para construirlas, y se contrastan además las respuestas entre motores.
+
+Cuatro funciones aportan **29 casos**:
+
+- `test_r1_r7_r10_r11_r12_conversion_y_limites_de_tickets_antiguos`
+  (**12 casos**): cuatro prioridades por tres roles/niveles; creación anterior
+  a MDA-4 a las 10:00:59.999999, expresada en UTC, Buenos Aires o `+05:30`.
+  Comprueba truncado a 10:00, representación pública argentina y almacenamiento
+  UTC real mediante SQL sin el conversor ORM. Verifica ambos vencimientos exactos,
+  minuto límite completo, minuto siguiente y consultas semanas después, incluidos
+  nuevos lifespan/conexiones. Estado cerrado y asignación sintéticos no aportan
+  hitos ni reinician plazos. Compara todos los campos y snapshots completos.
+- `test_r1_r7_r8_r12_r13_post_conservado_y_get_enriquecidos`
+  (**8 casos**): cuatro prioridades por ambos roles creadores. Usa POST real,
+  UUID v4, creación controlada con segundos y autenticación con su reloj propio;
+  exige contrato anterior exacto sin SLA y correspondencia con persistencia.
+  GET detalle agrega vencimientos/situaciones y listado solo situaciones;
+  enviar `sla` en POST produce 422 y conserva todas las filas. Para comparar
+  las creaciones entre motores se sustituye exclusivamente el UUID aleatorio,
+  después de verificarlo y contrastar cada respuesta completa con su persistencia.
+- `test_r8_r10_r11_r12_filtros_unicode_orden_y_paginacion`
+  (**3 casos**): tres roles, nueve coincidencias y seis distractores para los
+  filtros combinados de cliente, categoría, prioridad, fechas y búsqueda.
+  Comprueba Unicode y caracteres literales, orden descendente con desempate por
+  ID, páginas primera/segunda/final/fuera de rango, tamaños 1/4/100, total exacto,
+  búsqueda vacía e IDs sin duplicados ni omisiones. Las situaciones difieren
+  según creación, conservando el contrato exacto de cada fila.
+- `test_r7_r8_r10_r12_referencia_unica_aunque_sql_cruce_el_limite`
+  (**6 casos**): detalle/listado por tres roles. La captura SQL avanza el reloj
+  desde el último microsegundo del minuto incluido al siguiente, tanto para
+  respuesta como resolución. Los dos SLA y ambos elementos del listado conservan
+  la referencia de recepción; la siguiente petición informa el vencimiento.
+
+Todos los GET comprueban una lectura del reloj por petición y capturan SQL del
+motor real de la API. Exigen exclusivamente SELECT: uno para detalle, dos para
+listado con filas y uno para salidas vacías; tamaños distintos no introducen
+consultas por fila. Los snapshots usan Core y sesiones independientes para
+comparar todas las columnas contra el esquema y todos los valores antes/después,
+incluidas filas excluidas por filtros. No se sustituyen permisos, sesiones,
+consultas ni transacciones. Solo se controlan los relojes delimitados.
+
+Primera ejecución: **29 passed**, salida 0, 9.66 s. No hubo RED funcional ni
+diferencias entre motores que requirieran corregir producción. Se registra
+regresión ya verde según las condiciones comunes de las tareas de integración;
+no se fabricaron fallos ni se modificaron pruebas aprobadas. El usuario autorizó
+desde el inicio continuar las pausas de aprobación de paso, cerrar esta tarea
+y agregar sus archivos al índice.
+
+## T10 · Regresión y cierre autorizado · 30/12/2026
+
+Desde la raíz; `python` representa `/tmp/mda4-t01/venv/bin/python`.
+El lanzador temporal `/tmp/mda4-t10/run.py` preparó el entorno sintético,
+invocó Compose y suministró `TEST_DATABASE_URL` a pytest sin exponerla.
+Sus subcomandos `pytest` ejecutaron el mismo intérprete con
+`PYTHONDONTWRITEBYTECODE=1` y `-X utf8`. Comandos ejecutados:
+
+```bash
+python --version
+python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error --tb=short
+python3 /tmp/mda4-t10/run.py prepare
+python3 /tmp/mda4-t10/run.py pytest tests -q -o addopts= -m postgres -p no:cacheprovider -W error --tb=short
+python3 /tmp/mda4-t10/run.py pytest tests/mda_4/test_postgres.py -q -o addopts= -m postgres -p no:cacheprovider -W error --tb=short
+python3 /tmp/mda4-t10/run.py pytest tests -q -o addopts= -m 'not compose' -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 timeout -k 5 90 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+PYTHONDONTWRITEBYTECODE=1 python -B gates/trazabilidad.py
+git diff --check
+git diff --no-index --check -- /dev/null tests/mda_4/test_postgres.py
+```
+
+Con `TEST_DATABASE_URL` preparada externamente según README, los comandos pytest
+anteriores se reproducen sin el lanzador mediante `python -X utf8 -m pytest`
+y los mismos argumentos. La prueba nueva requiere ambos motores; el marcador
+`postgres` la excluye de perfiles exclusivamente SQLite.
+
+| Validación | Resultado observado |
+| --- | --- |
+| Nuevas T10, contrastando ambos motores | **29 passed**, salida 0, 9.66 s |
+| Regresión de aplicación SQLite + PostgreSQL | **1617 passed, 7 deselected**, salida 0, 46.23 s |
+| Harness, gates, evals y trazabilidad | **200 passed, 42 subtests passed**, salida 0, 19.43 s |
+| Gate de trazabilidad | Salida 0: reconoce pruebas propias para R1–R13 de MDA-4; no sustituye ejecución ni revisión. |
+| Espacios | Sin errores en diff seguido y contraste del archivo nuevo. |
+
+Los siete contratos excluidos son de servidor Compose y no se presentan como
+aprobados. No se ejecutaron construcción/recolección de imagen, servidor API
+Compose, verificador de cierre, perfil completo, CI ni PR. T11/T12 conservan su
+alcance de imagen y despliegue. Ruff no está instalado en el entorno:
+`python -m ruff --version` terminó con salida 1; no se agregaron dependencias.
+El uso de Compose para levantar únicamente PostgreSQL no acredita el contrato
+HTTP del servidor desplegado. Los hitos productivos continúan ausentes: no se
+acreditan respuesta/cierre reales, acciones de MDA-5/6 ni conservación de marcas
+MDA-6 futuras. No hubo cambios C1 pendientes ni correcciones productivas.
+
+Se marca exclusivamente T10 y se actualizan los resúmenes de `tasks.md`.
+T11–T13 y el backlog permanecen pendientes; la fase sigue abierta.
+Sin cambios en producción, pruebas aprobadas, constitución, spec, plan,
+migraciones o dependencias; sin decisiones nuevas ni desviaciones.
+
+Archivos para staging conforme al pedido expreso del usuario:
+
+- Nuevo: `tests/mda_4/test_postgres.py`.
+- Estado y evidencia: `specs/002-sla-prioridad/tasks.md` y `validation.md`.
+
+El staging autorizado es la única operación Git de escritura de esta tarea;
+sin commit, push ni PR. Mensaje propuesto:
+`MDA-4 T10: verificar contratos SLA y equivalencia PostgreSQL-SQLite`.
+
+Al finalizar, `python3 /tmp/mda4-t10/run.py cleanup` terminó con salida 0:
+retiró el contenedor `db-test` y la red del proyecto temporal, y eliminó el
+archivo externo con su configuración sintética. No quedaron servicios de T10.
