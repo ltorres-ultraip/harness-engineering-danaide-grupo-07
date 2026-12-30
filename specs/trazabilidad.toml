@@ -62,3 +62,6 @@ rutas = [
   "tests/test_t15_infrastructure.py",
   "tests/test_t16_traceability.py",
 ]
+
+[historias."MDA-4"]
+rutas = ["tests/mda_4"]

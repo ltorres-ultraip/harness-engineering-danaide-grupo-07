@@ -1,14 +1,18 @@
 # MDA-4 — Tareas: SLA por prioridad
 
-Estado: desglose para revisión, 29/12/2026. El usuario confirmó la aprobación
+Estado actual: **T01 completada y aprobada por el usuario el 30/12/2026**.
+T02–T13 permanecen pendientes; la fase sigue abierta. Evidencia de RED, GREEN
+y cierre en [validation.md](validation.md).
+
+Estado del desglose inicial: para revisión, 29/12/2026. El usuario confirmó la aprobación
 del [spec](spec.md) y del [plan](plan.md) al solicitar estas tareas. Esa
 aprobación abarca D1–D10; no significa aprobación de este desglose,
 implementación ni cierre de fase.
 
-Base de este desglose: rama `MDA-4-prioridad`, HEAD `a596af9`. Todas las tareas
-están pendientes. Esta entrega solo crea este documento; no crea pruebas,
-paquetes, registro de trazabilidad ni código. Se preserva el archivo previo sin
-seguimiento `docs/prueba_hook_extension.md`.
+Base del desglose inicial: rama `MDA-4-prioridad`, HEAD `a596af9`. Al redactarlo,
+todas las tareas estaban pendientes. Esa entrega solo creó este documento;
+no creó pruebas, paquetes, registro de trazabilidad ni código. Se preservó el
+archivo previo sin seguimiento `docs/prueba_hook_extension.md`.
 
 ## Condiciones comunes de ejecución
 
@@ -66,9 +70,12 @@ aparte. Los detalles siguientes delimitan el resultado verificable de cada tarea
 | T11 | Construir imagen y comprobar recolección y suite propia sin montar el checkout. | Empaquetado transversal; no acredita un R por sí solo | T10 | 1 | No |
 | T12 | Agregar contrato contra el servidor Compose: GET enriquecidos y POST conservado. | Integración desplegada de R7, R8, R13 | T11 | 2 | Sí |
 | T13 | Auditar evidencia por historia, regresión final y entrega para revisión humana. | Auditoría R1–R13, sin cobertura funcional nueva por sí sola | T01–T12 | 2 | Sí |
-| **Total** | **Implementación y validación previstas; ninguna iniciada.** | | | **28** | |
+| **Total** | **Implementación y validación previstas; T01 completada, T02–T13 pendientes.** | | | **28** | |
 
 ### T01 — Vencimientos y primeras pruebas propias
+
+- [x] **T01 completada:** implementación GREEN y cierre aprobados por el usuario
+  el 30/12/2026. Evidencia y límites en [validation.md](validation.md).
 
 Crear `tests/mda_4/__init__.py` y `test_plazos.py` al comenzar TDD; entonces
 agregar únicamente `[historias."MDA-4"]` con `rutas = ["tests/mda_4"]` a

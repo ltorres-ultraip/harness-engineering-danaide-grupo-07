@@ -1,0 +1,227 @@
+# MDA-4 — Evidencia de implementación
+
+## T01 · RED · 30/12/2026
+
+Estado al finalizar RED: pruebas preparadas; GREEN y cierre pendientes de aprobación explícita.
+Esta evidencia no acredita R1 aprobado ni cierre de fase.
+
+### Inspección y entorno
+
+- Rama `MDA-4-prioridad`, HEAD inicial `495e6fc`; índice y árbol de trabajo
+  limpios al comenzar. No se ejecutaron operaciones Git de escritura.
+- T01 depende del spec y del plan aprobados; no depende de T02–T13.
+  Se cubre R1 y el contrato técnico D2; R11 se prepara, pero no se acredita
+  completo: las consultas de tickets anteriores corresponden a T08.
+- El Python inicial era 3.10.12, sin pytest; el enlace local a Python 3.14
+  apuntaba a un archivo inexistente. Se preparó CPython 3.14.11 en
+  `/tmp/mda4-t01/python` y un venv en `/tmp/mda4-t01/venv`.
+- Distribución: `astral-sh/python-build-standalone`, release `20261215`, archivo
+  `cpython-3.14.11+20261215-x86_64-unknown-linux-gnu-install_only.tar.gz`.
+  SHA256 contrastado con los metadatos de la release:
+  `a4077fcbc4043af06bde0e6739bacc660dcbacb52d39d0f69287031f6113d018`.
+- Se instalaron las versiones exactas de `requirements-test.txt` en el venv,
+  sin cambiar dependencias del repo. `python -m pip check`: salida 0,
+  `No broken requirements found`.
+- La suite inicial dentro del sandbox quedó detenida durante contratos HTTP.
+  Se terminó ese proceso y se repitió en el host, con límite de 120 segundos:
+  **1145 passed, 174 deselected**, salida 0, 25.64 s.
+  PostgreSQL y Compose no se ejecutaron: están excluidos del perfil SQLite.
+- Aislamiento de trazabilidad antes de los cambios: **45 passed**, salida 0.
+
+### Interfaz temporal autorizada
+
+El usuario autorizó expresamente usar un directorio temporal para la interfaz
+mínima y avanzar con las pruebas. No se creó `app/sla.py` en el repo.
+
+Contrato interno propuesto para T01:
+`calcular_vencimientos(*, prioridad, fecha_creacion) -> tuple[datetime, datetime]`,
+en orden primera respuesta y resolución, representados en Buenos Aires.
+No anticipa hitos, situaciones, middleware ni enriquecimiento HTTP.
+
+Contenido completo de `/tmp/mda4-t01/interfaz/app/sla.py`:
+
+```python
+"""Interfaz temporal autorizada para RED; no implementa reglas de SLA."""
+
+
+def calcular_vencimientos(*, prioridad, fecha_creacion):
+    """Pendiente: calcular los dos vencimientos y validar la zona de creación."""
+    return (None, None)
+```
+
+El lanzador `/tmp/mda4-t01/ejecutar_red.py` agrega únicamente esa ruta al final
+de `app.__path__`, sin sustituir el paquete productivo ni módulos existentes.
+Rechaza ejecutarse si ya encuentra un `app.sla` productivo. Su contenido:
+
+```python
+"""Cargar la interfaz temporal sin sustituir ningún módulo productivo existente."""
+
+from importlib.util import find_spec
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path.cwd()))
+import app
+
+if find_spec('app.sla') is not None:
+    raise SystemExit('Ya existe app.sla: ejecutar pytest directamente sin interfaz temporal.')
+app.__path__.append('/tmp/mda4-t01/interfaz/app')
+import app.sla
+import pytest
+
+print(f'Interfaz temporal RED: {app.sla.__file__}', flush=True)
+raise SystemExit(pytest.main(sys.argv[1:]))
+```
+
+### Pruebas y causas observadas
+
+Archivo: `tests/mda_4/test_plazos.py`. Todos los resultados esperados son
+fechas explícitas; la comparación verifica instantes y representación ISO
+para evitar que la igualdad de datetime oculte una zona de salida incorrecta.
+
+| Función | Casos | Qué verifica | Causa observada de RED temporal |
+| --- | ---: | --- | --- |
+| `test_r1_plazos_desde_minuto_persistido_independientes_del_nivel` | 12 | Cuatro prioridades por niveles 1/2/3, ambos plazos desde el minuto leído realmente en otra sesión SQLite, sin recuperar segundos. | Persistencia y precisión pasan; `(None, None)` no coincide con los vencimientos explícitos. |
+| `test_r1_horas_corridas_en_noches_feriados_y_cambios_de_calendario` | 8 | Noches, viernes a lunes, feriado sin prórroga y cruces de día, mes y año. | Faltan los dos vencimientos esperados. |
+| `test_r1_offsets_equivalentes_producen_vencimientos_en_buenos_aires` | 12 | Cuatro prioridades por tres offsets del mismo instante, con salida Buenos Aires. | Faltan los vencimientos y su representación. |
+| `test_r1_suma_tiempo_transcurrido_ante_cambio_historico_de_offset` | 2 | Ocho y 72 horas corridas ante adelanto y atraso históricos del reloj argentino. | Faltan los vencimientos calculados sobre instantes UTC. |
+| `test_rechaza_fecha_de_creacion_sin_zona` | 4 | Rechazo técnico de creación sin zona, para cada prioridad, según D2. | `DID NOT RAISE ValueError`. |
+
+Resultado contra la interfaz temporal: **38 failed**, salida 1, sin errores
+de recolección, sintaxis o infraestructura. Las dos zonas del host repiten
+**38 failed**; esto demuestra que las pruebas llegan a sus aserciones en
+ambos entornos, no que el cálculo ausente sea independiente de la zona.
+
+Sin el lanzador temporal, pytest devuelve salida 2 durante recolección por
+`ModuleNotFoundError: No module named 'app.sla'`. Ese error no se cuenta como
+RED funcional. Los fallos anteriores describen exclusivamente la interfaz
+mínima temporal; no son fallos observados en una implementación productiva.
+
+### Comandos ejecutados
+
+Desde la raíz del repo, `python` en los comandos siguientes designa
+`/tmp/mda4-t01/venv/bin/python`. Las ejecuciones de pytest usaron
+`PYTHONDONTWRITEBYTECODE=1`.
+
+```bash
+python -m pip install --disable-pip-version-check --no-cache-dir -r requirements-test.txt
+python -m pip check
+# Suite inicial, antes de crear pruebas MDA-4; ejecutada en el host.
+timeout 120 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+python -X utf8 -m pytest scripts/tests/test_trazabilidad_historias.py -q -o addopts= -p no:cacheprovider
+python -X utf8 /tmp/mda4-t01/ejecutar_red.py tests/mda_4/test_plazos.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+TZ=UTC python -X utf8 /tmp/mda4-t01/ejecutar_red.py tests/mda_4/test_plazos.py -q -o addopts= -p no:cacheprovider -W error --tb=no
+TZ=America/Argentina/Buenos_Aires python -X utf8 /tmp/mda4-t01/ejecutar_red.py tests/mda_4/test_plazos.py -q -o addopts= -p no:cacheprovider -W error --tb=no
+# Sin interfaz temporal: limitación de recolección, no RED funcional.
+python -X utf8 -m pytest tests/mda_4/test_plazos.py -q -o addopts= -p no:cacheprovider -W error
+python -B gates/trazabilidad.py
+git diff --check
+```
+
+La suite de trazabilidad se repitió después del registro: **45 passed**,
+salida 0. El gate da salida 0 e identifica únicamente R1 con pruebas propias
+en MDA-4; R2–R13 siguen sin pruebas propias. Es análisis de existencia,
+no aprobación funcional ni GREEN de R1.
+
+Logs locales en `/tmp/mda4-t01/`: `baseline-sqlite-host.log`,
+`baseline-trazabilidad.log`, `red-temporal.log`, `red-utc.log`,
+`red-argentina.log`, `sin-interfaz-temporal.log`, `trazabilidad-red.log`
+y `gate-trazabilidad.log`. Los archivos temporales pueden desaparecer;
+la interfaz y el lanzador quedan reproducidos arriba.
+
+Cambios del repo: paquete y pruebas MDA-4, registro exclusivo de esa historia
+y este documento de evidencia. Sin cambios productivos, migraciones,
+dependencias, pruebas históricas, spec, plan, tareas o backlog. Sin staging
+ni commit. No se ejecutaron GREEN, regresión posterior a GREEN, lint,
+PostgreSQL, Docker ni CI.
+
+## T01 · GREEN · 30/12/2026
+
+El usuario aprobó expresamente RED y el paso a GREEN en esta conversación.
+Estado al presentar GREEN: implementación verificada, pendiente de aprobación de GREEN
+antes del cierre. T01 continúa pendiente en `tasks.md`.
+
+### Implementación y alcance
+
+- Se agregó únicamente `app/sla.py` como código productivo: tabla fija para
+  las prioridades existentes y `calcular_vencimientos` con el contrato
+  presentado en RED. Devuelve una tupla de dos datetime, primera respuesta
+  y resolución; no incorpora las situaciones ni los DTO de tareas siguientes.
+- Rechaza fechas sin zona con `ValueError`. Convierte la creación registrada
+  a UTC, suma cada duración desde esa misma creación y convierte ambos
+  resultados a `America/Argentina/Buenos_Aires`. Conserva la precisión
+  persistida; no agrega un reloj ni reinicia plazos de tickets antiguos.
+- El módulo usa solo la biblioteca estándar, sin ORM, autenticación, routers,
+  base de datos, red ni dependencias del harness. No recibe el nivel de soporte.
+- Se comprobó que el módulo importado es el `app/sla.py` del checkout.
+  Ninguna ejecución GREEN usa el lanzador ni la interfaz temporal de RED.
+- Las pruebas aprobadas y el registro de trazabilidad conservan exactamente
+  sus bytes de RED, comprobados mediante SHA256. No se modificaron pruebas
+  históricas ni código de tareas anteriores.
+
+### Comandos y resultados
+
+Mismo Python 3.14.11 temporal y dependencias fijadas de RED. Desde la raíz:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazos.py -q -o addopts= -p no:cacheprovider -W error
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazos.py -q -o addopts= -p no:cacheprovider -W error
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazos.py -q -o addopts= -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 120 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+PYTHONDONTWRITEBYTECODE=1 python -B gates/trazabilidad.py
+git diff --check
+```
+
+| Validación | Resultado observado |
+| --- | --- |
+| Pruebas T01 contra módulo productivo | 38 passed, salida 0, 0.13 s |
+| T01 con `TZ=UTC` | 38 passed, salida 0, 0.11 s |
+| T01 con `TZ=America/Argentina/Buenos_Aires` | 38 passed, salida 0, 0.11 s |
+| Regresión SQLite completa, ejecutada en el host | 1183 passed, 174 deselected, salida 0, 17.00 s |
+| Harness, scripts, gates y evals; incluye aislamiento por historia | 200 passed, 42 subtests passed, salida 0, 18.97 s |
+| Gate de trazabilidad | Salida 0; MDA-1 conserva R1–R29; MDA-4 tiene pruebas propias de R1 y R2–R13 pendientes |
+| Espacios y sintaxis de los archivos nuevos | Sin errores |
+
+Logs de regresión en `/tmp/mda4-t01/green-sqlite.log` y
+`/tmp/mda4-t01/green-herramientas.log`. El diff completo de la tarea,
+incluidos archivos nuevos, queda en `/tmp/mda4-t01/green.diff` para revisión.
+
+Alcance de evidencia: R1 y el rechazo técnico de fechas sin zona pasan en la
+implementación productiva. R11 completo y R2–R13 continúan pendientes de sus
+tareas. PostgreSQL y Compose están excluidos del perfil ejecutado; no se
+ejecutaron Docker, lint, CI ni verificación de cierre de fase.
+
+Al comenzar GREEN ya existían las pruebas, el registro y este documento de
+RED, todos de esta misma tarea. GREEN agrega el módulo y esta evidencia.
+Sin cambios a spec, plan, backlog, tareas, modelos, migraciones ni versiones
+de dependencias. Todos los cambios siguen sin staging y sin commit.
+
+## T01 · Cierre aprobado · 30/12/2026
+
+El usuario aprobó explícitamente la implementación GREEN y autorizó cerrar T01
+en esta conversación. Se marcó exclusivamente T01 como completada en
+`tasks.md`; T02–T13 permanecen pendientes y el backlog no se modificó.
+
+Se conserva el código y las pruebas verificados en GREEN. El cierre solo
+actualiza `tasks.md` y esta evidencia: no se repitieron las suites porque no
+hubo cambios de código, pruebas ni configuración después de GREEN.
+Resultados conservados: 38 pruebas propias aprobadas, también con ambas zonas
+del host; 1183 pruebas SQLite aprobadas y 174 contratos PostgreSQL/Compose
+excluidos del perfil; 200 pruebas de herramientas y 42 subtests aprobados.
+Se mantienen las limitaciones de infraestructura y alcance registradas arriba.
+No surgieron decisiones ni desviaciones adicionales durante el cierre.
+
+Archivos finales de T01:
+
+- Nuevos: `app/sla.py`, `tests/mda_4/__init__.py`,
+  `tests/mda_4/test_plazos.py` y este `validation.md`.
+- Modificados: `specs/trazabilidad.toml` y `tasks.md` de MDA-4.
+
+El cálculo, las pruebas y el registro conservan sus bytes de GREEN, comprobados
+mediante SHA256. La inspección final de Git confirma índice vacío; todos los
+cambios quedan sin staging y sin commit. Se controlaron espacios y el diff
+completo, incluidos los archivos nuevos, mediante operaciones de solo lectura.
+
+Mensaje de commit propuesto: `MDA-4 T01: calcular vencimientos de SLA por prioridad`.
+El commit queda a cargo del usuario; cerrar T01 no cierra la fase MDA-4.
