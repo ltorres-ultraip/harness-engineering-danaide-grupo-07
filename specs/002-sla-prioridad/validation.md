@@ -784,3 +784,189 @@ ejecutaron operaciones Git de escritura ni se avanzó sobre otras tareas.
 Mensaje de commit propuesto:
 `MDA-4 T03: evaluar situaciones de SLA y límites temporales`.
 El commit queda a cargo del usuario; cerrar T03 no cierra la fase MDA-4.
+
+## T04 · RED · 30/12/2026
+
+Estado: pruebas presentadas; GREEN y cierre pendientes de aprobación explícita.
+Alcance: infraestructura de R10 según D3, capturar una referencia por petición
+HTTP al recibir el scope ASGI, antes del router, con reloj independiente del de
+autenticación. T05–T07 integrarán su consumo y comprobarán ambos handlers.
+
+### Inspección y base
+
+- Rama `MDA-4-prioridad`, HEAD `eafde10`; árbol e índice limpios al comenzar.
+  Sin archivos previos modificados ni sin seguimiento que preservar.
+- Leídos constitución, backlog, spec completo, plan completo y tareas;
+  inspeccionados entrada ASGI, autenticación, evaluador y pruebas existentes.
+  Solo hay instrucciones `AGENTS.md` en la raíz. Dependencia T03 y transitivas
+  T01/T02 completadas y aprobadas; sus 131 pruebas pasan en esta ejecución.
+- Entorno reutilizado: `/tmp/mda4-t01/venv/bin/python`, CPython 3.14.11;
+  `pip check` sin incompatibilidades. No se instalaron ni cambiaron versiones.
+- Suite inicial SQLite en sandbox: timeout, salida 124 tras 45 segundos; no es
+  RED ni un defecto de la aplicación. Repetición en el host autorizada por el
+  control de ejecución: **1276 passed, 174 deselected**, salida 0, 28.69 s.
+- Herramientas: **200 passed, 42 subtests passed**, salida 0, 19.06 s.
+  Ambas suites se ejecutaron antes de modificar archivos del proyecto.
+
+### Pruebas nuevas y RED observado
+
+Nuevo `tests/mda_4/test_referencia_temporal.py`: seis funciones, diez casos.
+Contrato interno del estado: `request.state.sla_referencia` conserva el instante
+con zona y su precisión; T03 ya normaliza al minuto al evaluar. El reloj se
+inyecta como `clock` al construir el middleware, sin entradas HTTP nuevas.
+
+| Función | Casos | Qué verifica y por qué falla ahora |
+| --- | ---: | --- |
+| `test_r10_aplicacion_captura_referencia_antes_del_router` | 1 | Ejecuta la aplicación real con una sonda temporal en el router, conservando su registro productivo. Espera una referencia UTC tomada entre entrada y salida. Falla la aserción de presencia: el router recibe estado vacío. |
+| `test_middleware_de_recepcion_registrado_una_sola_vez` | 1 | Exige instalar el middleware previsto en `app/sla_http.py`. Falla porque no hay ninguno registrado. |
+| `test_r10_una_lectura_al_recibir_scope_y_referencia_propia_por_peticion` | 2 | Reloj secuencial, una lectura antes del cuerpo/destino y otra referencia para la siguiente petición; conserva precisión, estado anterior y primer resultado. Con/sin estado inicial. Se detiene en la aserción de registro ausente. |
+| `test_r10_peticiones_solapadas_conservan_su_referencia` | 1 | Dos peticiones coordinadas con eventos, sin dormir, conservan referencias independientes al completar en distinto orden. Se detiene en el registro ausente antes de crear las tareas concurrentes. |
+| `test_scopes_no_http_pasan_intactos_sin_consultar_reloj` | 4 | Lifespan/WebSocket, con/sin estado: mismos scope/callbacks y cero lecturas. Se detiene en el registro ausente. |
+| `test_mensajes_asgi_y_excepciones_del_destino_se_conservan` | 1 | Conserva mensajes de entrada/salida y propaga la misma excepción del destino, tras una sola captura. Se detiene en el registro ausente. |
+
+La sonda del primer caso sustituye únicamente el router durante esa prueba;
+`monkeypatch` restaura router y stack al terminar. No acredita persistencia,
+autorización ni respuestas de los handlers. Los otros casos obtienen la clase
+desde el registro real para comprobar su instalación antes de construirla con
+un reloj sintético. No se importa un módulo inexistente ni se crea scaffolding
+productivo o temporal. El RED es la referencia/configuración ausente; las
+aserciones posteriores al registro todavía no se alcanzan. No se presenta este
+resultado como diez fallos independientes de la lógica temporal.
+
+### Comandos y resultados
+
+Desde la raíz, `python` representa `/tmp/mda4-t01/venv/bin/python`:
+
+```bash
+python --version
+python -m pip check
+PYTHONDONTWRITEBYTECODE=1 timeout 45 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+# Repetición en el host después del timeout del sandbox:
+PYTHONDONTWRITEBYTECODE=1 timeout 60 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 45 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_referencia_temporal.py -q -o addopts= -p no:cacheprovider -W error --tb=short
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -o junit_family=xunit1 -p no:cacheprovider -W error --tb=short --junit-xml=/tmp/mda4-t04/red.xml
+git diff --no-index -- /dev/null tests/mda_4/test_referencia_temporal.py
+git diff -- specs/002-sla-prioridad/validation.md
+git diff --check
+git diff --cached --exit-code
+```
+
+Pruebas T04: **10 failed**, salida 1, 0.08 s. Tras reforzar la conservación de
+estado y limitar la espera de coordinación: MDA-4 completa **10 failed,
+131 passed**, salida 1, 0.24 s. Sin errores de importación, recolección,
+sintaxis o infraestructura. Los 131 casos previos siguen pasando en el mismo
+proceso. Log y JUnit: `/tmp/mda4-t04/red.log` y `red.xml`.
+Diff completo de RED: `/tmp/mda4-t04/red.diff`.
+
+Solo se agregan las pruebas y este registro; no se modifica producción ni tests
+aprobados, tareas, spec, plan, backlog, migraciones o dependencias. Todo queda
+sin staging ni commit. PostgreSQL/Compose están excluidos de la base SQLite;
+no se ejecutaron Docker, lint, CI ni cierre de fase. R10 continúa pendiente de
+implementación e integración; no se acredita expiración HTTP ni uso de la
+referencia por los handlers. T04 sigue sin marcar hasta aprobar GREEN y cierre.
+
+## T04 · GREEN · 30/12/2026
+
+El usuario aprobó explícitamente RED y el paso a GREEN con «si».
+Estado: implementación verificada, pendiente de aprobación antes del cierre.
+T04 permanece sin marcar y no se avanza sobre T05–T13.
+
+### Implementación y alcance comprobado
+
+- Nuevo `app/sla_http.py`: middleware ASGI puro `ReferenciaSLAMiddleware`,
+  construido con un callable `clock`. El predeterminado `reloj_sla` devuelve
+  UTC con zona, sin depender del reloj de autenticación ni de la zona del host.
+- Cada scope HTTP provoca una sola lectura antes de invocar al destino o leer
+  el cuerpo; se guarda en `request.state.sla_referencia` conservando segundos
+  y microsegundos. El evaluador de T03 ya normaliza la referencia al comparar;
+  la integración de los handlers corresponde a T05–T07.
+- El estado existente conserva sus otros valores. Peticiones siguientes y
+  solapadas mantienen sus propias referencias, sin caché global por petición.
+  Lifespan/WebSocket no consultan el reloj ni modifican el scope. Los callbacks,
+  mensajes y excepciones del destino pasan sin sustituciones.
+- `app/main.py` solo importa y registra el middleware. Comparación AST contra
+  HEAD confirma el mismo lifespan; no se cambian configuración, permisos,
+  motor, manejadores de errores, routers ni contratos HTTP.
+- SHA256 de los 81 archivos inventariados antes de GREEN confirma conservación
+  de todos los tests, incluida la versión aprobada de RED; registro de
+  trazabilidad, tareas, autenticación, autorización y evaluador sin cambios.
+  Las aserciones antes detenidas por falta de registro ahora se alcanzan y pasan.
+- D3 respetada sin dependencias nuevas, control temporal desde el cliente,
+  escrituras persistentes ni acciones. No se modifican migraciones ni modelos.
+
+### Comandos y resultados
+
+Desde la raíz, `python` es `/tmp/mda4-t01/venv/bin/python`, CPython 3.14.11:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_referencia_temporal.py -q -o addopts= -p no:cacheprovider -W error
+TZ=UTC PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -p no:cacheprovider -W error
+TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -p no:cacheprovider -W error
+# En el host por el bloqueo HTTP del sandbox comprobado durante la base:
+PYTHONDONTWRITEBYTECODE=1 timeout 60 python -X utf8 -m pytest tests -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
+PYTHONDONTWRITEBYTECODE=1 timeout 45 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+git diff --check
+git diff --no-index --check -- /dev/null app/sla_http.py
+git diff --cached --exit-code
+```
+
+| Validación | Resultado observado |
+| --- | --- |
+| T04 contra producción | **10 passed**, salida 0, 0.02 s. |
+| MDA-4 con `TZ=UTC` | **141 passed**, salida 0, 0.29 s. |
+| MDA-4 con `TZ=America/Argentina/Buenos_Aires` | **141 passed**, salida 0, 0.28 s. |
+| Regresión SQLite completa en el host | **1286 passed, 174 deselected**, salida 0, 16.95 s. |
+| Harness, scripts, gates y evals | **200 passed, 42 subtests passed**, salida 0, 19.42 s. |
+| Conservación y Git | 81 archivos conservados, lifespan idéntico a HEAD; sin errores de espacios ni cambios en el índice. |
+
+Logs: `/tmp/mda4-t04/green-sqlite.log` y `green-herramientas.log`.
+Diff completo de la tarea, incluidos archivos nuevos: `/tmp/mda4-t04/green.diff`.
+Inventario SHA256 previo a GREEN: `/tmp/mda4-t04/antes-green.json`.
+
+Al retomar estaban sin staging las pruebas y la evidencia RED de esta tarea;
+no había cambios ajenos superpuestos. GREEN agrega únicamente el middleware,
+su registro y esta evidencia. Todo sigue sin staging ni commit, sin marcar
+tareas ni backlog y sin cambios de spec, plan o versiones.
+
+R10 queda comprobado en su infraestructura ASGI; no se acredita todavía que
+detalle/listado consuman la referencia ni la separación de vencimientos HTTP
+durante autenticación, que corresponden a T05–T07. Se mantienen las exclusiones
+PostgreSQL/Compose del perfil inicial; no se ejecutaron Docker, lint, CI ni
+verificador de cierre de fase. No se acreditan flujos de MDA-2/3 ni acciones
+de MDA-5/6. No surgieron decisiones ni desviaciones nuevas.
+
+## T04 · Cierre aprobado · 30/12/2026
+
+El usuario aprobó explícitamente la implementación GREEN y autorizó cerrar T04
+con «si». Se marcó exclusivamente T04 como completada en `tasks.md` y se
+actualizaron sus resúmenes de avance. T05–T13 siguen pendientes; la fase MDA-4
+permanece abierta y el backlog no se modifica.
+
+Antes del cierre se contrastaron `app/main.py`, `app/sla_http.py` y las pruebas
+T04 con el diff GREEN aprobado: coinciden. Este cierre solo modifica `tasks.md`
+y este registro; SHA256 confirma conservación de producción, pruebas,
+trazabilidad y backlog. No se repitieron las suites porque no hubo cambios de
+código, pruebas ni configuración tras GREEN.
+
+Se conservan los resultados ejecutados de GREEN: **10 pruebas T04**, **141 de
+MDA-4 en cada una de las dos zonas del host**, **1286 SQLite aprobadas**, con
+**174 contratos PostgreSQL/Compose excluidos**, y **200 pruebas de herramientas
+con 42 subtests aprobados**. R10 está comprobado en su infraestructura ASGI;
+el consumo de la referencia por detalle/listado y su integración temporal con
+autenticación corresponden a T05–T07. Se mantienen los restantes límites de
+GREEN, sin nuevas decisiones ni desviaciones.
+
+Archivos finales de T04:
+
+- Nuevos: `app/sla_http.py` y `tests/mda_4/test_referencia_temporal.py`.
+- Modificados: `app/main.py`, `specs/002-sla-prioridad/tasks.md` y este
+  `specs/002-sla-prioridad/validation.md`.
+
+Se verificaron espacios y el diff documental de cierre. Git de solo lectura
+confirma índice vacío; los cambios quedan sin staging ni commit. No se avanzó
+sobre otras tareas ni se ejecutaron operaciones Git de escritura.
+
+Mensaje de commit propuesto:
+`MDA-4 T04: capturar referencia temporal por petición ASGI`.
+El commit queda a cargo del usuario; cerrar T04 no cierra la fase MDA-4.

@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.auth import AuthConfigurationError, Authenticator
 from app.authorization import require_permission
 from app.filters import register_sqlite_casefold
+from app.sla_http import ReferenciaSLAMiddleware
 from app.tickets import detail_router, list_router, router, validation_error_response
 
 
@@ -54,6 +55,7 @@ async def lifespan(application: FastAPI):
 
 
 app = FastAPI(title="Mesa de Ayuda", lifespan=lifespan)
+app.add_middleware(ReferenciaSLAMiddleware)
 app.add_exception_handler(RequestValidationError, validation_error_response)
 app.include_router(router)
 app.include_router(detail_router)
