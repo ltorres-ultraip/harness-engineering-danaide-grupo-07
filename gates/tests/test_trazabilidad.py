@@ -21,6 +21,11 @@ def repo(tmp_path, monkeypatch):
     (tmp_path / "specs/001-tickets").mkdir(parents=True)
     (tmp_path / "specs/001-tickets/spec.md").write_text(SPEC, encoding="utf-8")
     (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/test_tickets.py").write_text('', encoding='utf-8')
+    (tmp_path / "specs/trazabilidad.toml").write_text(
+        'version = 1\n[historias."MDA-1"]\nrutas = ["tests/test_tickets.py"]\n',
+        encoding='utf-8',
+    )
     return tmp_path
 
 
@@ -111,7 +116,7 @@ def test_definiciones_en_texto_multilinea_no_acreditan_criterios(repo, capsys, i
         f'{inicio}\ndef test_r1_documentado():\n    pass\n"""\n'
         '\ndef test_r2_real():\n    pass\n', encoding="utf-8")
     assert trazabilidad.main() == 1
-    assert trazabilidad.tests_por_criterio() == {2}
+    assert trazabilidad.tests_por_criterio() == {('MDA-1', 2)}
     assert "le faltan tests: R1." in capsys.readouterr().out
 
 

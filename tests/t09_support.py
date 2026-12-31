@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.models import Ticket
 from app.schemas import TicketList
 from t03_support import ticket_input
-from t06_support import creation_api
+from t06_support import assert_list_fields, creation_api
 
 
 @pytest.fixture
@@ -47,6 +47,6 @@ def assert_page(response, expected, *, page=1, page_size=20):
     listing = TicketList.model_validate(body)
     assert listing.total == len(expected), "El total corresponde a la consulta completa"
     start = (page - 1) * page_size
-    assert body["items"] == expected[start:start + page_size]
+    assert_list_fields(body, expected[start:start + page_size], total=len(expected))
     assert len(listing.items) <= page_size
     return body

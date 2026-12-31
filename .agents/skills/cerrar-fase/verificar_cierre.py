@@ -9,7 +9,6 @@ Ajustar COMANDO_TESTS si se ejecuta pytest dentro de un contenedor. La revisión
 y el cierre de fase son pasos posteriores, fuera de este script.
 """
 import argparse
-import ast
 import os
 import re
 import subprocess
@@ -18,6 +17,10 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
+from trazabilidad_historias import (  # noqa: E402,F401
+    cargar, cobertura, evidencia_junit, ids_del_test,
+)
 # Comando de tests. El verificador le agrega --junitxml=<archivo> al final.
 # Con Docker, por ejemplo: ['docker', 'compose', 'run', '--rm', '-v', '{tmp}:/tmp/cierre', 'api',
 # 'pytest', 'tests', '-q'] y REPORTE_EN_CONTENEDOR = '/tmp/cierre/pytest.xml'.
@@ -28,21 +31,6 @@ REPORTE_EN_CONTENEDOR = None  # ruta del reporte vista desde el comando, si no c
 # Un criterio es una línea que empieza con R<n> seguido de punto, dos puntos, guion o negrita:
 # «- **R1.** …», «- R1. …», «**R1. Creación:** …», «- **R1 — H4:** …», «R1. …».
 CRITERIO = re.compile(r'^\s*(?:[-*]\s+)?(?:\*\*)?R(\d+)(?:\*\*|\s*[.:)–—-])', re.M | re.I)
-ID_EN_NOMBRE = re.compile(r'r(\d+)', re.I)
-
-
-def ids_del_test(nombre):
-    """Solo los IDs consecutivos tras test_; descripción y parámetros no acreditan."""
-    funcion = nombre.split('[', 1)[0]
-    if not funcion.startswith('test_'):
-        return set()
-    ids = set()
-    for parte in funcion[5:].split('_'):
-        match = ID_EN_NOMBRE.fullmatch(parte)
-        if match is None:
-            break
-        ids.add(int(match.group(1)))
-    return ids
 
 
 def fail(message):
@@ -52,17 +40,6 @@ def fail(message):
 
 def lista(numeros):
     return ', '.join(f'R{n}' for n in sorted(numeros)) or 'ninguno'
-
-
-def tests_por_nombre(carpeta):
-    """Criterios que tienen al menos un test con su id en el nombre (sin correrlos)."""
-    encontrados = set()
-    for archivo in carpeta.rglob('test*.py'):
-        tree = ast.parse(archivo.read_text(encoding='utf-8-sig'), filename=str(archivo))
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                encontrados.update(ids_del_test(node.name))
-    return encontrados
 
 
 def main():
@@ -96,11 +73,6 @@ def main():
     carpeta = root / CARPETA_TESTS
     if not carpeta.is_dir():
         return fail(f'falta la carpeta {CARPETA_TESTS}; criterios sin test: {lista(expected)}')
-    try:
-        con_nombre = tests_por_nombre(carpeta) & expected
-    except (OSError, UnicodeError, SyntaxError) as exc:
-        return fail(f'no se pudieron analizar las pruebas: {exc}')
-    detalle = f'con test por nombre: {lista(con_nombre)}; sin test: {lista(expected - con_nombre)}'
     backlog = root / 'specs' / 'backlog.md'
     if not backlog.is_file():
         return fail('falta specs/backlog.md')
@@ -108,6 +80,12 @@ def main():
                if re.match(r'^\s*- \[[ xX]\]', line) and key_re.search(line)]
     if len(matches) != 1:
         return fail(f'se esperaba una casilla de {key}; encontradas: {len(matches)}')
+    try:
+        _, archivos = cargar(root)
+        con_nombre = {numero for historia, numero in cobertura(archivos) if historia == key}
+    except (OSError, UnicodeError, SyntaxError, ValueError) as exc:
+        return fail(f'no se pudieron analizar las pruebas: {exc}')
+    detalle = f'con test por nombre: {lista(con_nombre)}; sin test: {lista(expected - con_nombre)}'
 
     alcance = 'completo' if args.perfil == 'completo' else 'sqlite (verificación parcial)'
     print(f'Fase: {key}. Perfil: {alcance}.', flush=True)
@@ -117,7 +95,7 @@ def main():
         # El perfil explícito reemplaza los filtros de pyproject.toml y PYTEST_ADDOPTS.
         marcador = '' if args.perfil == 'completo' else 'not postgres and not compose'
         comando = [parte.replace('{tmp}', tmp) for parte in COMANDO_TESTS] + [
-            '-o', 'addopts=', '-m', marcador, f'--junitxml={destino}',
+            '-o', 'addopts=', '-o', 'junit_family=xunit1', '-m', marcador, f'--junitxml={destino}',
         ]
         entorno = os.environ.copy()
         entorno.pop('PYTEST_ADDOPTS', None)
@@ -144,13 +122,17 @@ def main():
             if case.find('skipped') is not None:
                 omitidos += 1
                 continue
-            passed.update(ids_del_test(case.get('name', '')))
-        missing = expected - passed
+            try:
+                passed.update(evidencia_junit(case, root, archivos))
+            except ValueError as exc:
+                return fail(f'reporte de pytest inválido: {exc}')
+        propios = {numero for historia, numero in passed if historia == key}
+        missing = expected - propios
         if missing:
             return fail(f'sin test aprobado: {lista(missing)}. {detalle}')
         if args.perfil == 'completo' and omitidos:
             return fail(f'{omitidos} pruebas omitidas: no se acredita una verificación completa')
-    print(f'{key}: criterios con test aprobado: {lista(expected & passed)}.')
+    print(f'{key}: criterios con test aprobado: {lista(expected & propios)}.')
     print(f'Verificación satisfactoria ({alcance}); {len(casos)} casos, {omitidos} omitidos. '
           'Backlog sin modificar. La revisión humana y el cierre siguen siendo pasos separados.')
     return 0

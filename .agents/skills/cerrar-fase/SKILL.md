@@ -14,6 +14,8 @@ no publica el PR y no mergea. Respetar el alcance autorizado por el equipo para 
 Requiere el entorno de la aplicación y sus dependencias instaladas. Para MDA-1 integrado,
 usar Python 3.14; la configuración y los comandos de arranque están en el README de esa fase.
 El comando y la carpeta de pruebas se definen en `COMANDO_TESTS` y `CARPETA_TESTS` del script.
+El script comparte `scripts/trazabilidad_historias.py` con el gate. Para trasladar
+el verificador, conservar ambas rutas dentro de la estructura del repositorio.
 
 ## Pasos
 
@@ -32,6 +34,9 @@ El comando y la carpeta de pruebas se definen en `COMANDO_TESTS` y `CARPETA_TEST
    excluye los marcadores `postgres` y `compose` y nunca acredita validación completa.
    Si se configura ejecución en contenedor, montar el directorio `{tmp}` y ajustar
    `REPORTE_EN_CONTENEDOR` para que el JUnit sea legible desde el host.
+   Conservar `junit_family=xunit1`: el resultado debe identificar el archivo y la función.
+   El registro `specs/trazabilidad.toml` y el módulo compartido deben estar disponibles
+   en el entorno que ejecute el verificador.
 3. **Si dice «VERIFICACIÓN NO SATISFACTORIA».** Mostrar qué criterios tienen test y cuáles no, o por qué
    no corrieron los tests. Para los criterios sin test, proponer el nombre de cada test
    (`test_r<n>_<qué verifica>`) sin escribirlos: se escriben solo con OK explícito, y después se
@@ -44,12 +49,17 @@ El comando y la carpeta de pruebas se definen en `COMANDO_TESTS` y `CARPETA_TEST
    Se admiten mayúsculas y ceros iniciales: `test_R01_R02_...` identifica R1 y R2.
    `test_r1_rechaza_texto_r2_en_payload` identifica únicamente R1; la descripción y los valores
    entre corchetes de parametrización no agregan criterios. La correspondencia por nombre no prueba
-   cobertura funcional: una persona debe comparar las aserciones con el spec. Hoy el script busca
-   en `tests/`; al incorporar más fases, acordar su separación para no mezclar IDs R<n> repetidos.
+   cobertura funcional: una persona debe comparar las aserciones con el spec.
+   La identidad de evidencia es `(historia, criterio)`. `specs/trazabilidad.toml`
+   asigna cada archivo a una sola historia: MDA-1 conserva su lista explícita;
+   las historias nuevas registran `tests/mda_<n>/`, con `__init__.py`.
+   Se ejecuta toda la regresión, pero solo acreditan la fase los resultados aprobados
+   cuyo archivo y función correspondan a su asignación. Sin asignación no hay crédito;
+   rutas superpuestas, historias sin spec y criterios inexistentes son errores.
    La revisión humana y el marcado del backlog son pasos posteriores según la constitución.
 5. **PR.** Escribir el cuerpo del PR:
    - historia y link al spec;
-   - la tabla de trazabilidad;
+   - la tabla de trazabilidad con historia, criterio y ruta/función de prueba;
    - decisiones y desvíos: lo que el código descubrió y el spec no decía, y qué se hizo (reintentar,
      replanear o escalar);
    - qué tiene que mirar quien revisa.

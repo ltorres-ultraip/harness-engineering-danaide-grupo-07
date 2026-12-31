@@ -46,6 +46,12 @@ termina cuando el spec está escrito y el equipo lo revisó.
    Después de cambiar de rama, volver a comprobar el spec del paso 3 en esa rama.
 5. **Contexto.** Leer `constitution.md` y los specs de las fases ya cerradas, para no repetir lo que
    ya está acordado ni contradecirlo.
+   Leer también la convención de trazabilidad de `docs/harness.md` y el registro
+   `specs/trazabilidad.toml`: los IDs R1, R2, etc. son propios de cada historia.
+   Al planificar las pruebas, reservar `tests/mda_<n>/` según el número de historia,
+   con `__init__.py`, y registrar la ruta cuando existan sus primeros tests.
+   Un spec pendiente puede no tener pruebas asignadas; no crear tests ficticios
+   ni registrar rutas inexistentes para preparar el spec.
 6. **Entrevista.** Hacer **una pregunta por vez**, como máximo cinco, solo sobre lo que la historia
    y el spec existente no resuelven. Las preguntas de stack van a la constitución y las de diseño
    técnico van al plan: no se preguntan acá.

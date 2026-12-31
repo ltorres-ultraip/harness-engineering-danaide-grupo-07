@@ -4,7 +4,7 @@ import pytest
 
 from app.schemas import TicketDetail
 from t04_support import ROLES
-from t06_support import creation_api, headers, payload
+from t06_support import assert_detail_fields, creation_api, headers, payload
 
 
 @pytest.mark.parametrize("reader_role", ROLES)
@@ -32,8 +32,7 @@ def test_r04_r11_all_roles_read_complete_ticket_across_instances(
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert set(body) == set(TicketDetail.model_fields)
-    assert body == expected
+    assert_detail_fields(body, expected)
     detail = TicketDetail.model_validate(body)
     assert detail.fecha_creacion.utcoffset().total_seconds() == -3 * 3600
     assert detail.fecha_creacion.second == detail.fecha_creacion.microsecond == 0

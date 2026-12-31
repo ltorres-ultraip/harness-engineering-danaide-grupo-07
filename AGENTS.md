@@ -14,6 +14,7 @@ Mesa de Ayuda: API interna de tickets de soporte con SLA y escalamiento. Acuerdo
 | [specs/backlog.md](specs/backlog.md) | Orden de fases (primera casilla sin marcar) | Al elegir qué sigue |
 | `specs/NNN-<slug>/spec.md` | Criterios `R<n>` de la fase | Antes de escribir tests o código |
 | `specs/NNN-<slug>/plan.md`, `tasks.md` | Decisiones técnicas y tareas `T<nn>` | Al implementar una tarea |
+| [specs/trazabilidad.toml](specs/trazabilidad.toml) | Asignación de archivos de prueba a historias | Al agregar pruebas de una fase |
 | `.agents/skills/` | Skills de Codex, incluida revisión | Al preparar o revisar una fase |
 | [docs/harness.md](docs/harness.md) | Comandos, poda y evidencia del harness | Al modificar sus herramientas |
 | [docs/plataformas.md](docs/plataformas.md) | Configuración, hooks y comandos de Codex en Linux | Al preparar el entorno |
@@ -45,6 +46,10 @@ de Gates y Harness Linux aprobaron sobre el merge `ec3bfac`. Evidencia: `docs/ha
 - Una rama por fase: `MDA-n-<slug>`, desde `main`.
 - Un commit por tarea: `MDA-n T<k>: <qué>`.
 - Cada criterio tiene una prueba; solo cuentan IDs consecutivos tras `test_`: `test_r13_r19_r20_...`.
+- La identidad es historia y criterio: `MDA-1/R1` no acredita `MDA-4/R1`.
+  Registrar las rutas en `specs/trazabilidad.toml`; las nuevas historias usan
+  `tests/mda_<n>/` con `__init__.py`. El número es el de la historia, no el orden
+  del backlog. Sin asignación, una prueba solo sirve como regresión.
 - PR al `main` del fork (`origin`). `$cerrar-fase` lo prepara y una persona lo mergea.
 - Correr el revisor antes del PR; el resultado automático no sustituye la revisión humana.
 - Codex: `$cerrar-fase`, `$siguiente-fase`, `$revisar-cambios`.

@@ -7,6 +7,7 @@ from alembic import command
 import pytest
 from sqlalchemy import inspect, text
 
+from t06_support import assert_detail_fields
 from t15_support import MINUTE, assert_page, headers, payload
 
 
@@ -42,7 +43,9 @@ def test_r05_r06_r07_r11_initial_migration_persists_and_is_repeatable(pg_databas
     api = configure_api(pg_database, monkeypatch)
     with api.client() as client:
         for ticket in tickets:
-            assert client.get(f"/tickets/{ticket['id']}", headers=headers(api.records[2])).json() == ticket
+            detail = client.get(f"/tickets/{ticket['id']}", headers=headers(api.records[2]))
+            assert detail.status_code == 200
+            assert_detail_fields(detail.json(), ticket)
 
 
 @pytest.mark.parametrize("role_index", [0, 2])
@@ -68,7 +71,7 @@ def test_r05_r06_r07_r11_http_creation_survives_new_sessions_and_lifespan(pg_api
     with api.client() as restarted:
         detail = restarted.get(f"/tickets/{ticket['id']}", headers=headers(api.records[1]))
         assert detail.status_code == 200
-        assert detail.json() == ticket
+        assert_detail_fields(detail.json(), ticket)
 
 
 @pytest.fixture

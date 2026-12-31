@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.models import Ticket
 from t03_support import ticket_input
 from t04_support import ROLES
-from t06_support import creation_api, headers
+from t06_support import assert_list_fields, creation_api, headers
 
 
 @pytest.mark.parametrize("role", ROLES)
@@ -41,5 +41,5 @@ def test_r18_list_orders_dates_descending_and_tied_ids_ascending(creation_api, r
             body = response.json()
             assert [item["id"] for item in body["items"]] == expected
             assert body["total"] == len(expected)
-            assert body["items"] == [before[ticket_id] for ticket_id in expected]
+            assert_list_fields(body, [before[ticket_id] for ticket_id in expected])
     assert api.snapshot() == before

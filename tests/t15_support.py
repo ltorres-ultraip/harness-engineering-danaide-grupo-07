@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.main import app
 from app.models import Ticket
 from app.schemas import TicketCreate, TicketDetail
+from t06_support import assert_list_fields
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -166,4 +167,4 @@ def unicode_api(request, tmp_path, monkeypatch):
 
 def assert_page(response, expected, *, total=None):
     assert response.status_code == 200
-    assert response.json() == {"items": expected, "total": len(expected) if total is None else total}
+    assert_list_fields(response.json(), expected, total=total)

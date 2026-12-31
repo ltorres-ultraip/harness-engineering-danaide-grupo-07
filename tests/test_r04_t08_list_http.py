@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.models import Ticket
 from app.schemas import TicketList
 from t04_support import ROLES
-from t06_support import creation_api, headers, payload
+from t06_support import assert_list_fields, creation_api, headers, payload
 
 
 @pytest.mark.parametrize("reader_role", ROLES)
@@ -36,7 +36,8 @@ def test_r04_r13_r21_all_roles_list_persisted_tickets_from_other_creators(
     listing = TicketList.model_validate(body)
     assert listing.total == len(before)
     assert len(listing.items) == len(before)
-    assert {item["id"]: item for item in body["items"]} == before
+    assert {item["id"] for item in body["items"]} == set(before)
+    assert_list_fields(body, [before[item["id"]] for item in body["items"]])
     assert statements, "El listado debe consultar la persistencia real"
     assert not any(sql.lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE"))
                    for sql in statements)

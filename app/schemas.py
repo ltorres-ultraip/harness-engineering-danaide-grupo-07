@@ -58,6 +58,58 @@ class TicketList(BaseModel):
     total: int
 
 
+SituacionSLA = Literal[
+    "pendiente_en_plazo", "vencido_sin_completar",
+    "completado_a_tiempo", "completado_fuera_de_plazo",
+]
+
+
+class PlazoSLADetalle(BaseModel):
+    """Datos derivados de un plazo; no forman parte de la creación."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    vencimiento: datetime
+    situacion: SituacionSLA
+
+
+class DetalleSLA(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    primera_respuesta: PlazoSLADetalle
+    resolucion: PlazoSLADetalle
+
+
+class TicketDetailSLA(TicketDetail):
+    """Detalle consultado con SLA, conservando el contrato base del POST."""
+
+    sla: DetalleSLA
+
+
+class PlazoSLAResumen(BaseModel):
+    """El listado publica solo la situación, sin vencimiento siquiera nulo."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    situacion: SituacionSLA
+
+
+class ResumenSLA(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    primera_respuesta: PlazoSLAResumen
+    resolucion: PlazoSLAResumen
+
+
+class TicketListItemSLA(TicketDetail):
+    sla: ResumenSLA
+
+
+class TicketListSLA(BaseModel):
+    items: list[TicketListItemSLA]
+    total: int
+
+
 class ErrorResponse(BaseModel):
     """Formato común sin campos para copiar el cuerpo o valores de entrada."""
 

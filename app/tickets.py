@@ -17,7 +17,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.auth import Identity
 from app.filters import field_conditions, text_search_condition
 from app.models import ARGENTINA, Ticket
-from app.schemas import ErrorResponse, Priority, TicketCreate, TicketDetail, TicketList, validate_no_nul
+from app.schemas import (
+    DetalleSLA, ErrorResponse, Priority, ResumenSLA, TicketCreate, TicketDetail,
+    TicketDetailSLA, TicketListItemSLA, TicketListSLA, validate_no_nul,
+)
+from app.sla import HitosSLA, evaluar_sla
 
 
 class OperationError(BaseModel):
@@ -154,9 +158,18 @@ def authorize_read(
 detail_router = APIRouter()
 
 
+def leer_hitos_sla(ticket: Ticket) -> HitosSLA:
+    """El esquema actual no registra eventos válidos de respuesta/cierre.
+
+    MDA-2/3 integrarán sus eventos persistidos; estado, nivel y asignación
+    no constituyen hitos de atención.
+    """
+    return HitosSLA(primera_respuesta=None, resolucion=None)
+
+
 @detail_router.get(
     "/tickets/{id}",
-    response_model=TicketDetail,
+    response_model=TicketDetailSLA,
     dependencies=[Depends(authorize_read)],
     responses={
         401: {"model": OperationError},
@@ -166,7 +179,7 @@ detail_router = APIRouter()
         503: {"model": OperationError},
     },
 )
-def get_ticket(id: UUID, request: Request) -> TicketDetail:
+def get_ticket(id: UUID, request: Request) -> TicketDetailSLA:
     engine = request.app.state.engine
     if engine is None:
         raise HTTPException(
@@ -188,7 +201,16 @@ def get_ticket(id: UUID, request: Request) -> TicketDetail:
                         field="id",
                     ).model_dump(),
                 )
-            return TicketDetail.model_validate(ticket, from_attributes=True)
+            resultado = evaluar_sla(
+                prioridad=ticket.prioridad,
+                fecha_creacion=ticket.fecha_creacion,
+                hitos=leer_hitos_sla(ticket),
+                referencia=request.state.sla_referencia,
+            )
+            return TicketDetailSLA(
+                **TicketDetail.model_validate(ticket, from_attributes=True).model_dump(),
+                sla=DetalleSLA.model_validate(resultado),
+            )
     except SQLAlchemyError:
         raise HTTPException(
             status_code=500,
@@ -229,7 +251,7 @@ FilterDate = Annotated[datetime, BeforeValidator(parse_date_filter)]
 
 @list_router.get(
     "/tickets",
-    response_model=TicketList,
+    response_model=TicketListSLA,
     dependencies=[Depends(authorize_read)],
     responses={
         401: {"model": OperationError},
@@ -248,7 +270,7 @@ def list_tickets(
     desde: Annotated[FilterDate | None, Query()] = None,
     hasta: Annotated[FilterDate | None, Query()] = None,
     q: Annotated[FilterText | None, Query()] = None,
-) -> TicketList:
+) -> TicketListSLA:
     if desde is not None and hasta is not None and desde > hasta:
         raise RequestValidationError([
             {"type": "value_error", "loc": ("query", "hasta"),
@@ -284,17 +306,25 @@ def list_tickets(
             # Una página válida puede exceder el rango entero del motor SQL.
             # El conteo permite devolverla vacía sin enviar ese offset al motor.
             if offset >= total:
-                return TicketList(items=[], total=total)
+                return TicketListSLA(items=[], total=total)
             tickets = session.scalars(
                 select(Ticket).where(*conditions)
                 .order_by(Ticket.fecha_creacion.desc(), Ticket.id.asc())
                 .offset(offset).limit(page_size)
             )
-            return TicketList(
-                items=[TicketDetail.model_validate(ticket, from_attributes=True)
-                       for ticket in tickets],
-                total=total,
-            )
+            items = []
+            for ticket in tickets:
+                resultado = evaluar_sla(
+                    prioridad=ticket.prioridad,
+                    fecha_creacion=ticket.fecha_creacion,
+                    hitos=leer_hitos_sla(ticket),
+                    referencia=request.state.sla_referencia,
+                )
+                items.append(TicketListItemSLA(
+                    **TicketDetail.model_validate(ticket, from_attributes=True).model_dump(),
+                    sla=ResumenSLA.model_validate(resultado),
+                ))
+            return TicketListSLA(items=items, total=total)
     except SQLAlchemyError:
         raise HTTPException(
             status_code=500,

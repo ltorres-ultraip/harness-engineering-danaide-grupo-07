@@ -1,9 +1,11 @@
 # Backlog · Mesa de Ayuda
 
 Orden de implementación acordado según la [constitución](../constitution.md).
-Cada casilla representa una historia completa. El avance de MDA-1 se detalla
-abajo; las fases posteriores están pendientes de implementación y revisión
-humana, y sus specs se redactan al abordar cada fase.
+Cada casilla representa una historia completa. MDA-1 está integrada y MDA-4
+está implementada y publicada, con verificación completa de cierre satisfactoria;
+revisión y aprobación humana, marcado de su casilla e integración pendientes.
+Las fases desde MDA-5 siguen pendientes de implementación; sus specs se redactan
+al abordar cada fase.
 
 - [x] **001 · MDA-1 — Crear y consultar tickets.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
@@ -14,11 +16,19 @@ humana, y sus specs se redactan al abordar cada fase.
   Avance: **T01–T16 completadas y aprobadas; revisión humana de fase
   aprobada e integración en main mediante el PR #2 el 23/12/2026**.
   Evidencias en [tareas](001-tickets/tasks.md).
-- [ ] **002 · MDA-4 — SLA por prioridad. Próxima fase.**
-  [Historia](../README.md#historias-cargadas-en-jira).
-  Calcular y determinar los vencimientos de primera respuesta y resolución,
-  usando horas corridas desde la creación y los tiempos acordados de la tabla
-  siguiente. Detallar los criterios en el spec de esta fase.
+- [ ] **002 · MDA-4 — SLA por prioridad. Fase actual, pendiente de cierre.**
+  [Historia](../README.md#historias-cargadas-en-jira) ·
+  [Spec](002-sla-prioridad/spec.md) (aprobado el 29/12/2026) ·
+  [Plan técnico](002-sla-prioridad/plan.md) (aprobado el 29/12/2026) ·
+  [Tareas](002-sla-prioridad/tasks.md) (T01–T13 completadas y publicadas).
+  Calcula los vencimientos y situaciones de primera respuesta y resolución
+  desde la creación, en horas corridas; el detalle muestra vencimientos y
+  situaciones, y el listado solo situaciones. PR #6 abierto, con siete checks
+  de Gates y Harness aprobados sobre `80f0d31`. Verificación completa de cierre:
+  1625 casos aprobados, cero omitidos y R1–R13 propios. Revisión y aprobación
+  humana, marcado de la casilla e integración pendientes. Esta actualización
+  documental permanece local.
+  [Estado comprobado al 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
 - [ ] **003 · MDA-5 — Escalar de nivel (1, 2 y 3). Siguiente fase.**
   [Historia](../README.md#historias-cargadas-en-jira).
   Incorporar el escalamiento manual entre los niveles de soporte y definir sus
@@ -32,13 +42,16 @@ humana, y sus specs se redactan al abordar cada fase.
 - [ ] **005 · MDA-2 — Asignar y responder tickets. Diferida hasta después de MDA-6.**
   [Historia](../README.md#historias-cargadas-en-jira).
   Asignar tickets y registrar respuestas. Definir permisos y qué respuesta cuenta
-  como primera respuesta para el cálculo de SLA.
+  como primera respuesta para el cálculo de SLA. Responder requiere asignación
+  previa y no asigna automáticamente.
   Postergación: los casos de primera respuesta a tiempo pueden prepararse con datos
   sintéticos, sin implementar todavía el flujo completo de atención.
 - [ ] **006 · MDA-3 — Cerrar tickets. Diferida hasta después de MDA-6.**
   [Historia](../README.md#historias-cargadas-en-jira).
-  Cerrar tickets y registrar el momento de resolución. Definir permisos y
-  condiciones de cierre.
+  Resolver equivale a cerrar con confirmación de la persona que creó el ticket;
+  registrar el momento de ese cierre válido. Definir el procedimiento de
+  confirmación, los permisos y las condiciones restantes. Una propuesta de
+  solución sin cierre confirmado no constituye un hito de resolución para SLA.
   Postergación: los casos de resolución a tiempo pueden prepararse con datos
   sintéticos; el cierre y sus permisos se implementarán después.
 - [ ] **007 · MDA-7 — Reportes para operaciones. Diferida hasta después de MDA-6.**
@@ -64,8 +77,26 @@ fines de semana y feriados.
 | P3 · Media | 4 horas | 24 horas |
 | P4 · Baja | 8 horas | 72 horas |
 
-Estos valores son requisitos de MDA-4 y se incorporarán a su spec antes de
-implementarla. MDA-1 no implementa el cálculo de SLA.
+Estos valores son requisitos de MDA-4 y están incorporados a su spec.
+MDA-1 no implementa el cálculo de SLA.
+
+El spec de MDA-4 recoge la inclusión del minuto límite completo atribuida
+a la entrevista, cuyas respuestas originales no están disponibles para contraste.
+Se llevan los momentos al inicio del minuto para comparar ambos SLA. En la
+revisión del 29/12/2026 el usuario aceptó usar un único momento por petición,
+el de su recepción, conservar la respuesta de creación sin SLA y explicitar
+las reglas sobre hitos, tickets existentes y consultas sin efectos persistentes.
+Las reglas, situaciones, consultas y ejemplos están en el
+[spec de MDA-4](002-sla-prioridad/spec.md). El usuario aprobó después el spec
+completo al solicitar su plan técnico, el 29/12/2026. En la revisión del plan
+aprobó explicitar la compatibilidad de las consultas y usar redacción funcional,
+conservando los trece criterios y sus IDs. Al solicitar el desglose de tareas,
+confirmó la aprobación del spec y del plan completo, D1–D10, el 29/12/2026.
+T01–T13 se completaron localmente el 30/12/2026 y están publicadas desde
+`e0dcf8a` en el PR #6. La última revisión comprobada es `80f0d31`, con siete
+checks aprobados. La verificación completa de cierre fue satisfactoria el
+31/12/2026; la fase permanece sin marcar hasta completar la revisión y
+aprobación humana y coordinar su cierre. La implementación ya está realizada.
 
 ## Limitación aceptada al diferir respuesta y cierre
 
@@ -76,14 +107,13 @@ sintéticos en las pruebas. Permiten validar reglas de SLA, pero no acreditan qu
 responder y cerrar estén implementados ni validan el circuito completo de atención.
 Esta limitación deberá conservarse en los specs y en la entrega.
 
-## Pendientes de definición y control
+## Pendientes de definición
 
 Las siguientes decisiones de negocio siguen abiertas: el equipo deberá aprobarlas
 en el spec correspondiente antes de implementar cada comportamiento:
 
 - Qué sucede al vencer un ticket que ya está en nivel 3.
 - Si cada SLA puede provocar un escalamiento y cómo tratar el vencimiento simultáneo.
-- Qué cuenta como cumplimiento exactamente en el instante límite.
 - Si las marcas se conservan tras una respuesta o cierre tardíos.
 - Qué información mostrar si el vencimiento se detecta después de una interrupción.
 - Qué roles pueden escalar manualmente y qué ocurre con la asignación.
@@ -91,11 +121,22 @@ en el spec correspondiente antes de implementar cada comportamiento:
 La frecuencia de ejecución, las transacciones y el mecanismo para evitar duplicados
 se justificarán en el plan técnico; este replanning no los define.
 
-Está pendiente asegurar la trazabilidad por historia: el gate actual reconoce los
-números de criterio globalmente. Antes de incorporar la segunda fase, hay que
-garantizar que una prueba de MDA-1 no acredite un criterio de igual número de otra
-historia. Cada PR llevará una tabla explícita de historia, criterio y prueba;
-el ajuste automático se abordará de forma acotada y queda pendiente.
+## Trazabilidad implementada
+
+La trazabilidad por pareja historia–criterio se implementó en `ad0d46c`, con
+validación local registrada en
+[la documentación del harness](../docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
+Está incluida desde la entrega `e0dcf8a` de `origin/MDA-4-prioridad`.
+La última revisión comprobada es `80f0d31`, con el PR #6 abierto y siete checks
+aprobados; sigue pendiente de integración en `main`.
+[Comprobación del 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
+
+La asignación explícita de rutas vive en [trazabilidad.toml](trazabilidad.toml).
+MDA-1 conserva sus archivos; las historias nuevas usan `tests/mda_<n>/`.
+El gate y el verificador de cierre impiden que una prueba acredite un criterio
+homónimo de otra historia.
+Cada PR llevará una tabla explícita de historia, criterio y prueba. El contrato
+y sus límites están en [la documentación del harness](../docs/harness.md#trazabilidad-por-historia).
 
 ## Cierre de una fase
 

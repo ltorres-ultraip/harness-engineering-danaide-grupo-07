@@ -121,3 +121,20 @@ def assert_created(api, response, sent, before):
     assert body["id"] not in before
     assert after == {**before, body["id"]: body}
     return body
+
+
+def assert_detail_fields(body, expected):
+    """C1: solo SLA adicional en GET; todos los campos persistidos exactos."""
+    fields = set(TicketDetail.model_fields)
+    assert set(expected) == fields
+    assert set(body) == fields | {"sla"}
+    assert {name: body[name] for name in fields} == expected
+
+
+def assert_list_fields(body, expected, *, total=None):
+    """C1: sobre exacto y campos persistidos de cada elemento, en su orden."""
+    assert set(body) == {"items", "total"}
+    assert body["total"] == (len(expected) if total is None else total)
+    assert len(body["items"]) == len(expected)
+    for item, snapshot in zip(body["items"], expected, strict=True):
+        assert_detail_fields(item, snapshot)

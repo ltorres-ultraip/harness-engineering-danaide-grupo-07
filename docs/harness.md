@@ -14,7 +14,7 @@ Las verificaciones de Gates y Harness Linux aprobaron sobre el merge `ec3bfac`.
 La constitución establece Python 3.14 para la aplicación. El workflow del harness
 comprueba sus herramientas, la recolección de pytest y T16 dentro de la imagen;
 el de Gates ejecuta también la suite funcional SQLite, PostgreSQL y Compose.
-Esta evidencia del merge no acredita la ejecución de CI del diff documental actual.
+Esta evidencia del merge no acredita la ejecución de CI de los cambios actuales.
 
 El harness usa Codex sobre Linux/Bash. Las skills viven en `.agents/skills/`.
 La instalación, los comandos, el hook y los límites de las comprobaciones están
@@ -54,9 +54,66 @@ En el spec también se normalizan los IDs antes de comprobar duplicados: `R1` y
 `R01` representan el mismo ID y no pueden definir dos criterios.
 El código de salida es 0 si la verificación del perfil es satisfactoria y 1 si falla;
 argumentos inválidos devuelven 2. La lectura humana de las aserciones sigue siendo necesaria.
-Los IDs se buscan en `tests/`: antes de agregar otra fase con R1, R2, etc., hay que
-acordar su separación. La regresión funcional completa de la aplicación está
+Los IDs se vinculan por historia mediante el registro descrito abajo.
+La regresión funcional completa de la aplicación está
 integrada en CI mediante [gates.yml](../.github/workflows/gates.yml).
+
+## Trazabilidad por historia
+
+Estado: implementada en `ad0d46c`, sobre `main` en `37021f6`.
+La [validación local](#validación-local-de-trazabilidad-por-historia--29122026)
+está registrada. El ajuste está incluido junto con T01–T13 de MDA-4 en
+`origin/MDA-4-prioridad`, commit `e0dcf8a`, con PR #6 abierto y Gates/Harness
+aprobados sobre ese SHA. Sigue pendiente de integración en `main`.
+La [comprobación del 31/12/2026](../specs/002-sla-prioridad/validation.md#estado-de-entrega-al-31122026)
+registra referencias remotas y CI; actualiza el estado histórico del 29/12.
+
+La identidad de un requisito es `(historia, criterio)`: `MDA-1/R1` y `MDA-4/R1`
+son distintos. El spec conserva sus IDs locales y las funciones conservan el
+prefijo `test_r1_r2_...`. La historia se obtiene de la asignación explícita de
+rutas en [specs/trazabilidad.toml](../specs/trazabilidad.toml), sin inferirla del
+orden del backlog, del nombre descriptivo del test ni de sus parámetros.
+
+MDA-1 conserva una lista cerrada de sus archivos originales, sin moverlos ni
+cambiar sus aserciones. Al incorporar pruebas de una nueva historia, crear
+`tests/mda_<n>/__init__.py` y sus módulos de prueba, y registrar ese directorio.
+El paquete evita colisiones de importación si dos historias usan el mismo nombre
+de módulo. MDA-4 ya tiene su spec, paquete de pruebas y esta asignación:
+
+```toml
+# Asignación existente en specs/trazabilidad.toml; version = 1 se declara una sola vez.
+[historias."MDA-4"]
+rutas = ["tests/mda_4"]
+```
+
+El número es el de la historia; el spec de MDA-4 tiene prefijo `002` por el
+orden acordado. No registrar anticipadamente directorios inexistentes. Un spec
+pendiente puede carecer de asignación y el gate informa sus criterios sin test.
+
+El lector compartido [scripts/trazabilidad_historias.py](../scripts/trazabilidad_historias.py)
+usa solo la biblioteca estándar de Python 3.12+. Ambos controles rechazan rutas
+inexistentes, ajenas a `tests/`, asignaciones superpuestas (también mediante
+enlaces simbólicos), historias sin spec único y tests que declaren criterios
+inexistentes en el spec de su historia. No se permite asignar todo `tests/`.
+Las funciones anidadas y los ejemplos en cadenas o comentarios no son evidencia.
+Los archivos sin asignación y las utilidades compartidas no acreditan criterios.
+
+El gate comprueba existencia de pruebas por historia; no ejecuta sus aserciones.
+El verificador ejecuta toda la suite de `tests/` según el perfil elegido y pide
+JUnit `xunit1` para conservar el atributo `file`. Solo acredita resultados
+aprobados cuya ruta y función correspondan al registro de la historia actual.
+Un resultado con ID de criterio y sin archivo de origen se rechaza; no se
+adivina la historia por el nombre. Fallos de regresión impiden la verificación,
+y los perfiles conservan sus reglas de omisiones y selección.
+
+Para ejecutar el verificador en otra copia o dentro de un contenedor, conservar
+su ruta `.agents/skills/cerrar-fase/verificar_cierre.py`, el módulo compartido
+en `scripts/`, los specs y el registro. La imagen actual ejecuta T16 de forma
+autocontenida y no incluye el verificador; este cambio no añade dependencias a T16.
+
+Cada PR mantiene una tabla con **historia, criterio y archivo/función de prueba**.
+La asignación y un resultado aprobado no sustituyen la revisión humana de las
+aserciones frente al requisito.
 
 ## Instrucciones y herramientas
 
@@ -147,3 +204,53 @@ workflow y la regresión funcional completa PostgreSQL/Compose no se ejecutaron
 en esta corrección. La revisión final de Codex es propia de quien implementó;
 en aquella corrección, la revisión humana seguía pendiente. El estado de integración
 vigente se indica al inicio de este documento.
+
+## Validación local de trazabilidad por historia · 29/12/2026
+
+Registro histórico de la validación, anterior al commit `ad0d46c`.
+Base en aquel momento: `main`, HEAD `37021f6`, más el cambio local del harness.
+La adopción del registro fue acordada por el usuario. Durante esa validación no
+se cambió de rama, no se marcaron fases ni se realizaron staging, commits, push,
+PR o merge. El estado vigente del ajuste se indica en
+[Trazabilidad por historia](#trazabilidad-por-historia).
+
+La suite inicial de herramientas aprobó **155 pruebas y 42 subtests**. Los casos
+nuevos reprodujeron que el gate y el verificador de cierre acreditaban MDA-4/R1
+solo con una prueba de MDA-1/R1, incluso cuando la prueba propia estaba omitida
+en el perfil parcial. También reprodujeron la aceptación de reportes sin origen
+y de registros ambiguos o inválidos.
+
+La implementación comparte el lector entre ambos controles. Las fixtures del
+harness agregan su registro sintético; el contrato del gate ahora espera parejas
+historia–criterio. La prueba de traslado conserva la estructura del verificador
+y copia también el módulo compartido. No se relajan las aserciones funcionales.
+
+La suite final aprobó **200 pruebas y 42 subtests**, sin omisiones, en Python
+**3.12.16** y **3.14.11** sobre Linux. Incluye **45 casos nuevos** de aislamiento
+entre historias, omisiones, regresión sin asignación, rutas inválidas o ambiguas,
+enlaces simbólicos, reportes sin origen y módulos homónimos en paquetes distintos.
+El gate reconoce los **29 criterios de MDA-1**, y los **29 checks T16** aprobaron
+con `--noconftest`. Ruff, el diagnóstico de rutas y `git diff --check` aprobaron.
+La comparación SHA-256 conservó los **71 archivos originales de `tests/`**.
+
+Comandos desde la raíz, con cada intérprete del harness activo:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+python -B gates/trazabilidad.py
+python -B scripts/diagnosticar_rutas.py
+python -m ruff check --select E,F,W --ignore E501 .
+git diff --check
+```
+
+Comprobación documental de MDA-1 con Python 3.14:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python -m pytest tests/test_t16_traceability.py -q -o addopts= --noconftest -p no:cacheprovider -W error
+```
+
+Los entornos se prepararon en `/tmp`, sin cambiar las versiones fijadas. Los
+reportes temporales son `/tmp/mda-trazabilidad-final-{312,314}.xml`; no se
+requieren para repetir los comandos. No se ejecutaron la regresión funcional
+de la aplicación ni los contratos PostgreSQL/Compose, no se reconstruyó la
+imagen y no se atribuye esta validación a CI ni a revisión humana.

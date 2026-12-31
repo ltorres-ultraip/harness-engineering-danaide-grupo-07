@@ -6,7 +6,7 @@ La configuración vigente del grupo usa las siguientes herramientas:
 | Pieza | Archivo | Qué hace |
 |---|---|---|
 | Workflow de gates | `.github/workflows/gates.yml` | En cada PR y en cada push a `main`: trazabilidad, eval, secretos, tests y lint |
-| Gate de trazabilidad | `gates/trazabilidad.py` | Una fase tachada en el backlog tiene un `test_r<n>_...` por criterio; si no, rojo |
+| Gate de trazabilidad | `gates/trazabilidad.py` | Una fase tachada en el backlog tiene un `test_r<n>_...` por criterio, asignado a su historia en `specs/trazabilidad.toml`; si no, rojo |
 | Eval de los specs | `evals/eval_spec.py` | Rúbrica de 0 a 100: ids, forma EARS, tamaño, secciones, sin stack. Umbral arriba del archivo |
 | Hook `spec_primero` de Codex | `scripts/hooks/spec_primero.py`; `.codex/hooks.json` | Para determinadas ediciones de aplicación, exige rama de fase y spec |
 | Workflow del harness | `.github/workflows/harness.yml` | Diagnóstico, tests y lint del harness; recolección y checks T16 en la imagen |
@@ -19,9 +19,15 @@ ante errores propios; no sustituye los permisos ni el aislamiento del entorno y 
 las herramientas que intercepta. Su configuración y los límites de la evidencia están en
 [plataformas.md](plataformas.md#hook-de-codex) y [harness.md](harness.md).
 
-El gate de trazabilidad vincula por número, no por fase: un `test_r3` de MDA-1 puede contar para
-MDA-2. Revisar fase, requisito y contenido de cada test en el PR. La eval comprueba señales de forma,
-no garantiza calidad. Gitleaks ayuda a detectar posibles secretos, pero no garantiza encontrarlos todos.
+El gate de trazabilidad vincula por historia y criterio mediante la asignación de archivos en
+`specs/trazabilidad.toml`: un `test_r3` de MDA-1 no acredita MDA-4/R3. Este aislamiento está
+implementado desde `ad0d46c` e incluido en la entrega publicada `e0dcf8a` de
+`MDA-4-prioridad`, con PR #6 abierto y Gates/Harness aprobados; falta integrarlo en `main`.
+El [estado comprobado al 31/12/2026](../specs/002-sla-prioridad/validation.md#estado-de-entrega-al-31122026)
+registra la evidencia remota. El contrato y la validación local están en
+[harness.md](harness.md#trazabilidad-por-historia). Revisar historia, criterio y contenido de
+cada test en el PR. La eval comprueba señales de forma, no garantiza calidad.
+Gitleaks ayuda a detectar posibles secretos, pero no garantiza encontrarlos todos.
 Para bloquear el merge, exigir el check correspondiente en la configuración del repositorio.
 
 ## Mantener la adaptación
