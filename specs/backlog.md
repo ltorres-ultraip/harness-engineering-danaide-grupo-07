@@ -1,11 +1,11 @@
 # Backlog · Mesa de Ayuda
 
 Orden de implementación acordado según la [constitución](../constitution.md).
-Cada casilla representa una historia completa. MDA-1 está integrada y MDA-4
-está implementada y publicada, con verificación completa de cierre satisfactoria;
-revisión y aprobación humana, marcado de su casilla e integración pendientes.
-Las fases desde MDA-5 siguen pendientes de implementación; sus specs se redactan
-al abordar cada fase.
+Cada casilla representa una historia completa. MDA-1 y MDA-4 están integradas
+en `main`; MDA-4 se integró mediante el PR #6, merge `aec1447`, presente en la
+base local. Su casilla se conserva sin marcar hasta coordinar su actualización
+de cierre. MDA-5 tiene spec y plan aprobados; su desglose de tareas está para revisión.
+Las fases desde MDA-5 siguen pendientes de implementación.
 
 - [x] **001 · MDA-1 — Crear y consultar tickets.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
@@ -16,21 +16,25 @@ al abordar cada fase.
   Avance: **T01–T16 completadas y aprobadas; revisión humana de fase
   aprobada e integración en main mediante el PR #2 el 23/12/2026**.
   Evidencias en [tareas](001-tickets/tasks.md).
-- [ ] **002 · MDA-4 — SLA por prioridad. Fase actual, pendiente de cierre.**
+- [ ] **002 · MDA-4 — SLA por prioridad. Integrada; marcado de cierre pendiente.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
   [Spec](002-sla-prioridad/spec.md) (aprobado el 29/12/2026) ·
   [Plan técnico](002-sla-prioridad/plan.md) (aprobado el 29/12/2026) ·
   [Tareas](002-sla-prioridad/tasks.md) (T01–T13 completadas y publicadas).
   Calcula los vencimientos y situaciones de primera respuesta y resolución
   desde la creación, en horas corridas; el detalle muestra vencimientos y
-  situaciones, y el listado solo situaciones. PR #6 abierto, con siete checks
-  de Gates y Harness aprobados sobre `80f0d31`. Verificación completa de cierre:
-  1625 casos aprobados, cero omitidos y R1–R13 propios. Revisión y aprobación
-  humana, marcado de la casilla e integración pendientes. Esta actualización
-  documental permanece local.
-  [Estado comprobado al 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
-- [ ] **003 · MDA-5 — Escalar de nivel (1, 2 y 3). Siguiente fase.**
-  [Historia](../README.md#historias-cargadas-en-jira).
+  situaciones, y el listado solo situaciones. Integrada mediante el PR #6 en
+  `aec1447`. Evidencia histórica previa al merge: siete checks de Gates y
+  Harness aprobados sobre `80f0d31`; verificación completa de cierre con
+  1625 casos aprobados, cero omitidos y R1–R13 propios. Esas verificaciones
+  no se ejecutaron nuevamente al preparar MDA-5. Se conserva la casilla sin
+  marcar hasta coordinar su actualización de cierre.
+  [Registro previo al merge del 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
+- [ ] **003 · MDA-5 — Escalar de nivel (1, 2 y 3). Tareas en revisión.**
+  [Historia](../README.md#historias-cargadas-en-jira) ·
+  [Spec](003-escalamiento/spec.md) (aprobado el 31/12/2026) ·
+  [Plan técnico](003-escalamiento/plan.md) (aprobado el 31/12/2026) ·
+  [Tareas](003-escalamiento/tasks.md) (T01–T16 propuestas, pendientes de revisión).
   Incorporar el escalamiento manual entre los niveles de soporte y definir sus
   permisos y el comportamiento al llegar al nivel 3. MDA-6 reutilizará esta lógica.
 - [ ] **004 · MDA-6 — SLA vencido: marcar el ticket y escalarlo. Objetivo de entrega.**
@@ -93,10 +97,11 @@ aprobó explicitar la compatibilidad de las consultas y usar redacción funciona
 conservando los trece criterios y sus IDs. Al solicitar el desglose de tareas,
 confirmó la aprobación del spec y del plan completo, D1–D10, el 29/12/2026.
 T01–T13 se completaron localmente el 30/12/2026 y están publicadas desde
-`e0dcf8a` en el PR #6. La última revisión comprobada es `80f0d31`, con siete
-checks aprobados. La verificación completa de cierre fue satisfactoria el
-31/12/2026; la fase permanece sin marcar hasta completar la revisión y
-aprobación humana y coordinar su cierre. La implementación ya está realizada.
+`e0dcf8a` en el PR #6. Antes del merge se registraron siete checks aprobados
+sobre `80f0d31` y una verificación completa de cierre satisfactoria el
+31/12/2026. El PR #6 está integrado en `main` mediante `aec1447`; la casilla
+permanece sin marcar hasta coordinar su actualización de cierre. Estas
+evidencias son históricas y no acreditan una nueva ejecución sobre el merge.
 
 ## Limitación aceptada al diferir respuesta y cierre
 
@@ -116,7 +121,9 @@ en el spec correspondiente antes de implementar cada comportamiento:
 - Si cada SLA puede provocar un escalamiento y cómo tratar el vencimiento simultáneo.
 - Si las marcas se conservan tras una respuesta o cierre tardíos.
 - Qué información mostrar si el vencimiento se detecta después de una interrupción.
-- Qué roles pueden escalar manualmente y qué ocurre con la asignación.
+
+Los permisos manuales y la conservación de la asignación están recogidos en
+el [spec de MDA-5](003-escalamiento/spec.md), aprobado el 31/12/2026.
 
 La frecuencia de ejecución, las transacciones y el mecanismo para evitar duplicados
 se justificarán en el plan técnico; este replanning no los define.
@@ -127,9 +134,10 @@ La trazabilidad por pareja historia–criterio se implementó en `ad0d46c`, con
 validación local registrada en
 [la documentación del harness](../docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
 Está incluida desde la entrega `e0dcf8a` de `origin/MDA-4-prioridad`.
-La última revisión comprobada es `80f0d31`, con el PR #6 abierto y siete checks
-aprobados; sigue pendiente de integración en `main`.
-[Comprobación del 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
+El PR #6 está integrado en `main` mediante `aec1447`. Los siete checks sobre
+`80f0d31` corresponden al registro histórico previo al merge y no a una
+verificación nueva de esa base.
+[Registro previo al merge del 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
 
 La asignación explícita de rutas vive en [trazabilidad.toml](trazabilidad.toml).
 MDA-1 conserva sus archivos; las historias nuevas usan `tests/mda_<n>/`.
