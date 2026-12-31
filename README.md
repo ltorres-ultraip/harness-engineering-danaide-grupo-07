@@ -35,9 +35,10 @@ las evidencias anteriores conservan el alcance y la fecha de cada validación.
 La trazabilidad por historia y criterio se implementó en `ad0d46c`, con
 validación local registrada en
 [la documentación del harness](docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
-Está incluida en la entrega `e0dcf8a` de `origin/MDA-4-prioridad`, junto con
-T01–T13 de MDA-4: el PR #6 está abierto y tiene CI aprobado, pendiente de
-revisión humana, cierre e integración en `main`.
+Está incluida desde la entrega `e0dcf8a` de `origin/MDA-4-prioridad`, junto con
+T01–T13 de MDA-4. Última revisión comprobada: `80f0d31`, con el PR #6 abierto
+y siete checks aprobados. La verificación completa de cierre fue satisfactoria;
+revisión y aprobación humana, marcado del backlog e integración en `main` pendientes.
 [Estado comprobado al 31/12/2026](specs/002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
 
 ## Stack previsto
@@ -119,17 +120,23 @@ proporcionan mediante configuración externa y no se incluyen en el repositorio.
 
 ## SLA por prioridad · MDA-4
 
-La rama `MDA-4-prioridad` tiene T01–T13 implementadas y publicadas en `e0dcf8a`.
+La rama `MDA-4-prioridad` tiene T01–T13 implementadas y publicadas desde `e0dcf8a`.
+La última revisión comprobada es `80f0d31`, incluida la corrección documental posterior.
 El [PR #6](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6)
 está abierto hacia `origin/main`, con
-[Gates aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102748)
-y [Harness aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102695)
-sobre ese SHA, comprobados el 31/12/2026. La fase sigue abierta: faltan revisión
-y aprobación humana, cierre mediante `$cerrar-fase` e integración en `main`.
-La auditoría enlazada arriba registra la evidencia y sus límites; estos checks
-no incluyen esta corrección documental todavía local.
+[Gates aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52971103984)
+y [Harness aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52971103992):
+siete checks sobre `80f0d31`, comprobados el 31/12/2026.
 
-Validación local de T13 (30/12/2026): **1625 pruebas aprobadas** en el perfil
+La [verificación de cierre](specs/002-sla-prioridad/validation.md#verificación-de-cierre--31122026)
+mediante `$cerrar-fase` aprobó **1625 pruebas, cero omitidas y R1–R13 propios**
+en el perfil completo, con SQLite, PostgreSQL y Compose. Las herramientas
+aprobaron **200 pruebas y 42 subtests**. La fase sigue abierta: faltan revisión
+y aprobación humana, marcado del backlog e integración en `main`.
+Esta nueva actualización documental permanece local; los checks citados
+acreditan `80f0d31`. La auditoría registra la evidencia y sus límites.
+
+Evidencia histórica de T13 (30/12/2026): **1625 pruebas aprobadas** en el perfil
 completo, sin omisiones; **200 pruebas y 42 subtests** de herramientas,
 Ruff y trazabilidad aprobados. La imagen recolectó 1625 casos y ejecutó
 276 pruebas propias SQLite y 29 de T16 sin red ni checkout montado.

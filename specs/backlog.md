@@ -2,7 +2,8 @@
 
 Orden de implementación acordado según la [constitución](../constitution.md).
 Cada casilla representa una historia completa. MDA-1 está integrada y MDA-4
-está implementada y publicada, pendiente de revisión humana, cierre e integración.
+está implementada y publicada, con verificación completa de cierre satisfactoria;
+revisión y aprobación humana, marcado de su casilla e integración pendientes.
 Las fases desde MDA-5 siguen pendientes de implementación; sus specs se redactan
 al abordar cada fase.
 
@@ -22,8 +23,11 @@ al abordar cada fase.
   [Tareas](002-sla-prioridad/tasks.md) (T01–T13 completadas y publicadas).
   Calcula los vencimientos y situaciones de primera respuesta y resolución
   desde la creación, en horas corridas; el detalle muestra vencimientos y
-  situaciones, y el listado solo situaciones. PR #6 abierto, con Gates y Harness
-  aprobados sobre `e0dcf8a`; revisión humana, cierre e integración pendientes.
+  situaciones, y el listado solo situaciones. PR #6 abierto, con siete checks
+  de Gates y Harness aprobados sobre `80f0d31`. Verificación completa de cierre:
+  1625 casos aprobados, cero omitidos y R1–R13 propios. Revisión y aprobación
+  humana, marcado de la casilla e integración pendientes. Esta actualización
+  documental permanece local.
   [Estado comprobado al 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
 - [ ] **003 · MDA-5 — Escalar de nivel (1, 2 y 3). Siguiente fase.**
   [Historia](../README.md#historias-cargadas-en-jira).
@@ -88,9 +92,11 @@ completo al solicitar su plan técnico, el 29/12/2026. En la revisión del plan
 aprobó explicitar la compatibilidad de las consultas y usar redacción funcional,
 conservando los trece criterios y sus IDs. Al solicitar el desglose de tareas,
 confirmó la aprobación del spec y del plan completo, D1–D10, el 29/12/2026.
-T01–T13 se completaron localmente el 30/12/2026 y están publicadas en el PR #6,
-con CI aprobado sobre `e0dcf8a`. La fase permanece sin marcar hasta completar
-la revisión humana y el cierre; la implementación ya está realizada.
+T01–T13 se completaron localmente el 30/12/2026 y están publicadas desde
+`e0dcf8a` en el PR #6. La última revisión comprobada es `80f0d31`, con siete
+checks aprobados. La verificación completa de cierre fue satisfactoria el
+31/12/2026; la fase permanece sin marcar hasta completar la revisión y
+aprobación humana y coordinar su cierre. La implementación ya está realizada.
 
 ## Limitación aceptada al diferir respuesta y cierre
 
@@ -120,8 +126,9 @@ se justificarán en el plan técnico; este replanning no los define.
 La trazabilidad por pareja historia–criterio se implementó en `ad0d46c`, con
 validación local registrada en
 [la documentación del harness](../docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
-Está incluida en la entrega `e0dcf8a` de `origin/MDA-4-prioridad`, con el PR #6
-abierto y CI aprobado; sigue pendiente de integración en `main`.
+Está incluida desde la entrega `e0dcf8a` de `origin/MDA-4-prioridad`.
+La última revisión comprobada es `80f0d31`, con el PR #6 abierto y siete checks
+aprobados; sigue pendiente de integración en `main`.
 [Comprobación del 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
 
 La asignación explícita de rutas vive en [trazabilidad.toml](trazabilidad.toml).

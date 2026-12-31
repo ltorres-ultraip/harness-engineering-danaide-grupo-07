@@ -2,8 +2,11 @@
 
 Historia: [MDA-4 — SLA por prioridad](../../README.md#historias-cargadas-en-jira).
 Estado: aprobado por el usuario el 29/12/2026; T01–T13 implementadas y publicadas
-en el PR #6, con CI aprobado sobre `e0dcf8a`. Revisión humana, cierre de fase e
-integración en `main` pendientes. [Estado comprobado al 31/12/2026](validation.md#estado-de-entrega-al-31122026).
+en el PR #6. Última revisión comprobada: `80f0d31`, con siete checks aprobados.
+La verificación completa de cierre aprobó 1625 casos, cero omitidos y R1–R13
+propios. Revisión y aprobación humana, marcado del backlog e integración en
+`main` pendientes. Esta actualización documental permanece local.
+[Estado comprobado al 31/12/2026](validation.md#estado-de-entrega-al-31122026).
 
 Acuerdos aplicables: [constitución](../../constitution.md),
 [MDA-1](../001-tickets/spec.md) y [backlog](../backlog.md). Este spec recoge

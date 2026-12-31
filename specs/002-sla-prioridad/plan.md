@@ -3,9 +3,12 @@
 Estado: aprobado por el usuario el 29/12/2026 al solicitar el desglose de
 [tareas](tasks.md), incluida la totalidad de D1–D10. El [spec](spec.md) ya
 estaba aprobado; los tratamientos C1/D9 y C2/D10 se aprobaron en la revisión
-previa del plan. T01–T13 están implementadas y publicadas en `e0dcf8a`, con
-PR #6 abierto y Gates/Harness aprobados. Revisión humana, cierre e integración
-en `main` pendientes. [Estado comprobado al 31/12/2026](validation.md#estado-de-entrega-al-31122026).
+previa del plan. T01–T13 están implementadas y publicadas desde `e0dcf8a`.
+Última revisión comprobada: `80f0d31`, PR #6 abierto y siete checks aprobados.
+La verificación completa de cierre aprobó 1625 casos, cero omitidos y R1–R13
+propios. Revisión y aprobación humana, marcado del backlog e integración en
+`main` pendientes. Esta actualización documental permanece local.
+[Estado comprobado al 31/12/2026](validation.md#estado-de-entrega-al-31122026).
 
 Las decisiones y matrices siguientes conservan el diseño aprobado antes de
 implementar. La evidencia ejecutada, incluidas las adaptaciones C1 y la
@@ -275,9 +278,10 @@ separado con credenciales sintéticas; no se cambia su regla temporal.
 
 El pendiente histórico de IDs globales ya tiene implementación en este
 checkout: `scripts/trazabilidad_historias.py`, `specs/trazabilidad.toml`, el gate
-y el verificador de cierre. El ajuste de `ad0d46c` está incluido en `e0dcf8a`,
-publicado en `origin/MDA-4-prioridad`, con PR #6 abierto y CI aprobado;
-su integración en `main` sigue pendiente. La [comprobación del 31/12/2026](validation.md#estado-de-entrega-al-31122026)
+y el verificador de cierre. El ajuste de `ad0d46c` está incluido desde `e0dcf8a`;
+la última revisión comprobada de `origin/MDA-4-prioridad` es `80f0d31`, con
+PR #6 abierto y siete checks aprobados. Su integración en `main` sigue pendiente.
+La [comprobación del 31/12/2026](validation.md#estado-de-entrega-al-31122026)
 registra la evidencia. No se propone reimplementarlo ni ampliar la plataforma.
 
 T01 incorporó las primeras pruebas de MDA-4 y esta asignación:
@@ -380,10 +384,13 @@ esquema y persistencia con tickets sintéticos lejos del límite.
 
 El verificador corre desde el checkout del host: la imagen actual no incluye
 `.agents/skills/cerrar-fase/` ni `scripts/`. No intentar ejecutarlo dentro de ella.
-Gates y Harness aprobaron sobre `e0dcf8a`, publicado en el PR #6. Ese resultado
-no acredita revisiones posteriores, incluida esta corrección documental local.
-T13 registra la revisión automática propia; la aprobación humana y el cierre
-siguen pendientes y son pasos distintos.
+Gates y Harness aprobaron sus siete checks sobre `80f0d31`, publicado en el
+PR #6 e incluyendo la corrección documental posterior a T13. El verificador
+local completo aprobó 1625 casos sin omisiones y acreditó R1–R13 propios
+sobre esa revisión. La [verificación de cierre](validation.md#verificación-de-cierre--31122026)
+registra los comandos y resultados. Los checks remotos no incluyen esta nueva
+actualización documental local. T13 registra la revisión automática propia;
+la aprobación humana y el cierre siguen pendientes y son pasos distintos.
 
 ## Comprobaciones históricas realizadas al preparar el plan
 
@@ -414,12 +421,14 @@ siguen pendientes y son pasos distintos.
 ## Implementación y próximos pasos
 
 El spec y el plan completo, D1–D10, están aprobados. T01–T13 están completadas
-y publicadas en `e0dcf8a`; [tasks.md](tasks.md) registra el avance y
+y publicadas desde `e0dcf8a`; [tasks.md](tasks.md) registra el avance y
 [validation.md](validation.md) conserva la evidencia. No quedan tareas de
 implementación ni decisiones del diseño general pendientes para MDA-4.
 
-El PR #6 tiene CI aprobado sobre `e0dcf8a`. Faltan revisión y aprobación humana,
-coordinación del cierre mediante `$cerrar-fase` e integración en `main`.
-La fase permanece sin marcar; los flujos de MDA-2/3 y las acciones de MDA-5/6
-siguen fuera de su alcance. Esta corrección documental deberá publicarse y
-validarse en CI como nueva revisión.
+El PR #6 tiene siete checks aprobados sobre `80f0d31`. Se ejecutó `$cerrar-fase`
+con perfil completo satisfactorio: 1625 casos, cero omitidos y R1–R13 propios.
+Faltan revisión y aprobación humana, coordinación del marcado del backlog e
+integración en `main`. La fase permanece sin marcar; los flujos de MDA-2/3 y
+las acciones de MDA-5/6 siguen fuera de su alcance. Esta nueva actualización
+documental permanece local y deberá publicarse con autorización y validarse
+en CI como nueva revisión.

@@ -1,10 +1,13 @@
 # Entrega del PR #6 · MDA-4
 
 Origen: `MDA-4-prioridad`. Destino: `main` del fork (`origin`).
-Estado al 31/12/2026: [PR #6 abierto](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6),
-con T01–T13 publicadas en `e0dcf8a` y Gates/Harness aprobados sobre ese SHA.
-Sin revisiones registradas ni merge; aprobación humana, cierre e integración
-pendientes. [Evidencia comprobada](validation.md#estado-de-entrega-al-31122026).
+Estado actualizado mediante `$cerrar-fase` el 31/12/2026:
+[PR #6 abierto](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6),
+con HEAD publicado `80f0d317196aa683bd4dd72b0cd59ad6f0b04cea` y sus siete
+checks aprobados. El verificador local completo aprobó **1625 casos, cero
+omitidos y R1–R13 propios** sobre esa revisión. Sin revisiones humanas
+registradas ni merge; aprobación humana, marcado del backlog e integración
+pendientes. [Evidencia actual](validation.md#verificación-de-cierre--31122026).
 El contenido de entrega se preparó originalmente sobre `45c9e7a` más el diff
 de T13, luego registrado en `e0dcf8a`.
 
@@ -66,7 +69,15 @@ El gate comprueba correspondencia historia–criterio; las aserciones y JUnit
 con origen sustentan los resultados. Los contratos propios PostgreSQL y
 Compose complementan esta tabla y se detallan en la auditoría.
 
-Validación local final de T13, 30/12/2026: **1625 pruebas aprobadas** en el
+Verificación actual de cierre, 31/12/2026, sobre `80f0d31`:
+**1625 pruebas aprobadas**, sin omisiones ni deselecciones, en **206.85 s**;
+perfil completo desde el host con SQLite, PostgreSQL sintético separado y
+los contratos Compose. R1–R13 acreditados por archivo y función propios.
+Las herramientas aprobaron **200 pruebas y 42 subtests**. Las 13 filas de
+esta matriz se contrastaron también con el registro y las funciones actuales.
+Esta actualización documental es local; los checks remotos acreditan `80f0d31`.
+
+Evidencia histórica de T13, 30/12/2026: **1625 pruebas aprobadas** en el
 verificador completo del host (1421 SQLite, 196 PostgreSQL, 8 Compose), sin
 omisiones ni deselecciones. Las 305 pruebas propias SQLite/PostgreSQL pasaron
 con JUnit `xunit1` y origen comprobado; el contrato propio Compose pasó dentro
@@ -85,18 +96,28 @@ acreditan respuesta/cierre reales. MDA-5/6, marcado, escalamiento y conservació
 de marcas futuras siguen fuera de alcance. Compose comprueba contratos lejos
 de las fronteras temporales, cubiertas con reloj controlado en HTTP local.
 
-La entrega publicada `e0dcf8a` incluye el ajuste de trazabilidad y T01–T13, con
-[Gates aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102748)
-y [Harness aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102695),
-comprobados el 31/12/2026. Los checks acreditan ese SHA; esta corrección
-documental todavía local necesitará validación sobre su revisión publicada.
+La revisión publicada `80f0d31` incluye T01–T13, el ajuste de trazabilidad y
+la corrección documental posterior. Se comprobaron los siete checks de
+[Gates](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52971103984)
+y [Harness](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52971103992)
+aprobados sobre ese SHA. Esta actualización del borrador y de la evidencia
+de cierre todavía local necesitará publicación autorizada y CI sobre su nueva revisión.
 
 - [x] Publicar T01–T13 y abrir el PR #6 a `origin/main` (`e0dcf8a`).
 - [x] Comprobar Gates y Harness aprobados sobre `e0dcf8a`.
-- [ ] Publicar esta corrección documental y comprobar CI sobre la nueva revisión.
+- [x] Publicar la corrección documental `80f0d31` y comprobar sus siete checks.
+- [x] Ejecutar `$cerrar-fase`: perfil completo satisfactorio, R1–R13 propios, sin omisiones.
 - [ ] Revisar aserciones, contratos, seguridad y limitaciones; registrar aprobación humana.
-- [ ] Solicitar `$cerrar-fase` para coordinar cierre y backlog tras revisión humana.
+- [ ] Coordinar el marcado del backlog tras la aprobación humana explícita.
+- [ ] Publicar esta evidencia de cierre y actualizar el PR existente cuando se autorice.
+- [ ] Integrar mediante merge realizado por una persona.
 
 La revisión automática local se registra en la auditoría y no es independiente
 de quien preparó T13. La publicación y el CI están comprobados; siguen
 pendientes la aprobación humana, el merge y el cierre de fase. No se toca `upstream`.
+
+Replanning propuesto: conservar **MDA-5 → MDA-6**, seguido de MDA-2/3/7.
+MDA-5 aporta el escalamiento manual que reutilizará MDA-6 junto con el evaluador
+SLA de MDA-4. Antes de implementar, sus specs deberán resolver permisos,
+asignación y nivel 3; y, para MDA-6, vencimientos conjuntos, marcas tardías y
+recuperación tras interrupciones. No se cambia el orden ni el tamaño del backlog.

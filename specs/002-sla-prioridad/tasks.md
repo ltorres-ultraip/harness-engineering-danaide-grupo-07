@@ -4,9 +4,11 @@ Estado actual: **T01–T04 completadas y aprobadas por el usuario el 30/12/2026*
 **T05–T13 completadas localmente el 30/12/2026**, con continuidad entre fases y
 cierre de tarea autorizados de antemano por el usuario. T13 incorpora la
 corrección de dos importaciones de fixtures autorizada expresamente durante
-su auditoría. T01–T13 están publicadas en `e0dcf8a`, con el PR #6 abierto y
-Gates/Harness aprobados sobre ese SHA. Revisión humana, cierre de fase e
-integración en `main` pendientes; la fase sigue abierta.
+su auditoría. T01–T13 están publicadas desde `e0dcf8a`. Última revisión
+comprobada: `80f0d31`, con el PR #6 abierto y siete checks aprobados.
+La verificación completa de cierre aprobó 1625 casos, cero omitidos y R1–R13
+propios. Revisión y aprobación humana, marcado del backlog e integración en
+`main` pendientes; la fase sigue abierta. Esta actualización documental permanece local.
 [Estado comprobado al 31/12/2026](validation.md#estado-de-entrega-al-31122026).
 Evidencia histórica de RED, GREEN y cierre de tareas en [validation.md](validation.md).
 
@@ -76,7 +78,7 @@ aparte. Los detalles siguientes delimitan el resultado verificable de cada tarea
 | T11 | Construir imagen y comprobar recolección y suite propia sin montar el checkout. | Empaquetado transversal; no acredita un R por sí solo | T10 | 1 | No |
 | T12 | Agregar contrato contra el servidor Compose: GET enriquecidos y POST conservado. | Integración desplegada de R7, R8, R13 | T11 | 2 | Sí |
 | T13 | Auditar evidencia por historia, regresión final y entrega para revisión humana. | Auditoría R1–R13, sin cobertura funcional nueva por sí sola | T01–T12 | 2 | Sí |
-| **Total** | **T01–T13 completadas y publicadas; PR #6 con CI aprobado en `e0dcf8a`. Revisión humana, cierre e integración pendientes.** | | | **28** | |
+| **Total** | **T01–T13 completadas y publicadas; PR #6 con siete checks aprobados en `80f0d31`. Verificación completa de cierre satisfactoria; aprobación humana, marcado del backlog e integración pendientes.** | | | **28** | |
 
 ### T01 — Vencimientos y primeras pruebas propias
 
@@ -278,9 +280,12 @@ esta tarea acredita servidor, transporte, esquema y persistencia del despliegue.
   previas, con autorización expresa, conservando funciones y aserciones.
   El usuario autorizó continuidad entre pasos, cierre de tarea y staging.
   Evidencia y revisión en [validation.md](validation.md#t13--auditoría-regresión-y-entrega--30122026).
-  Publicada en `e0dcf8a`, con CI aprobado y PR #6 abierto, comprobado el
-  31/12/2026. Aprobación humana y cierre de fase pendientes; no se marca el
-  backlog. [Documento de entrega del PR](merge-request.md).
+  Publicada originalmente en `e0dcf8a`. Última revisión comprobada el
+  31/12/2026: `80f0d31`, con PR #6 abierto y siete checks aprobados.
+  La [verificación de cierre posterior](validation.md#verificación-de-cierre--31122026)
+  aprobó 1625 casos, cero omitidos y R1–R13 propios. Aprobación humana y
+  cierre de fase pendientes; no se marca el backlog.
+  [Documento de entrega del PR](merge-request.md).
 
 Completar `validation.md`, README y borrador local de entrega con contratos,
 códigos, comandos, resultados y limitaciones. Tabla por cada R1–R13:

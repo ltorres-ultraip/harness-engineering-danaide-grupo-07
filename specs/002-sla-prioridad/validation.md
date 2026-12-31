@@ -2,6 +2,32 @@
 
 ## Estado de entrega al 31/12/2026
 
+**T01–T13 implementadas y publicadas** en `origin/MDA-4-prioridad` desde
+`e0dcf8a`. Última revisión comprobada:
+`80f0d317196aa683bd4dd72b0cd59ad6f0b04cea`, incluida la corrección documental
+posterior. El [PR #6](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6)
+está abierto hacia `main` del fork, con siete checks aprobados sobre ese SHA:
+[Gates](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52971103984)
+y [Harness](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52971103992).
+
+La [verificación de cierre](#verificación-de-cierre--31122026) mediante
+`$cerrar-fase` fue satisfactoria: perfil completo con **1625 pruebas aprobadas,
+cero omitidas y R1–R13 propios acreditados**, 206.85 s. Las herramientas
+aprobaron **200 pruebas y 42 subtests**, 21.44 s. Esa sección conserva los
+comandos, el entorno y los límites de la ejecución.
+
+**MDA-4 sigue abierta:** faltan revisión y aprobación humana, marcado del
+backlog e integración en `main`; no hay revisiones humanas registradas en la
+consulta del PR. Las nuevas modificaciones documentales de cierre y su
+sincronización permanecen locales y no están incluidas en los checks de `80f0d31`.
+Los apartados históricos conservan sus resultados y pendientes originales.
+
+## Comprobación histórica de publicación de e0dcf8a · 31/12/2026
+
+El siguiente bloque registra la consulta anterior a la publicación de
+`80f0d31`; sus referencias a cambios locales y verificaciones pendientes
+describen aquel momento.
+
 **T01–T13 completadas localmente y publicadas** en `origin/MDA-4-prioridad`,
 commit `e0dcf8a4252dde793762a8aa0cc6b3f74e0afe0a`.
 El [PR #6](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6)
@@ -2249,3 +2275,90 @@ No había cambios preexistentes ni staged. El pedido del usuario autoriza
 agregar estos archivos al índice, excepción a la restricción de la skill;
 no autoriza commit, push ni PR. El staging es la única escritura Git prevista.
 Mensaje propuesto: `MDA-4 T13: auditar evidencia SLA y preparar entrega para revisión`.
+
+## Verificación de cierre · 31/12/2026
+
+Se invocó explícitamente `$cerrar-fase` para MDA-4. Revisión verificada:
+`80f0d317196aa683bd4dd72b0cd59ad6f0b04cea`, rama `MDA-4-prioridad`.
+El índice y los archivos seguidos estaban limpios; únicamente estaba sin
+seguimiento `docs/prueba_hook_extension.md`, ajeno a este cierre y conservado.
+Esta sección y la actualización del borrador del PR son posteriores a ese HEAD.
+
+Se releyeron constitución, backlog, spec R1–R13, plan D1–D10, tareas,
+trazabilidad, instrucciones de cierre y evidencia existente. Se contrastaron
+el evaluador, middleware, handlers, esquemas y aserciones representativas con
+los criterios; también la adaptación acotada C1 de las pruebas históricas,
+los consumidores Docker/CI y los contratos de trazabilidad. Esta comprobación
+automática no sustituye la revisión humana requerida para cerrar la fase.
+
+### Entorno y ejecución actual
+
+Se creó `/tmp/mda4-cierre-20261231-venv` con CPython **3.14.10**, Unicode
+**16.0.0**, dentro del rango `>=3.14,<3.15` del proyecto. Se instalaron las
+dependencias fijadas y la aplicación editable según README, sin modificar
+versiones: **31 distribuciones contrastadas, cero diferencias** y `pip check`
+satisfactorio. Docker servidor: **29.5.1**. Esta ejecución tiene un entorno
+distinto del registrado históricamente en T13; no se atribuyen sus versiones
+a la comprobación actual.
+
+La instalación inicial de dependencias no pudo resolver PyPI dentro del
+sandbox; se completó con autorización de acceso externo. GitHub y Docker
+también se consultaron fuera del sandbox con autorización. Esos impedimentos
+de entorno no fueron fallos funcionales ni RED de la aplicación.
+
+El lanzador externo `/tmp/mda4-cierre-20261231/run.py` preparó un proyecto
+Compose propio con UUID, archivo de entorno vacío y credenciales sintéticas
+generadas en memoria. Inició exclusivamente `db-test`, suministró su puerto
+loopback mediante `TEST_DATABASE_URL` y mantuvo un nombre de base distinto
+del de desarrollo. Usó `BUILD_NETWORK=host`, opción documentada en README,
+para los builds de las fixtures Compose. No leyó el `.env` local.
+Invocó desde la raíz, con `PYTHONDONTWRITEBYTECODE=1`:
+
+```bash
+/tmp/mda4-cierre-20261231-venv/bin/python -X utf8 .agents/skills/cerrar-fase/verificar_cierre.py --check --perfil completo
+/tmp/mda4-cierre-20261231-venv/bin/python -X utf8 -m pytest -q -o addopts= -p no:cacheprovider .agents/skills/cerrar-fase/tests scripts/tests gates/tests evals/tests
+/tmp/mda4-cierre-20261231-venv/bin/python -B gates/trazabilidad.py
+```
+
+Resultados actuales:
+
+| Comprobación | Resultado |
+| --- | --- |
+| Verificador oficial, perfil completo | **1625 passed**, salida 0, **206.85 s**, cero omitidos y sin deselecciones. Incluye SQLite, PostgreSQL y Compose. |
+| Evidencia propia por historia | **MDA-4/R1–R13** con test aprobado; JUnit `xunit1` validado por archivo y función registrados. Ningún criterio faltante. |
+| Herramientas del harness y gates | **200 passed, 42 subtests passed**, salida 0, **21.44 s**. Log: `/tmp/mda4-cierre-20261231/herramientas.log`. |
+| Gate de trazabilidad | Salida 0; MDA-1 tachada con 29 criterios, MDA-4 sin tachar con R1–R13 y sin faltantes por nombre. |
+| Matriz del borrador del PR | 13/13 filas corresponden a archivos y funciones propios registrados; contraste estático adicional, separado de las aserciones y de la ejecución. |
+| Espacios del diff inicial | `git diff --check`, salida 0. |
+
+El log completo está en `/tmp/mda4-cierre-20261231/completo.log`.
+El verificador informó explícitamente «Verificación satisfactoria (completo)».
+El lanzador terminó con salida 0 tras retirar su proyecto temporal propio;
+las fixtures Compose limpian sus propios proyectos. Se conserva el entorno
+Python temporal y los logs para inspección. El backlog no se modificó.
+
+### PR existente, revisión humana y continuidad
+
+Consulta actual mediante `gh pr view 6 --repo ltorres-ultraip/harness-engineering-danaide-grupo-07`:
+[PR #6 abierto](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6),
+destino `main` del fork, HEAD remoto igual al local `80f0d31`, **siete checks
+aprobados**, sin revisiones registradas. Aprobaron tres checks de Harness
+(Python 3.12, Python 3.14 e imagen) y cuatro de Gates (trazabilidad, eval,
+secretos y tests/lint). Evidencia remota:
+[Gates](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52971103984)
+y [Harness](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52971103992).
+Esos checks acreditan `80f0d31`, no las adiciones documentales locales de este cierre.
+
+Se actualiza únicamente el borrador local `merge-request.md` con el resultado,
+la trazabilidad ya existente, los límites y los pasos pendientes. No se publica
+ni duplica el PR; no se hace stage, commit, push ni merge. **La verificación
+es satisfactoria, pero la fase sigue abierta hasta completar la revisión
+humana y coordinar el marcado del backlog.** No se presume aprobación humana
+de la invocación de la skill ni de los checks remotos.
+
+Se propone conservar **MDA-5 → MDA-6 → MDA-2 → MDA-3 → MDA-7**:
+MDA-5 aporta el escalamiento que MDA-6 combinará con SLA. No se propone cambiar
+orden ni tamaño. Las decisiones pendientes de permisos/asignación/nivel 3,
+vencimientos conjuntos, marcas tardías y recuperación se mantienen en sus
+specs futuros. Los hitos sintéticos no acreditan respuesta/cierre reales de
+MDA-2/3, y esta fase no acredita marcado ni escalamiento de MDA-5/6.
