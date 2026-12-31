@@ -3,13 +3,18 @@
 Estado: aprobado por el usuario el 29/12/2026 al solicitar el desglose de
 [tareas](tasks.md), incluida la totalidad de D1–D10. El [spec](spec.md) ya
 estaba aprobado; los tratamientos C1/D9 y C2/D10 se aprobaron en la revisión
-previa del plan. Las tareas están desglosadas para revisión y pendientes de
-ejecución. La aprobación del diseño no significa implementación ni cierre
-de fase; esta actualización documental no inicia tests ni código.
+previa del plan. T01–T13 están implementadas y publicadas en `e0dcf8a`, con
+PR #6 abierto y Gates/Harness aprobados. Revisión humana, cierre e integración
+en `main` pendientes. [Estado comprobado al 31/12/2026](validation.md#estado-de-entrega-al-31122026).
+
+Las decisiones y matrices siguientes conservan el diseño aprobado antes de
+implementar. La evidencia ejecutada, incluidas las adaptaciones C1 y la
+regresión final, está en [validation.md](validation.md); la sección histórica
+del final describe únicamente la preparación del plan.
 
 Base inspeccionada al preparar el plan: rama `MDA-4-prioridad`, HEAD `27ea09b`, más las modificaciones
 locales existentes de `spec.md` y `specs/backlog.md`. `docs/prueba_hook_extension.md`
-ya estaba sin seguimiento. Se preservan esos cambios.
+ya estaba sin seguimiento. Es el contexto histórico de aquella preparación.
 
 ## Enfoque general
 
@@ -35,8 +40,9 @@ acepta hitos explícitos para pruebas sintéticas y para su futura integración;
 esto no implementa ni valida los flujos de atención. MDA-5/6 podrán consumir el
 evaluador, pero sus acciones, frecuencia, deduplicación y permisos quedan fuera.
 
-La cobertura de diseño abarca R1–R13. El tratamiento contractual de C1 está
-acordado; su adaptación acotada de pruebas queda para la implementación.
+La cobertura de diseño abarca R1–R13. El tratamiento contractual de C1 fue
+aprobado y su adaptación acotada de pruebas se ejecutó durante la implementación;
+la auditoría T13 registra la cobertura y la regresión resultantes.
 
 ## Tabla de decisiones aprobadas
 
@@ -143,8 +149,8 @@ ni para hitos, ni filtros, orden o edición por SLA.
 | `app/schemas.py` | Nuevos esquemas para ramas de SLA, detalle, elemento de listado y sobre de listado enriquecidos. POST conserva `TicketCreate` y `TicketDetail`; los modelos base mantienen sus campos. |
 | `app/models.py`, `migrations/`, base existente | Sin cambios previstos; reutilizar creación y conversión temporal de `TicketDateTime`. No hacer que el dominio importe el ORM solo para obtener la zona. |
 | `app/auth.py`, `app/authorization.py`, `app/filters.py` | Sin cambios funcionales previstos; verificar acceso, errores y consultas como regresión. |
-| `tests/mda_4/` y `specs/trazabilidad.toml` | Pruebas propias, paquete y registro al comenzar TDD. La matriz de abajo propone módulos; no se crean ahora. |
-| `README.md` y documentación de entrega | Documentar contratos GET, códigos, limitación de hitos y comandos cuando se implemente. Sin marcar backlog ni atribuir flujos de respuesta/cierre. |
+| `tests/mda_4/` y `specs/trazabilidad.toml` | Pruebas propias, paquete y registro incorporados desde T01; la matriz de abajo conserva el diseño de cobertura. |
+| `README.md` y documentación de entrega | Contratos GET, códigos, limitación de hitos y comandos documentados en T13. Sin marcar backlog ni atribuir flujos de respuesta/cierre. |
 | Docker/CI/harness | Reutilizar copia recursiva de `app/`, `tests/` y `specs/` y jobs existentes. Ningún módulo productivo ni test nuevo debe depender de `.agents/` o `scripts/` dentro de la imagen. Verificar recolección real tras construir. |
 
 ## Persistencia, datos existentes y compatibilidad
@@ -225,10 +231,13 @@ pesos, ni se interpreta el puntaje como validación funcional.
 
 ## Casos borde y cobertura de todos los criterios
 
-Módulos propuestos dentro de `tests/mda_4/`: `test_plazos.py`, `test_hitos.py`,
+El diseño propuso dentro de `tests/mda_4/`: `test_plazos.py`, `test_hitos.py`,
 `test_situaciones.py`, `test_consultas.py`, `test_referencia_temporal.py`,
 `test_existentes.py`, `test_sin_efectos.py`, `test_contratos.py` y
-`test_postgres.py`. Cada función declara sus criterios inmediatamente tras
+`test_postgres.py`. Todos existen; la implementación también incorporó
+`test_listado.py`, `test_integracion_temporal_seguridad.py` y `test_compose.py`.
+La auditoría T13 registra archivos, funciones y resultados por criterio.
+Cada función declara sus criterios inmediatamente tras
 `test_`, por ejemplo `test_r3_r4_r10_limite_incluido`; el nombre de módulo y
 los parámetros no acreditan cobertura por sí mismos.
 
@@ -266,12 +275,12 @@ separado con credenciales sintéticas; no se cambia su regla temporal.
 
 El pendiente histórico de IDs globales ya tiene implementación en este
 checkout: `scripts/trazabilidad_historias.py`, `specs/trazabilidad.toml`, el gate
-y el verificador de cierre. `docs/harness.md` registra el ajuste en `ad0d46c`
-como publicado en `origin/MDA-4-prioridad` y pendiente de integración en `main`
-(referencias remotas comprobadas el 29/12/2026; CI no consultado).
-No se propone reimplementarlo ni ampliar la plataforma de trazabilidad.
+y el verificador de cierre. El ajuste de `ad0d46c` está incluido en `e0dcf8a`,
+publicado en `origin/MDA-4-prioridad`, con PR #6 abierto y CI aprobado;
+su integración en `main` sigue pendiente. La [comprobación del 31/12/2026](validation.md#estado-de-entrega-al-31122026)
+registra la evidencia. No se propone reimplementarlo ni ampliar la plataforma.
 
-Al existir las primeras pruebas de MDA-4, agregar únicamente:
+T01 incorporó las primeras pruebas de MDA-4 y esta asignación:
 
 ```toml
 [historias."MDA-4"]
@@ -279,7 +288,7 @@ rutas = ["tests/mda_4"]
 ```
 
 Conservar la lista original de MDA-1 y `version = 1`; no registrar rutas
-inexistentes en esta etapa. Mantener los controles de rutas superpuestas,
+inexistentes. Mantener los controles de rutas superpuestas,
 criterios inexistentes y resultados JUnit con archivo y función de origen.
 El cierre debe seguir ejecutando toda la regresión del perfil, incluidas pruebas
 sin asignación; solo las propias acreditan MDA-4.
@@ -297,7 +306,7 @@ Todos los comandos compartidos parten de la raíz, en Bash. Para la aplicación
 se requiere un entorno Python 3.14 activo con las dependencias fijadas instaladas
 según README. No cambiar versiones para completar este plan.
 
-### Ahora: documentación y controles existentes
+### Documentación y controles de trazabilidad
 
 ```bash
 git diff --check
@@ -308,12 +317,12 @@ python -B -X utf8 -m pytest -q -o addopts= -p no:cacheprovider scripts/tests/tes
 
 `diff --check` controla espacios, no comportamiento, y no incluye archivos sin
 seguimiento salvo que se contrasten explícitamente. El gate controla existencia
-por historia, no ejecuta pruebas: debe informar MDA-4 sin tests en esta etapa.
+por historia, no ejecuta pruebas: reconoce las pruebas propias de MDA-4 para R1–R13.
 La eval mide forma del spec, no aprobación humana ni calidad del plan; tras C2
 se conserva la penalización por tamaño. La suite acotada del harness acredita
 aislamiento de evidencia, no SLA.
 
-### Implementación prevista: TDD y contratos propios
+### Contratos propios y comprobaciones temporales
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4 -q -o addopts= -m 'not postgres and not compose' -p no:cacheprovider -W error
@@ -321,10 +330,10 @@ TZ=UTC PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazo
 TZ=America/Argentina/Buenos_Aires PYTHONDONTWRITEBYTECODE=1 python -X utf8 -m pytest tests/mda_4/test_plazos.py tests/mda_4/test_situaciones.py tests/mda_4/test_referencia_temporal.py -q -o addopts= -p no:cacheprovider -W error
 ```
 
-Estas rutas son propuestas y aún no existen. Ejecutar el caso correspondiente
-primero en rojo por comportamiento faltante, después verde; errores de entorno
-o importación no son RED funcional. Las dos zonas son una comprobación dirigida
-de independencia del host, no prueba exhaustiva de todas las zonas del mundo.
+Estas rutas existen y se ejecutaron durante la implementación. La evidencia
+RED/GREEN o de regresión está registrada por tarea en `validation.md`; errores
+de entorno o importación no son RED funcional. Las dos zonas son una comprobación
+dirigida de independencia del host, no prueba exhaustiva de todas las zonas del mundo.
 
 ### Regresión completa, historia y herramientas
 
@@ -337,10 +346,10 @@ python -m ruff check --select E,F,W --ignore E501 .
 El verificador en la rama actual exige R1–R13 **de MDA-4**, usa JUnit `xunit1`
 y ejecuta además toda la regresión SQLite de `tests/`; informa verificación
 parcial. La suite de herramientas comprueba gate/cierre y demás contratos del
-harness. Ruff solo acredita sus reglas estáticas. El acuerdo C1 no acredita
-por sí mismo la regresión futura: su adaptación y ejecución siguen pendientes.
+harness. Ruff solo acredita sus reglas estáticas. La adaptación C1 y la regresión
+se ejecutaron; sus resultados y límites están registrados por tarea y en T13.
 
-### PostgreSQL, contenedor y cierre futuro
+### PostgreSQL, contenedor y perfil completo
 
 Preparar Docker, variables sintéticas y `TEST_DATABASE_URL` de una base separada
 de `DATABASE_URL` según README. No colocar credenciales en estos comandos ni usar
@@ -363,18 +372,18 @@ acredita esos casos, no el servidor desplegado.
 
 El perfil completo ejecuta SQLite, PostgreSQL y contratos `compose` existentes,
 sin omisiones permitidas; requiere Docker operativo y base separada ya preparada.
-Agregar un contrato propio con marcador `compose` al validar GET enriquecidos
-contra el servidor desplegado y POST sin SLA; no inyectar una hora remota ni
-usar esperas reales para probar límites. Los límites exactos corresponden al
+T12 agregó `test_compose.py`, con marcador `compose`, para validar GET enriquecidos
+contra el servidor desplegado y POST sin SLA; no inyecta una hora remota ni
+usa esperas reales para probar límites. Los límites exactos corresponden al
 middleware/HTTP con reloj controlado; el contrato desplegado comprueba transporte,
 esquema y persistencia con tickets sintéticos lejos del límite.
 
 El verificador corre desde el checkout del host: la imagen actual no incluye
 `.agents/skills/cerrar-fase/` ni `scripts/`. No intentar ejecutarlo dentro de ella.
-Los jobs existentes de Gates y Harness deberán aprobar sobre el cambio final;
-los resultados históricos de otros commits no lo acreditan. Antes de PR se
-ejecutará `$revisar-cambios`; revisión automática, aprobación humana y cierre
-siguen siendo pasos distintos. No se prepara PR ni se cambia Git en este plan.
+Gates y Harness aprobaron sobre `e0dcf8a`, publicado en el PR #6. Ese resultado
+no acredita revisiones posteriores, incluida esta corrección documental local.
+T13 registra la revisión automática propia; la aprobación humana y el cierre
+siguen pendientes y son pasos distintos.
 
 ## Comprobaciones históricas realizadas al preparar el plan
 
@@ -402,12 +411,15 @@ siguen siendo pasos distintos. No se prepara PR ni se cambia Git en este plan.
   tienen tratamiento aprobado y registrado. Los asuntos diferidos de
   MDA-2/3/5/6/7 siguen en sus fases.
 
-## Aprobación y próximos pasos
+## Implementación y próximos pasos
 
-El spec y el plan completo, D1–D10, están aprobados. El desglose está en
-[tasks.md](tasks.md), para revisión y con todas las tareas pendientes.
-No quedan decisiones del diseño general pendientes de aprobación.
+El spec y el plan completo, D1–D10, están aprobados. T01–T13 están completadas
+y publicadas en `e0dcf8a`; [tasks.md](tasks.md) registra el avance y
+[validation.md](validation.md) conserva la evidencia. No quedan tareas de
+implementación ni decisiones del diseño general pendientes para MDA-4.
 
-La primera tarea prevista es T01, conforme a sus condiciones de ejecución.
-Esta actualización documental no inicia tests/código, no aplica la adaptación
-de pruebas acordada en C1, no crea migraciones ni marca el backlog.
+El PR #6 tiene CI aprobado sobre `e0dcf8a`. Faltan revisión y aprobación humana,
+coordinación del cierre mediante `$cerrar-fase` e integración en `main`.
+La fase permanece sin marcar; los flujos de MDA-2/3 y las acciones de MDA-5/6
+siguen fuera de su alcance. Esta corrección documental deberá publicarse y
+validarse en CI como nueva revisión.

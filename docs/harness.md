@@ -60,12 +60,13 @@ integrada en CI mediante [gates.yml](../.github/workflows/gates.yml).
 
 ## Trazabilidad por historia
 
-Estado: implementada en la rama `MDA-4-prioridad`, commit `ad0d46c`, sobre
-`main` en `37021f6`. La [validación local](#validación-local-de-trazabilidad-por-historia--29122026)
-está registrada. El ajuste está publicado en `origin/MDA-4-prioridad`, pero aún
-no está integrado en `main` (referencias remotas comprobadas el 29/12/2026).
-No se consultó el CI de este ajuste en esa comprobación.
-La evidencia de CI de los merges anteriores no acredita este ajuste.
+Estado: implementada en `ad0d46c`, sobre `main` en `37021f6`.
+La [validación local](#validación-local-de-trazabilidad-por-historia--29122026)
+está registrada. El ajuste está incluido junto con T01–T13 de MDA-4 en
+`origin/MDA-4-prioridad`, commit `e0dcf8a`, con PR #6 abierto y Gates/Harness
+aprobados sobre ese SHA. Sigue pendiente de integración en `main`.
+La [comprobación del 31/12/2026](../specs/002-sla-prioridad/validation.md#estado-de-entrega-al-31122026)
+registra referencias remotas y CI; actualiza el estado histórico del 29/12.
 
 La identidad de un requisito es `(historia, criterio)`: `MDA-1/R1` y `MDA-4/R1`
 son distintos. El spec conserva sus IDs locales y las funciones conservan el
@@ -77,15 +78,15 @@ MDA-1 conserva una lista cerrada de sus archivos originales, sin moverlos ni
 cambiar sus aserciones. Al incorporar pruebas de una nueva historia, crear
 `tests/mda_<n>/__init__.py` y sus módulos de prueba, y registrar ese directorio.
 El paquete evita colisiones de importación si dos historias usan el mismo nombre
-de módulo. Para MDA-4, una vez existentes el spec y sus primeras pruebas:
+de módulo. MDA-4 ya tiene su spec, paquete de pruebas y esta asignación:
 
 ```toml
-# Agregar a specs/trazabilidad.toml; version = 1 se declara una sola vez.
+# Asignación existente en specs/trazabilidad.toml; version = 1 se declara una sola vez.
 [historias."MDA-4"]
 rutas = ["tests/mda_4"]
 ```
 
-El número es el de la historia; el spec de MDA-4 tendrá prefijo `002` por el
+El número es el de la historia; el spec de MDA-4 tiene prefijo `002` por el
 orden acordado. No registrar anticipadamente directorios inexistentes. Un spec
 pendiente puede carecer de asignación y el gate informa sus criterios sin test.
 

@@ -1,5 +1,38 @@
 # MDA-4 — Evidencia de implementación
 
+## Estado de entrega al 31/12/2026
+
+**T01–T13 completadas localmente y publicadas** en `origin/MDA-4-prioridad`,
+commit `e0dcf8a4252dde793762a8aa0cc6b3f74e0afe0a`.
+El [PR #6](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6)
+está abierto hacia `main` del fork, sin revisiones registradas ni merge.
+**MDA-4 sigue abierta:** faltan revisión y aprobación humana, coordinación del
+cierre mediante `$cerrar-fase` e integración en `main`.
+
+Comprobación de solo lectura realizada el 31/12/2026 con `git ls-remote origin`
+para ambas ramas y la API de GitHub para el PR, sus revisiones, los checks y
+las ejecuciones de Actions:
+
+- `MDA-4-prioridad`: `e0dcf8a`; `main`: `37021f6`, sin integrar MDA-4.
+- [Gates aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102748)
+  y [Harness Linux aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102695)
+  por el evento `pull_request`, ambos sobre `e0dcf8a`; los siete checks terminaron
+  con `success`. Esta evidencia incluye el ajuste de trazabilidad y T01–T13.
+- La consulta de revisiones del PR devolvió una lista vacía; el PR continúa
+  abierto y `merged_at` es nulo.
+
+Este estado actualiza los pendientes de publicación y CI registrados al terminar
+T13. Los apartados siguientes conservan la evidencia histórica de cada tarea;
+sus pendientes describen aquel momento. Los checks citados acreditan `e0dcf8a`,
+sin incluir esta corrección documental todavía local. No se reejecutó la suite
+funcional para esta corrección ni se cambió la casilla del backlog.
+
+Validación de esta corrección documental: `git diff --check` sin errores y
+`python3 -B evals/eval_spec.py specs/002-sla-prioridad/spec.md` aprobado con
+80/100. Comprobación local de los nueve Markdown modificados: 96 enlaces
+locales y sus anclas válidos; criterios R1–R13, casillas del backlog y evidencia
+histórica de T01–T13 conservados. No se modificaron aplicación ni pruebas.
+
 ## T01 · RED · 30/12/2026
 
 Estado al finalizar RED: pruebas preparadas; GREEN y cierre pendientes de aprobación explícita.

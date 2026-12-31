@@ -1,8 +1,12 @@
-# Borrador local de PR · MDA-4
+# Entrega del PR #6 · MDA-4
 
 Origen: `MDA-4-prioridad`. Destino: `main` del fork (`origin`).
-Estado: entrega local para revisión; publicación, CI final y aprobación humana
-pendientes. Referencia: HEAD `45c9e7a` más el diff local de T13.
+Estado al 31/12/2026: [PR #6 abierto](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6),
+con T01–T13 publicadas en `e0dcf8a` y Gates/Harness aprobados sobre ese SHA.
+Sin revisiones registradas ni merge; aprobación humana, cierre e integración
+pendientes. [Evidencia comprobada](validation.md#estado-de-entrega-al-31122026).
+El contenido de entrega se preparó originalmente sobre `45c9e7a` más el diff
+de T13, luego registrado en `e0dcf8a`.
 
 ## Título propuesto
 
@@ -81,18 +85,18 @@ acreditan respuesta/cierre reales. MDA-5/6, marcado, escalamiento y conservació
 de marcas futuras siguen fuera de alcance. Compose comprueba contratos lejos
 de las fronteras temporales, cubiertas con reloj controlado en HTTP local.
 
-El ajuste de trazabilidad está publicado en `495e6fc`, con
-[Gates aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52608869180)
-y [Harness aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52608869055)
-para ese SHA, comprobados el 30/12/2026. La implementación local y T13 aún
-deben publicarse y obtener ambos checks sobre su revisión final; esos
-resultados históricos no la acreditan.
+La entrega publicada `e0dcf8a` incluye el ajuste de trazabilidad y T01–T13, con
+[Gates aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102748)
+y [Harness aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102695),
+comprobados el 31/12/2026. Los checks acreditan ese SHA; esta corrección
+documental todavía local necesitará validación sobre su revisión publicada.
 
-- [ ] Publicar la revisión final y abrir el PR a `origin/main`, con autorización.
-- [ ] Comprobar Gates y Harness sobre el SHA final publicado.
+- [x] Publicar T01–T13 y abrir el PR #6 a `origin/main` (`e0dcf8a`).
+- [x] Comprobar Gates y Harness aprobados sobre `e0dcf8a`.
+- [ ] Publicar esta corrección documental y comprobar CI sobre la nueva revisión.
 - [ ] Revisar aserciones, contratos, seguridad y limitaciones; registrar aprobación humana.
 - [ ] Solicitar `$cerrar-fase` para coordinar cierre y backlog tras revisión humana.
 
 La revisión automática local se registra en la auditoría y no es independiente
-de quien preparó T13. Este borrador no acredita aprobación humana, publicación,
-merge ni cierre de fase. No se toca `upstream`.
+de quien preparó T13. La publicación y el CI están comprobados; siguen
+pendientes la aprobación humana, el merge y el cierre de fase. No se toca `upstream`.

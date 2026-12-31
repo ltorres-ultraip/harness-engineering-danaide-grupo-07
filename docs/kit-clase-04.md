@@ -21,8 +21,10 @@ las herramientas que intercepta. Su configuración y los límites de la evidenci
 
 El gate de trazabilidad vincula por historia y criterio mediante la asignación de archivos en
 `specs/trazabilidad.toml`: un `test_r3` de MDA-1 no acredita MDA-4/R3. Este aislamiento está
-implementado en `MDA-4-prioridad`, commit `ad0d46c`; el ajuste aún no está publicado ni integrado
-en `main`. El contrato y la validación local están en
+implementado desde `ad0d46c` e incluido en la entrega publicada `e0dcf8a` de
+`MDA-4-prioridad`, con PR #6 abierto y Gates/Harness aprobados; falta integrarlo en `main`.
+El [estado comprobado al 31/12/2026](../specs/002-sla-prioridad/validation.md#estado-de-entrega-al-31122026)
+registra la evidencia remota. El contrato y la validación local están en
 [harness.md](harness.md#trazabilidad-por-historia). Revisar historia, criterio y contenido de
 cada test en el PR. La eval comprueba señales de forma, no garantiza calidad.
 Gitleaks ayuda a detectar posibles secretos, pero no garantiza encontrarlos todos.

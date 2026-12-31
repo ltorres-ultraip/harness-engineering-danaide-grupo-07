@@ -1,9 +1,10 @@
 # Backlog · Mesa de Ayuda
 
 Orden de implementación acordado según la [constitución](../constitution.md).
-Cada casilla representa una historia completa. El avance de MDA-1 se detalla
-abajo; las fases posteriores están pendientes de implementación y revisión
-humana de cierre, y sus specs se redactan al abordar cada fase.
+Cada casilla representa una historia completa. MDA-1 está integrada y MDA-4
+está implementada y publicada, pendiente de revisión humana, cierre e integración.
+Las fases desde MDA-5 siguen pendientes de implementación; sus specs se redactan
+al abordar cada fase.
 
 - [x] **001 · MDA-1 — Crear y consultar tickets.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
@@ -14,14 +15,16 @@ humana de cierre, y sus specs se redactan al abordar cada fase.
   Avance: **T01–T16 completadas y aprobadas; revisión humana de fase
   aprobada e integración en main mediante el PR #2 el 23/12/2026**.
   Evidencias en [tareas](001-tickets/tasks.md).
-- [ ] **002 · MDA-4 — SLA por prioridad. Próxima fase.**
+- [ ] **002 · MDA-4 — SLA por prioridad. Fase actual, pendiente de cierre.**
   [Historia](../README.md#historias-cargadas-en-jira) ·
   [Spec](002-sla-prioridad/spec.md) (aprobado el 29/12/2026) ·
   [Plan técnico](002-sla-prioridad/plan.md) (aprobado el 29/12/2026) ·
-  [Tareas](002-sla-prioridad/tasks.md) (desglose para revisión; ejecución pendiente).
-  Calcular y determinar los vencimientos de primera respuesta y resolución,
-  usando horas corridas desde la creación y los tiempos acordados de la tabla
-  siguiente. Detallar los criterios en el spec de esta fase.
+  [Tareas](002-sla-prioridad/tasks.md) (T01–T13 completadas y publicadas).
+  Calcula los vencimientos y situaciones de primera respuesta y resolución
+  desde la creación, en horas corridas; el detalle muestra vencimientos y
+  situaciones, y el listado solo situaciones. PR #6 abierto, con Gates y Harness
+  aprobados sobre `e0dcf8a`; revisión humana, cierre e integración pendientes.
+  [Estado comprobado al 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
 - [ ] **003 · MDA-5 — Escalar de nivel (1, 2 y 3). Siguiente fase.**
   [Historia](../README.md#historias-cargadas-en-jira).
   Incorporar el escalamiento manual entre los niveles de soporte y definir sus
@@ -85,8 +88,9 @@ completo al solicitar su plan técnico, el 29/12/2026. En la revisión del plan
 aprobó explicitar la compatibilidad de las consultas y usar redacción funcional,
 conservando los trece criterios y sus IDs. Al solicitar el desglose de tareas,
 confirmó la aprobación del spec y del plan completo, D1–D10, el 29/12/2026.
-Las tareas están desglosadas para revisión; la implementación y el cierre
-de la fase continúan pendientes.
+T01–T13 se completaron localmente el 30/12/2026 y están publicadas en el PR #6,
+con CI aprobado sobre `e0dcf8a`. La fase permanece sin marcar hasta completar
+la revisión humana y el cierre; la implementación ya está realizada.
 
 ## Limitación aceptada al diferir respuesta y cierre
 
@@ -113,12 +117,12 @@ se justificarán en el plan técnico; este replanning no los define.
 
 ## Trazabilidad implementada
 
-La trazabilidad por pareja historia–criterio está implementada en la rama
-`MDA-4-prioridad`, commit `ad0d46c`, con validación local registrada en
+La trazabilidad por pareja historia–criterio se implementó en `ad0d46c`, con
+validación local registrada en
 [la documentación del harness](../docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
-El ajuste está publicado en `origin/MDA-4-prioridad`, pero aún no está integrado
-en `main` (referencias remotas comprobadas el 29/12/2026). No se consultó el CI
-de este ajuste en esa comprobación.
+Está incluida en la entrega `e0dcf8a` de `origin/MDA-4-prioridad`, con el PR #6
+abierto y CI aprobado; sigue pendiente de integración en `main`.
+[Comprobación del 31/12/2026](002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
 
 La asignación explícita de rutas vive en [trazabilidad.toml](trazabilidad.toml).
 MDA-1 conserva sus archivos; las historias nuevas usan `tests/mda_<n>/`.

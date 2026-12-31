@@ -32,12 +32,13 @@ y Gates mediante el [PR #3](https://github.com/ltorres-ultraip/harness-engineeri
 Las verificaciones de Gates y Harness Linux aprobaron sobre el merge `ec3bfac`;
 las evidencias anteriores conservan el alcance y la fecha de cada validación.
 
-La trazabilidad por historia y criterio está implementada en la rama
-`MDA-4-prioridad`, commit `ad0d46c`, con validación local registrada en
+La trazabilidad por historia y criterio se implementó en `ad0d46c`, con
+validación local registrada en
 [la documentación del harness](docs/harness.md#validación-local-de-trazabilidad-por-historia--29122026).
-El ajuste está publicado en `origin/MDA-4-prioridad`, pero aún no está integrado
-en `main` (referencias remotas comprobadas el 29/12/2026). No se consultó el CI
-de este ajuste en esa comprobación.
+Está incluida en la entrega `e0dcf8a` de `origin/MDA-4-prioridad`, junto con
+T01–T13 de MDA-4: el PR #6 está abierto y tiene CI aprobado, pendiente de
+revisión humana, cierre e integración en `main`.
+[Estado comprobado al 31/12/2026](specs/002-sla-prioridad/validation.md#estado-de-entrega-al-31122026).
 
 ## Stack previsto
 
@@ -111,18 +112,22 @@ detalla esta [limitación aceptada](specs/backlog.md#limitación-aceptada-al-dif
 - [Spec de SLA por prioridad](specs/002-sla-prioridad/spec.md),
   [plan](specs/002-sla-prioridad/plan.md) y [tareas de MDA-4](specs/002-sla-prioridad/tasks.md).
 - [Auditoría R1–R13 y validación de MDA-4](specs/002-sla-prioridad/validation.md#t13--auditoría-regresión-y-entrega--30122026)
-  y [borrador local del PR](specs/002-sla-prioridad/merge-request.md).
+  y [documento de entrega del PR #6](specs/002-sla-prioridad/merge-request.md).
 
 El proyecto utiliza exclusivamente datos sintéticos. Las credenciales se
 proporcionan mediante configuración externa y no se incluyen en el repositorio.
 
 ## SLA por prioridad · MDA-4
 
-La rama `MDA-4-prioridad` incorpora el cálculo de SLA y su consulta; la fase
-sigue abierta hasta completar CI sobre la entrega publicada, revisión humana
-y el cierre mediante `$cerrar-fase`. El borrador del PR tiene como destino
-`origin/main`. La validación local y sus límites se registran en la auditoría
-enlazada arriba; los resultados históricos de MDA-1 conservan su alcance.
+La rama `MDA-4-prioridad` tiene T01–T13 implementadas y publicadas en `e0dcf8a`.
+El [PR #6](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/pull/6)
+está abierto hacia `origin/main`, con
+[Gates aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102748)
+y [Harness aprobado](https://github.com/ltorres-ultraip/harness-engineering-danaide-grupo-07/actions/runs/52784102695)
+sobre ese SHA, comprobados el 31/12/2026. La fase sigue abierta: faltan revisión
+y aprobación humana, cierre mediante `$cerrar-fase` e integración en `main`.
+La auditoría enlazada arriba registra la evidencia y sus límites; estos checks
+no incluyen esta corrección documental todavía local.
 
 Validación local de T13 (30/12/2026): **1625 pruebas aprobadas** en el perfil
 completo, sin omisiones; **200 pruebas y 42 subtests** de herramientas,
